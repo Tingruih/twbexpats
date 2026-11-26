@@ -79,9 +79,6 @@ jobs:
 
           ls -lh data/tracker.sqlite3
 
-      - name: Normalize innings in restored game logs
-        run: python scripts/migrate_game_log_innings.py data/tracker.sqlite3
-
       - name: Refresh & Build
         env:
           UPDATE_CONSTANTS: ${{ github.event.inputs.update_constants }}
