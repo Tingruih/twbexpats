@@ -80,13 +80,6 @@
 - 影響：`"S"` 或未知打擊側會被誤判為右打拉打/反方向。
 - 建議修法：只有 `"L"` / `"R"` 才分類；其他回傳 `None`。
 
-### 19. `next_game` 快照有效性仍過寬
-
-- 目前位置：`site_builder/render/pages.py`
-- 證據：`player.next_game_for_season in (None, year) or ... >= datetime.date.today().year`。
-- 影響：以舊年度 build 或資料異常時，可能顯示不屬於該頁年度的未來賽程。
-- 建議修法：只接受 `{year, current_year}`，或更嚴格只接受 build year。
-
 ### 20. `get_next_game()` 仍用本機日期作 API 查詢起點
 
 - 目前位置：`site_builder/api/schedule.py`
@@ -115,12 +108,7 @@
 - 影響：使用者和維護者無法從 log 看出某些 FIP 使用的是 generic fallback，而不是該層級/年度/聯盟常數。
 - 建議修法：在 constants lookup 空值或 `c_fip is None` 時 log warning，含 `sport_level`、`year`、`league_name` 與 fallback 值。
 
-### 24. `playbyplay_processed` 表仍是只寫不讀，且語意仍是 per-game
-
-- 目前位置：`site_builder/db/schema.py`、`site_builder/sync/statcast.py`
-- 證據：sync docstring 仍寫「game_pk is not in playbyplay_processed」，但 Phase 1 判斷只看 `game_logs.pitches_json` / `hit_coord_checked`；最後才 `INSERT OR REPLACE INTO playbyplay_processed`。
-- 影響：表本身不參與去重；而 per-game processed 狀態也不適合「新增球員後補抓同場資料」這個需求。
-- 建議修法：若保留，改成 per-player-game processed 欄位（例如 `game_logs.pitches_processed_at`）；否則移除表和 docstring。
+### 24. （已修，見附錄 A）
 
 ### 25. 空 pitch cache 判斷仍不完全一致
 
@@ -342,6 +330,8 @@
 - 優先度：低。數量極少（8 場）且兩種做法各有依據；主要是確認決定、以及有新資料時不要出現別的差異原因。
 
 ## 附錄 A — 已確認已修 / 不再列入未修 bug
+
+**#24** 逐球資料抓取狀態已改用 `game_logs.pbp_version`，粒度為球員、比賽、角色。`playbyplay_processed` 已停用，初始化也已移除清理此舊表的 SQL。
 
 **2026-09-25 打擊／投球角色分離**（設計見 `docs/superpowers/specs/2026-09-25-two-way-role-separation-design.md`）。根本原因是 `site_builder` 假設一位球員只有一個角色（由 `players.position` 決定），而 API 對同一位球員會同時回 hitting 與 pitching 兩組數據，寫進同一個位置時後寫者勝。修正後每一筆資料都角色明確、與寫入/請求順序無關，DB 必須刪除後以 `python build.py all` 從頭重建（`init_db()` 遇到沒有 `game_logs.role` 的舊 DB 會直接中止）：
 

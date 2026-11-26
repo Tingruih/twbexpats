@@ -16,6 +16,7 @@ from .season_stats import load_player_season_rows
 
 def load_player_bundle(cur, player_row: sqlite3.Row):
     """Load a complete player data bundle from SQLite."""
+    mlb_id: int = player_row["mlb_id"]
     player = Obj(dict(player_row))
     player.transactions_json = loads_json_list(player.transactions_json)
     player.next_game_json = loads_json_dict(player.next_game_json)
@@ -41,9 +42,7 @@ def load_player_bundle(cur, player_row: sqlite3.Row):
     player.status_display = player.roster_status or ("Active" if player.is_active else "Inactive")
 
     # Season stats
-    stats = load_player_season_rows(cur, player.mlb_id)
-    player.latest_stat = stats[0] if stats else None
-    player.available_years = sorted({s.year for s in stats}, reverse=True)
+    stats = load_player_season_rows(cur, mlb_id)
     # Drives headshot CDN tier selection: pick the level the player actually
     # appeared in during their most recent season with game action (not just
     # any level they've ever reached), so the tier tried first is the one
@@ -55,7 +54,7 @@ def load_player_bundle(cur, player_row: sqlite3.Row):
     # （見 db/schema.py），不過濾會在逐場表、走勢圖、逐球紀錄頁重複出現，
     # 池化的「合計」Statcast（render/pages.py）也會混入另一個角色的球。
     # 另一個角色的列由 render/pages.py 只對雙角色球員另外讀。
-    logs = load_role_game_logs(cur, player.mlb_id, primary_role(player.position))
+    logs = load_role_game_logs(cur, mlb_id, primary_role(player.position))
 
     return player, stats, logs
 
@@ -75,7 +74,7 @@ def load_role_game_logs(cur, mlb_id, role: str) -> list:
         log.date = parse_date(row[0])
         log.game_id = row[1]
         log.opponent = row[2]
-        log.is_home = None if row[3] is None else bool(row[3])
+        log.is_home = None if row[3] is None else bool (row[3])
         log.stats_json = loads_json_dict(row[4])
         log.sport_level = row[5] or ""
         log.game_type = row[6]

@@ -1,10 +1,7 @@
 """Domain selectors over season-stat rows (appearance / highest level)."""
 
-from typing import Optional
-
-from ...levels import level_rank, to_tier_key
+from ...levels import level_rank
 from ...positions import BATTER, PITCHER
-from ...util.numbers import safe_float
 from .innings import ip_to_outs
 
 
@@ -32,8 +29,7 @@ def appeared_roles(row) -> set[str]:
     roles: set[str] = set()
     if (row.get("pa") or 0) > 0:
         roles.add(BATTER)
-    # ip 存 float（sync/field_maps.py），safe_float 同時容許 API 原樣的字串
-    if (row.get("bf") or 0) > 0 or ip_to_outs(safe_float(row.get("ip"))) > 0:
+    if (row.get("bf") or 0) > 0 or ip_to_outs(row.get("ip")) > 0:
         roles.add(PITCHER)
     return roles
 
@@ -68,16 +64,3 @@ def highest_level_row(stats):
         -((s.get("pa") or 0) + (s.get("bf") or 0)),
         s.get("team_name") or "",
     ))
-
-
-def highest_level(stats) -> Optional[str]:
-    """Return the canonical tier key of the highest level reached (or None).
-
-    Hierarchy (highest → lowest): MLB > AAA > AA > A+ > A > A- > ROA > ROK.  A
-    pre-2021 High-A peak is reported as its tier key "A+", not "A(Adv)".  For period-accurate display
-    use :func:`highest_level_row` + :func:`levels.level_display` instead.
-    """
-    best = highest_level_row(stats)
-    if best is None:
-        return None
-    return to_tier_key(best.sport_level) or None

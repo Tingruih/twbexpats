@@ -70,9 +70,6 @@ def compute_year_groups(all_stats, role: str):
         summary["year"] = yr
         summary["teams_display"] = _teams_display(yr_stats)
 
-        # np alias for template compatibility
-        summary["np"] = summary.get("pitches")
-
         # Fill in all advanced / derived stats
         annotate_row(summary, role)
 

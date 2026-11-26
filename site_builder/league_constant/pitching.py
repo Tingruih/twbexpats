@@ -43,14 +43,11 @@ def _load(
 ) -> dict[str, LeagueFipConstant]:
     """Read the cached constants for one slice.
 
-    *level* is a ``levels.Tier`` key; it is stored in the (older-named)
-    ``sport_level`` column. Rows with ``lg_era = 0`` are skipped: that is the
-    ALTER TABLE default left on rows written before lg_era existed, and
-    treating them as a miss is what makes them self-heal on the next fetch.
+    *level* is a ``levels.Tier`` key stored in the ``sport_level`` column.
     """
     rows = conn.execute(
         "SELECT league_name, fip_constant, lg_era FROM league_fip_constants "
-        "WHERE year = ? AND sport_level = ? AND lg_era > 0",
+        "WHERE year = ? AND sport_level = ?",
         (year, level),
     ).fetchall()
     return {

@@ -22,7 +22,7 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 1. [players](#1-players)
 2. [season_stats](#2-season_stats)
 3. [game_logs](#3-game_logs)
-4. [playbyplay_processed（已刪除）](#4-playbyplay_processed已刪除)
+4. [playbyplay_processed（已停用）](#4-playbyplay_processed已停用)
 5. [league_constant 快取表](#5-league_constant-快取表)
 6. [play_videos / game_content_processed](#6-play_videos--game_content_processed)
 6.3 [season_fetches](#63-season_fetches)
@@ -35,9 +35,9 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 
 | Table | 用途 | 主鍵/唯一鍵 |
 |---|---|---|
-| `players` | 球員基本資料 + 最新一筆下一場賽事快取 | `mlb_id` UNIQUE |
-| `season_stats` | 每個 `(球員,年,球隊)` 一列的球季數據（含 Statcast 彙整） | `(player_mlb_id, year, team_name)` UNIQUE |
-| `game_logs` | 逐場數據 + 逐球/逐事件快取，每個角色一列 | `(player_mlb_id, game_id, role)` UNIQUE |
+| `players` | 球員基本資料 + 最新一筆下一場賽事快取 | `mlb_id` PK |
+| `season_stats` | 每個 `(球員,年,球隊)` 一列的球季數據（含 Statcast 彙整） | `(player_mlb_id, year, team_name)` PK |
+| `game_logs` | 逐場數據 + 逐球/逐事件快取，每個角色一列 | `(player_mlb_id, game_id, role)` PK |
 | `tjstats_park_factors` | tjstats.ca 球場因子快取 | `(year, level, team_name)` UNIQUE |
 | `tjstats_league_constants` | tjstats.ca 聯盟 wOBA/R-PA 常數快取 | `(year, level_code, league)` UNIQUE |
 | `league_fip_constants` | 自算 MiLB FIP 常數 + 整層 lgERA 快取 | `(year, sport_level, league_name)` UNIQUE |
@@ -51,13 +51,12 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 
 | 欄位 | 型別 | Nullable/Default | 說明 |
 |---|---|---|---|
-| `id` | INTEGER | PK AUTOINCREMENT | 內部 rowid |
-| `mlb_id` | INTEGER | NOT NULL UNIQUE | MLB Stats API 球員 ID，全站主要查找鍵 |
+| `mlb_id` | INT | NOT NULL PRIMARY KEY | MLB Stats API 球員 ID，全站主要查找鍵 |
 | `name_en` | TEXT | NOT NULL | 英文姓名 |
 | `name_tw` | TEXT | DEFAULT `''` | 中文姓名（來自 `roster.json`，非 API） |
 | `team` | TEXT | DEFAULT `'N/A'` | 見 §8 備註：寫入後不會被 UPDATE 覆蓋 |
 | `level` | TEXT | DEFAULT `'Minors'` | tier key。`sync/players.py::_write_player_to_db()` 的 level/team UPDATE 寫入：現役（`roster.is_active_player`）且有 currentTeam 時取 `/teams/{id}` 的 `sport.id`；否則對 `season_stats` 最近一季呼叫 `highest_level_row()`（優先有出賽的列） |
-| `level_year` | INTEGER | nullable | `level` 對應的球季：現役且用 currentTeam = 目標球季（`constants.SEASON_YEAR`），其餘 = 選中那列 `season_stats` 的 `year`（退役球員的 currentTeam 仍是最後待過的球隊，不能配今年）。`level_display(level, level_year)` 靠它決定顯示 `A+` 或 `A(Adv)`；遷移前的列為 NULL，下一次 sync/refresh 寫入 |
+| `level_year` | INTEGER | nullable | `level` 對應的球季：現役且用 currentTeam = 目標球季（`constants.SEASON_YEAR`），其餘 = 選中那列 `season_stats` 的 `year`（退役球員的 currentTeam 仍是最後待過的球隊，不能配今年）。`level_display(level, level_year)` 靠它決定顯示 `A+` 或 `A(Adv)` |
 | `position` | TEXT | DEFAULT `''` | 守備位置縮寫 |
 | `height` | TEXT | DEFAULT `''` | 原始身高字串（如 `6' 2"`） |
 | `weight` | INTEGER | nullable | 磅 |
@@ -65,18 +64,14 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 | `birth_city` / `birth_country` | TEXT | DEFAULT `''` | |
 | `is_active` | INTEGER | DEFAULT `1` | API 的 `active` flag；**不等於**站台 `/` vs `/retired` 的判定（那個由 `roster.py::is_active_player()` 另外用 `season_stats`+交易紀錄判斷，不讀這個欄位） |
 | `bat_side` / `pitch_hand` | TEXT | DEFAULT `''` | |
-| `latest_transaction` | TEXT | DEFAULT `''` | 最新一筆交易描述 |
 | `roster_status` | TEXT | DEFAULT `''` | `rosterEntries[0].status` 顯示字串 |
 | `roster_status_code` | TEXT | DEFAULT `''` | 同上的代碼版，供 `roster.py::categorize_roster_status()` 分類 |
 | `roster_is_active` | INTEGER | DEFAULT `0` | |
-| `team_id` | INTEGER | nullable | 目前球隊 MLB team ID |
 | `transactions_json` | TEXT | DEFAULT `'[]'` | JSON list，見下 |
 | `next_game_json` | TEXT | DEFAULT `'{}'` | JSON dict，見下 |
-| `next_game_updated_at` | TEXT | nullable | 上次抓下一場賽事的 ISO 時間戳 |
-| `next_game_for_season` | INTEGER | nullable | 該筆 `next_game_json` 對應的賽季年份 |
-| `history_synced` | INTEGER | NOT NULL DEFAULT `1` | 上次全歷史抓取（首次同步或 `sync` 指令）是否每個請求都成功；`0` 代表有請求失敗，下次 `refresh` 會再做一次全歷史抓取。既有列由 migration 補 `1`（視為已完成） |
+| `history_synced` | INTEGER | NOT NULL DEFAULT `1` | 上次全歷史抓取（首次同步或 `sync` 指令）是否每個請求都成功。若為 `0`，代表有請求失敗，下次 `refresh` 會再做一次全歷史抓取。 |
 
-無額外索引（`mlb_id` 的 UNIQUE 本身自帶索引）。
+無額外索引（`mlb_id` 的主鍵自帶索引）。
 
 **`transactions_json`**（list，每筆物件）：
 
@@ -100,7 +95,7 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 | `status` | 賽事詳細狀態 |
 
 來源：`api/schedule.py::get_next_game()`（查未來 7 天內第一場 `Preview` 狀態比賽）。
-抓取失敗時 `next_game_json` / `next_game_updated_at` / `next_game_for_season` 三欄都不更新，
+渲染時只顯示 `date` 為今天或之後的賽事。抓取失敗時
 保留上次的值；只有「確定七天內沒比賽」或球員已離隊才寫 `{}`。
 
 **誰寫**：`sync/players.py::_write_player_to_db()`（player 主欄位 UPSERT + `next_game_json` 獨立 UPDATE + 全歷史抓取時的 `history_synced` UPDATE）。
@@ -112,7 +107,6 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 
 | 欄位 | 型別 | Nullable/Default | 說明 |
 |---|---|---|---|
-| `id` | INTEGER | PK AUTOINCREMENT | |
 | `player_mlb_id` | INTEGER | NOT NULL | 邏輯上對應 `players.mlb_id` |
 | `year` | INTEGER | NOT NULL | 賽季年 |
 | `team_name` | TEXT | NOT NULL | 該列所屬球隊（同年跨隊會有多列） |
@@ -121,7 +115,7 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 | `stat_json` | TEXT | DEFAULT `'{}'` | 打擊/投球數據，見下 |
 | `fielding_json` | TEXT | DEFAULT `'[]'` | 守備數據，見下 |
 
-索引：UNIQUE `(player_mlb_id, year, team_name)`；`idx_season_stats_player_year ON (player_mlb_id, year)`。
+索引：PRIMARY KEY `(player_mlb_id, year, team_name)`；`idx_season_stats_player_year ON (player_mlb_id, year)`。
 
 ### `stat_json`
 
@@ -135,7 +129,7 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 
 **第二層（statcast 管線另外合併進同一個 dict）**：`statcast` / `expected`（與投球的 `p_` 版本）由 `sync/statcast.py::_attach_statcast()` 只寫入 `sport_level` 相符的那一列；其餘進階欄位由 `sync/advanced.py::sync_season_advanced()` 掃過每一列、依該列有出賽的角色（`stats/core/selectors.py::appeared_roles()`）寫入，不看該年有沒有逐球資料，也不看球員的主要守位。
 
-**打擊/投球共用名稱的 key 一律拆開**（`positions.ROLE_SPLIT_FIELDS`，key 名由 `positions.role_field()` 決定）：打擊不加前綴、投球加 `p_`，沒有例外（例：打者三振 `so`、投手三振 `p_so`；打者看球數 `pitches`、投手用球數 `p_pitches`；投手被得分 `p_runs`）。一列同時容納兩個角色，所以不另加 `role` 欄位。render 端以 `positions.project_role()` 把主要角色的值投影到不帶前綴的 key。這套命名由 `PRAGMA user_version` 標記（見 §8）。
+**打擊/投球共用名稱的 key 一律拆開**（`positions.ROLE_SPLIT_FIELDS`，key 名由 `positions.role_field()` 決定）：打擊不加前綴、投球加 `p_`，沒有例外（例：打者三振 `so`、投手三振 `p_so`；打者看球數 `pitches`、投手用球數 `p_pitches`；投手被得分 `p_runs`）。一列同時容納兩個角色，所以不另加 `role` 欄位。render 端以 `positions.project_role()` 把主要角色的值投影到不帶前綴的 key。
 
 | key | 型別 | 說明 |
 |---|---|---|
@@ -178,7 +172,6 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 
 | 欄位 | 型別 | Nullable/Default | 說明 |
 |---|---|---|---|
-| `id` | INTEGER | PK AUTOINCREMENT | |
 | `player_mlb_id` | INTEGER | NOT NULL | |
 | `date` | TEXT | NOT NULL | 比賽日期 |
 | `game_id` | INTEGER | NOT NULL | 即 MLB `game_pk` |
@@ -192,7 +185,7 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 | `sport_level` | TEXT | DEFAULT `''` | tier key（`MLB`/`AAA`/`AA`/`A+`/`A`/`A-`/`ROA`/`ROK`/`WIN`，見 `levels.py`），寫入一律經 `levels.sport_to_tier_key()`；**不存舊制名稱**（`A(Adv)` 等由 `level_display(key, year)` 依年份產生） |
 | `pbp_version` | INTEGER | DEFAULT `0` | 逐球資料以哪一版抽取程式抓到**完賽**資料（`constants.PBP_EXTRACT_VERSION`）；`< PBP_EXTRACT_VERSION` 就會（重）抓。比賽進行中抓到的部分資料照樣寫入 `pitches_json`，但本欄不更新，下次一定重抓（見 §8） |
 
-索引：UNIQUE `(player_mlb_id, game_id, role)`；`idx_game_logs_player_date ON (player_mlb_id, date)`。
+索引：PRIMARY KEY `(player_mlb_id, game_id, role)`；`idx_game_logs_player_date ON (player_mlb_id, date)`。
 
 **`pitches_json`**（list，每球一筆 dict）：完整欄位來源對照表見
 `docs/withmetrics_field_reference.md` §8.1（例如 `pitch_type`/`start_speed`/`ivb`/`hb`/
@@ -231,11 +224,11 @@ API、不算統計）；`sync/` 負責寫入；`stats/`+`render/` 負責讀取�
 
 ---
 
-## 4. `playbyplay_processed`（已刪除）
+## 4. `playbyplay_processed`（已停用）
 
-原本以 `game_pk` 記錄已抓過 playByPlay 的比賽。因為是以「比賽」為單位，球員後來才加入名冊時，他出賽的比賽已被標記，逐球資料永遠抓不到；
-改為逐 (球員, 比賽, 角色) 判斷（現為 `game_logs.pbp_version`，見 `sync/statcast.py::_games_to_fetch()`）後就不再讀取。
-`db/schema.py::init_db()` 以 `DROP TABLE IF EXISTS` 移除。
+舊表以 `game_pk` 記錄已抓過逐球資料的比賽，球員後來加入名冊時可能因此漏抓。
+目前由 `sync/statcast.py::_games_to_fetch()` 根據 `game_logs.pbp_version` 按球員、比賽、角色判斷是否需要抓取。
+舊資料庫若還有這張表，初始化時會保留它。
 
 ---
 
@@ -278,7 +271,7 @@ UNIQUE `(year, level_code, league)`。來源：`api/tjstats.py::fetch_league_con
 | `sport_level` | TEXT | NOT NULL，tier key；抓取時用該 tier 的 `sport_ids[0]`（例如 `ROA` 用 sportId 5442） |
 | `league_name` | TEXT | DEFAULT `''`，**空字串代表該層級整體聚合列**（非某個特定聯盟），是 `sync/advanced.py::_milb_fip_fields()` 找 `level_wide`/`own_league` fallback 用的 sentinel row |
 | `fip_constant` | REAL | NOT NULL |
-| `lg_era` | REAL | DEFAULT `0`，`0` 被視為 cache miss（見 §8） |
+| `lg_era` | REAL | 必填，必須是大於 0 的數值 |
 
 UNIQUE `(year, sport_level, league_name)`。來源：`api/league_stats.py::fetch_team_league_map()` +
 `fetch_team_pitching_totals()` → `stats/advanced/fip.py::compute_league_fip_constant()`。
@@ -296,9 +289,7 @@ UNIQUE `(year, sport_level, league_name)`。來源：`api/league_stats.py::fetch
 |---|---|---|
 | `game_pk` | INTEGER | NOT NULL |
 | `play_id` | TEXT | NOT NULL，對應 `pitches_json[].play_id` |
-| `title` | TEXT | DEFAULT `''` |
 | `mp4_url` | TEXT | NOT NULL |
-| `fetched_at` | TEXT | NOT NULL |
 
 UNIQUE `(game_pk, play_id)`。來源：`api/content.py::extract_play_videos()`（解析 `/game/{pk}/content`）。
 誰寫：`db/play_videos.py::save_play_videos()`（呼叫端：`sync/statcast.py::fetch_highlight_videos()`）。
@@ -309,7 +300,6 @@ UNIQUE `(game_pk, play_id)`。來源：`api/content.py::extract_play_videos()`�
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | `game_pk` | INTEGER | PK |
-| `processed_at` | TEXT | NOT NULL |
 | `videos_found` | INTEGER | DEFAULT `0` |
 
 用途：標記哪些 MLB 比賽的 `/content` 端點已經抓過；`videos_found=0` 的列會在
@@ -324,7 +314,6 @@ UNIQUE `(game_pk, play_id)`。來源：`api/content.py::extract_play_videos()`�
 | `source` | TEXT | NOT NULL，資料來源：`sabermetrics` / `expected`（打擊 expectedStatistics）/ `p_expected`（投球 expectedStatistics）/ `fip_constants`（常數定義在 `db/season_fetches.py`） |
 | `subject` | TEXT | NOT NULL，`sabermetrics`/`expected`/`p_expected` 為球員 mlb_id（字串），`fip_constants` 為 tier key |
 | `year` | INTEGER | NOT NULL，**只會有過去球季**：當季（`constants.is_season_in_progress()`）不登記 |
-| `fetched_at` | TEXT | NOT NULL，UTC ISO 時間 |
 
 PK `(source, subject, year)`。用途：外部 API 的逐年資料「當季每次重抓、過去球季成功抓過一次後
 不再抓」。API 成功但沒有資料（2015 年以前沒有 expected stats、2005 年以前 MiLB 解不出 FIP 常數）
@@ -359,17 +348,10 @@ SQLite 沒有宣告 FOREIGN KEY，以下關聯純靠程式邏輯維持一致：
 
 ## 8. Schema 演進備註
 
-`init_db()` 的執行順序是：先跑一大段 `executescript()`（多個 `CREATE TABLE IF NOT EXISTS`），
-再依序跑好幾個 `ALTER TABLE ... ADD COLUMN`（`_add_column()`：只忽略 "duplicate column name"，
-其他 `OperationalError` 例如資料庫被鎖照常丟出），
-最後才建立 `play_videos`/`game_content_processed`。實際核對後：
-
-- **`game_logs.role`、打擊/投球角色拆分（2026-09-25）：必須刪除 DB 從頭重建。**
+- **`game_logs.role`、打擊/投球角色拆分（2026-09-25）**
   `game_logs` 改為每個角色一列（`UNIQUE(player_mlb_id, game_id, role)`），`season_stats.stat_json`
   的 `gp`/`statcast`/`expected`/`saber`/`war` 依角色拆成打擊與 `p_` 投球兩組、P/PA 依角色分存，逐球資料改歸實際投打的人（`PBP_EXTRACT_VERSION` 2，
-  見 §3）。舊表的唯一鍵與逐球資料都無法就地轉換，**不做遷移**：`init_db()` 發現既有 `game_logs`
-  沒有 `role` 欄位時直接 `SystemExit`（`_require_game_logs_role()`，結構檢查，不回補），避免 CI
-  拿舊 DB 靜默寫出錯誤資料。重建方式：
+  見 §3）。角色拆分前的資料庫需先從頭重建，才能使用目前的表結構。
 
   ```bash
   rm data/tracker.sqlite3
@@ -377,29 +359,21 @@ SQLite 沒有宣告 FOREIGN KEY，以下關聯純靠程式邏輯維持一致：
   ```
 
   完成後把新 DB 上傳 Google Drive 取代舊檔。因為是全新 DB，不需要清除舊 key。
-- **角色欄位統一命名（`PRAGMA user_version` 1，2026-09-26）：以一次性腳本就地遷移，不需重建。**
+- **角色欄位統一命名（2026-09-26）：以一次性腳本就地遷移，不需重建。**
   `season_stats.stat_json` 裡 7 組不符合「打擊存概念名、投球存 `p_<概念名>`」的 key 改名：
   打擊 `h_so`→`so`、`hit_bb`→`bb`、`pitches_seen`→`pitches`、`h_ground_outs`→`ground_outs`、
   `h_air_outs`→`air_outs`、`pitches_seen_per_pa`→`pitches_per_pa`；投球 `so`→`p_so`、`bb`→`p_bb`、
   `pitches`→`p_pitches`、`runs_allowed`→`p_runs`、`pitches_per_bf`→`p_pitches_per_pa`。
-  改名後的資料與舊資料無法區分（只投球的舊列有 `so`，只打擊的新列也有 `so`），重跑會把打者三振
-  搬到 `p_so`，所以用 `PRAGMA user_version` 標記是否已遷移：
-  - `init_db()` 的 `_require_role_field_names()`：`season_stats` 有資料但 `user_version` 小於
-    `ROLE_FIELD_NAMES_VERSION` 時 `SystemExit`（結構檢查，不回補），避免 CI 拿舊 DB 讓新程式
-    把投手三振讀成打者三振。空表（全新 DB）在 `init_db()` 結尾直接標為目前版本。
-  - 遷移腳本 `scripts/migrate_role_field_names.py` 只在 `user_version` 為 0 時執行，逐列整批改名
-    （撞名即中止），改寫與 `PRAGMA user_version = 1` 在同一個 transaction 內。
+  改名後的資料與舊資料無法區分（只投球的舊列有 `so`，只打擊的新列也有 `so`），請勿對已遷移過的 DB 重複執行：
 
   ```bash
   python scripts/migrate_role_field_names.py --dry-run   # 只統計各 key 被改名的列數
-  python scripts/migrate_role_field_names.py             # 實際改寫；重跑會顯示 already migrated
+  python scripts/migrate_role_field_names.py             # 實際改寫
   ```
   `game_logs` 的所有欄位（含 `sport_level`、`pbp_version`、`pitches_json`、`events_json`）
   都寫在 `CREATE TABLE` 裡，`game_logs` 的 `ALTER TABLE` 遷移與 `_drop_column()` 已刪除。
-- **`players.roster_status_code`、`players.roster_is_active`、`league_fip_constants.lg_era`
-  已經被直接寫進 `CREATE TABLE` 那段 script 裡**，所以後面對應的 `ALTER TABLE ADD COLUMN`
-  現在對全新資料庫來說是死程式碼（`_add_column()` 遇到欄位已存在會靜默跳過）；
-  它們仍然有用，只是只服務「建表當時比這次更新還舊」的既有資料庫。
+- `players` 的 `roster_status_code`、`roster_is_active`、`history_synced`、`level_year`，
+  以及 `league_fip_constants.lg_era` 都在建表時建立。缺少這些欄位的舊資料庫需要先更新結構。
 - **`game_logs.hit_coord_checked` → `pbp_version`（2026-09）**：`hit_coord_checked`
   是補抓落點座標時加的旗標，避免 API 本來就沒有座標的比賽每次重抓；`pitches_json`
   另用 JSON `null` 表示「抓過但沒資料」。兩者合併成抽取版本號（見
@@ -447,9 +421,3 @@ SQLite 沒有宣告 FOREIGN KEY，以下關聯純靠程式邏輯維持一致：
     ('MLB','AAA','AA','A+','A','A-','ROA','ROK','WIN','Minors')"
   python build.py statcast && python build.py build
   ```
-- **`players.history_synced`（2026-09）**：同時寫在 `CREATE TABLE` 與 `_add_column()`
-  migration。`DEFAULT 1` 讓既有列視為已完成全歷史同步，不需要回填；只有之後
-  全歷史抓取有請求失敗時才會被寫成 `0`。
-- `league_fip_constants.lg_era` 的 `DEFAULT 0` 是刻意設計：`league_constant/pitching.py::_load()`
-  把 `lg_era <= 0` 視為 cache miss，所以舊資料（遷移前寫入、只有 `fip_constant`
-  沒有 `lg_era`）會在下次讀取時自動觸發重新抓取自我修復，不需要額外的 backfill script。

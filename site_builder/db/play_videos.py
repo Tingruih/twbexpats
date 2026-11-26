@@ -1,30 +1,22 @@
 """Queries for cached per-play highlight videos."""
 
-import sqlite3
-
 from ..levels import MLB_KEY
 
 
-def save_play_videos(cur, game_pk: int, videos: list[dict], now_iso: str):
+def save_play_videos(cur, game_pk: int, videos: list[dict]):
     for video in videos:
         cur.execute(
             "INSERT OR REPLACE INTO play_videos "
-            "(game_pk, play_id, title, mp4_url, fetched_at) VALUES (?,?,?,?,?)",
-            (
-                game_pk,
-                video["play_id"],
-                video.get("title", ""),
-                video["mp4_url"],
-                now_iso,
-            ),
+            "(game_pk, play_id, mp4_url) VALUES (?,?,?)",
+            (game_pk, video["play_id"], video["mp4_url"]),
         )
 
 
-def mark_content_processed(cur, game_pk: int, videos_found: int, now_iso: str):
+def mark_content_processed(cur, game_pk: int, videos_found: int):
     cur.execute(
         "INSERT OR REPLACE INTO game_content_processed "
-        "(game_pk, processed_at, videos_found) VALUES (?,?,?)",
-        (game_pk, now_iso, videos_found),
+        "(game_pk, videos_found) VALUES (?,?)",
+        (game_pk, videos_found),
     )
 
 
@@ -47,10 +39,7 @@ def content_fetch_candidates(cur, roster_ids, retry_cutoff_date: str) -> list[in
 
 def load_video_map(cur) -> dict[int, dict[str, str]]:
     out: dict[int, dict[str, str]] = {}
-    try:
-        cur.execute("SELECT game_pk, play_id, mp4_url FROM play_videos")
-        for game_pk, play_id, mp4_url in cur.fetchall():
-            out.setdefault(game_pk, {})[play_id] = mp4_url
-    except sqlite3.OperationalError:
-        return out
+    cur.execute("SELECT game_pk, play_id, mp4_url FROM play_videos")
+    for game_pk, play_id, mp4_url in cur.fetchall():
+        out.setdefault(game_pk, {})[play_id] = mp4_url
     return out

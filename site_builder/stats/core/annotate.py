@@ -144,8 +144,7 @@ def _annotate_pitcher(s):
 
 
 def annotate_computed_stats(all_stats, role: str):
-    """Add ``role``'s derived fields to each stat row (np alias + all advanced stats)."""
+    """Add ``role``'s derived fields to each stat row."""
     for stat in all_stats:
-        stat.np = stat.pitches
         annotate_row(stat, role)
     return all_stats

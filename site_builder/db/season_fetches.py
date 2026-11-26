@@ -13,8 +13,7 @@
 ``subject`` 是球員 mlb_id（轉成字串）或層級 tier key，依 ``source`` 而定。
 """
 
-import datetime
-from typing import Iterable, Optional
+from typing import Iterable
 
 from ..constants import is_season_in_progress
 from ..positions import role_field
@@ -47,16 +46,13 @@ def needs_fetch(fetched: FetchedSet, subject, year: int, *, force: bool) -> bool
     return force or is_season_in_progress(year) or (str(subject), year) not in fetched
 
 
-def mark_fetched(
-    cur, source: str, subject, years: Iterable[int], now_iso: Optional[str] = None
-) -> None:
+def mark_fetched(cur, source: str, subject, years: Iterable[int]) -> None:
     """登記成功抓過的年份；當季不登記（見模組 docstring）。呼叫端負責 commit。"""
-    now_iso = now_iso or datetime.datetime.now(datetime.timezone.utc).isoformat()
     cur.executemany(
-        "INSERT OR REPLACE INTO season_fetches (source, subject, year, fetched_at) "
-        "VALUES (?, ?, ?, ?)",
+        "INSERT INTO season_fetches (source, subject, year) "
+        "VALUES (?, ?, ?) ON CONFLICT(source, subject, year) DO NOTHING",
         [
-            (source, str(subject), year, now_iso)
+            (source, str(subject), year)
             for year in years
             if not is_season_in_progress(year)
         ],

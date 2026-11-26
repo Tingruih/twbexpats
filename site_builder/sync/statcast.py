@@ -326,9 +326,8 @@ def _attach_statcast(
     寫入 ``role_field(role, "statcast")`` / ``role_field(role, "expected")``
     （打擊 ``statcast`` / ``expected``，投球 ``p_statcast`` / ``p_expected``），
     同一列的另一個角色不受影響。
-    同年打過多個層級的球員，每個層級各拿自己的數據。``level`` 為空字串
-    （``load_all_pitches_for_player`` 無法判定層級的舊資料）時，只在該年
-    只有一列時寫入，否則無從判斷該寫哪一列，直接略過。
+    同年打過多個層級的球員，每個層級各拿自己的數據；``level`` 一定非空
+    （``load_all_pitches_for_player`` 已排除沒有層級的列）。
     轉隊球員同層級有多列時，每一列都寫同一份整季聚合，
     所以 ``render/pages.py`` 的 ``_merge_level_rows`` 不需要合併 Statcast。
     """
@@ -338,11 +337,8 @@ def _attach_statcast(
         (mlb_id, year),
     )
     rows = cur.fetchall()
-    if level:
-        # 兩邊都是 sport_to_tier_key() 寫入的 tier key，直接比字串
-        targets = [r for r in rows if r[2] == level]
-    else:
-        targets = rows if len(rows) == 1 else []
+    # 兩邊都是 sport_to_tier_key() 寫入的 tier key，直接比字串
+    targets = [r for r in rows if r[2] == level]
 
     for team_name, league_name, row_level, stat_json, fielding_json in targets:
         stat_doc = loads_json_dict(stat_json)
@@ -403,12 +399,11 @@ def _aggregate_statcast(
 # ── Phase 6 ──────────────────────────────────────────────────────────────
 
 
-def fetch_highlight_videos(conn, roster_ids, *, now_iso=None) -> int:
+def fetch_highlight_videos(conn, roster_ids) -> int:
     """抓 MLB ``/content`` 的精華影片 mp4 URL，以 play_id 快取；回寫入影片數。
 
     Baseball Savant 影片由前端按需解析，不在這裡預抓歷史 playId。
     """
-    now_iso = now_iso or datetime.datetime.now(datetime.timezone.utc).isoformat()
     cur = conn.cursor()
     retry_cutoff = (
         datetime.date.today() - datetime.timedelta(days=CONTENT_RETRY_DAYS)
@@ -440,8 +435,8 @@ def fetch_highlight_videos(conn, roster_ids, *, now_iso=None) -> int:
     written = 0
     for game_pk, content in contents.items():
         videos = extract_play_videos(content)
-        save_play_videos(cur, game_pk, videos, now_iso)
-        mark_content_processed(cur, game_pk, len(videos), now_iso)
+        save_play_videos(cur, game_pk, videos)
+        mark_content_processed(cur, game_pk, len(videos))
         written += len(videos)
     conn.commit()
     logger.info(

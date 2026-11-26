@@ -24,7 +24,6 @@ def get_player_profile(mlb_id: int) -> dict:
                 is_active (active定義為只要還在名單上，不論有無受傷或被下放都算active)
                 bat_side (打擊慣用手)
                 pitch_hand (投球慣用手)
-                latest_transaction (最新交易)
                 transactions_json (list of dicts with date, type, description)
                 roster_status (rosterEntries[0] 的 status description，反映球員最新狀態，
                                 e.g. "Active", "Released", "Injured 60-Day" 等)
@@ -47,11 +46,9 @@ def get_player_profile(mlb_id: int) -> dict:
 
     # Transactions (most recent first)
     transactions = p.get("transactions", [])
-    latest_tx = ""
     tx_list = []
     if transactions:
         sorted_tx = sorted(transactions, key=lambda t: t.get("date", ""), reverse=True)
-        latest_tx = sorted_tx[0].get("description", "") if sorted_tx else ""
         for tx in sorted_tx:
             tx_list.append(
                 {
@@ -106,7 +103,6 @@ def get_player_profile(mlb_id: int) -> dict:
         "is_active": p.get("active", True),
         "bat_side": p.get("batSide", {}).get("description", ""),
         "pitch_hand": p.get("pitchHand", {}).get("description", ""),
-        "latest_transaction": latest_tx,
         "transactions_json": tx_list,
         "roster_status": roster_status,
         "roster_status_code": roster_status_code,

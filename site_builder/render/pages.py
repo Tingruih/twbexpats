@@ -36,7 +36,7 @@ from ..stats.core.career import (
 from ..stats.core.innings import ip_to_outs
 from ..stats.core.selectors import appeared_roles, has_appearance, highest_level_row
 from ..stats.role_statcast import compute_statcast
-from ..util.dates import TW_TZ
+from ..util.dates import TW_TZ, parse_date
 from ..util.numbers import safe_int
 from ..util.units import height_to_cm, lbs_to_kg
 from .env import create_jinja_env
@@ -160,7 +160,6 @@ def _merge_level_rows(rows, role: str):
     merged["sport_level"] = rows[0].sport_level
     merged["level_order"] = rows[0].level_order
     merged["team_name"] = " / ".join(r.team_name for r in rows if r.team_name)
-    merged["np"] = merged.get("pitches")
     annotate_row(merged, role)
 
     lg_era = _first_not_none(rows, "lg_era")
@@ -246,11 +245,6 @@ def _build_statcast_entries(role: str, stats, logs) -> dict[int, list]:
             if not any(_statcast_row_qualifies(role, r) for r in rows):
                 continue
             sc = dict(_first_not_none(rows, "statcast") or {})
-            if role == PITCHER:
-                # pitch_movement is already computed per level by the statcast
-                # pipeline and stored on this row's statcast dict; just ensure
-                # the key exists for older rows predating that field.
-                sc.setdefault("pitch_movement", {})
             merged = _merge_level_rows(rows, role)
             entries.append({
                 "sport_level": merged.sport_level,
@@ -307,6 +301,24 @@ def _row_in_role(row, role: str) -> bool:
         return role in roles
     played = {r for r in ROLES if (row.get(role_field(r, "gp")) or 0) > 0}
     return role in played or not played
+
+
+def _prepare_role_stats(player, stats) -> dict[str, list]:
+    """先用原始出賽紀錄分組，再把成績欄位投影到各角色。"""
+    primary, *alternates = _page_roles(player, stats)
+    by_role = {primary: stats}
+    if alternates:
+        by_role[primary] = [row for row in stats if _row_in_role(row, primary)]
+        for role in alternates:
+            rows = [copy.deepcopy(row) for row in stats if _row_in_role(row, role)]
+            for row in rows:
+                project_role(row, role)
+            by_role[role] = rows
+
+    # 首頁與退役頁也使用這些原始列，全部都要投影到主要角色。
+    for row in stats:
+        project_role(row, primary)
+    return by_role
 
 
 def _logs_in_role(logs_by_role: dict, role: str) -> list:
@@ -501,6 +513,31 @@ def build_static_site(
         p["mlb_id"] for p in parse_roster_from_file(roster_file)
     }
 
+    # 必須在下面的 rmtree(out_dir) 之前：DB 不可用時保留上一次的 dist/。
+    # sqlite3.connect 遇到不存在的路徑會默默建立空檔，所以要先檢查檔案
+    if not Path(db_path).is_file():
+        raise SystemExit(
+            f"Error: database '{db_path}' not found. Run 'python build.py sync' first."
+        )
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+
+    # Idempotent (CREATE TABLE IF NOT EXISTS only) — ensures the TJStats
+    # cache tables exist even when `build` runs against a database created
+    # before they were added, without touching any existing data.
+    init_db(conn)
+
+    # init_db 之後表一定存在，改看有沒有資料：sync 對每位名冊球員都會寫 players 列
+    # （不論有無出賽），整張表為空代表 DB 從未成功 sync
+    cur.execute("SELECT 1 FROM players LIMIT 1")
+    if not cur.fetchone():
+        conn.close()
+        raise SystemExit(
+            f"Error: database '{db_path}' has no players. "
+            "Run 'python build.py sync' first."
+        )
+
     out_dir = Path(output_dir).resolve()
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -519,24 +556,6 @@ def build_static_site(
     # Build timestamp in UTC+8
     now_utc8 = datetime.datetime.now(TW_TZ)
     env.globals["build_time"] = now_utc8.strftime("%Y-%m-%d %H:%M")
-
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-
-    # Idempotent (CREATE TABLE IF NOT EXISTS only) — ensures the TJStats
-    # cache tables exist even when `build` runs against a database created
-    # before they were added, without touching any existing data.
-    init_db(conn)
-
-    # Verify the database has been populated by a prior sync
-    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='players'")
-    if not cur.fetchone():
-        conn.close()
-        raise SystemExit(
-            f"Error: database '{db_path}' has no 'players' table. "
-            "Run 'python build.py sync' first."
-        )
 
     if roster_ids:
         placeholders = ",".join("?" * len(roster_ids))
@@ -563,27 +582,10 @@ def build_static_site(
         bundles, BattingConstants(conn, force_refresh=update_constants).for_level
     )
 
-    # 雙角色球員的次要角色檢視：投影前先複製原始列（投影會就地覆寫 gp / war 等，
-    # 之後就讀不回打擊的值），渲染球員頁時再投影到該角色
-    # 每個角色要列的列（_row_in_role）也要在投影前判斷，投影後 gp 已被覆寫
-    page_roles: dict[int, list[str]] = {}
-    raw_stats: dict[int, list] = {}
-    role_rows: dict[int, dict[str, list[int]]] = {}
-    for player, stats, _logs in bundles:
-        page_roles[player.mlb_id] = _page_roles(player, stats)
-        if len(page_roles[player.mlb_id]) > 1:
-            raw_stats[player.mlb_id] = copy.deepcopy(stats)
-            role_rows[player.mlb_id] = {
-                role: [i for i, row in enumerate(stats) if _row_in_role(row, role)]
-                for role in ROLES
-            }
-
-    # season_stats 的打擊/投球拆分欄位（gp / p_gp、war / p_war 等）投影到主要角色：
-    # 之後的合併、生涯加總、首頁/退役頁卡片與樣板一律讀不帶前綴的 key
-    for player, stats, _logs in bundles:
-        role = primary_role(player.position)
-        for row in stats:
-            project_role(row, role)
+    detail_pages = [
+        (player, stats, logs, _prepare_role_stats(player, stats))
+        for player, stats, logs in bundles
+    ]
 
     # ── Split active vs. retired ──
     # Active = has a season_stats row for `year` OR a transaction dated this
@@ -681,10 +683,11 @@ def build_static_site(
     player_template = env.get_template("player_detail.j2")
     role_alt_template = env.get_template("partials/role_alt_views.j2")
     retired_ids = {p.mlb_id for p, _, _ in retired_bundles}
-    for player, all_stats, all_logs in bundles:
+    today = datetime.date.today()
+    for player, all_stats, all_logs, stats_by_role in detail_pages:
         is_retired = player.mlb_id in retired_ids
         selected_year = year
-        roles = page_roles[player.mlb_id]
+        roles = list(stats_by_role)
         multi_role = len(roles) > 1
 
         # Fielding data（all_stats 未依角色篩選，每一列的守備都在這裡）
@@ -706,12 +709,8 @@ def build_static_site(
                 role_logs[role] = load_role_game_logs(cur, player.mlb_id, role)
             role_logs = {role: _logs_in_role(role_logs, role) for role in roles}
 
-        primary_stats = (
-            [all_stats[i] for i in role_rows[player.mlb_id][roles[0]]]
-            if multi_role else all_stats
-        )
         primary_view = _build_role_view(
-            primary_stats, role_logs[roles[0]], roles[0], player, year,
+            stats_by_role[roles[0]], role_logs[roles[0]], roles[0], player, year,
             fielding=_fielding_in_role(all_fielding, roles[0]) if multi_role else all_fielding,
         )
         write_pitch_log_files(
@@ -722,15 +721,10 @@ def build_static_site(
             videos_by_game=videos_by_game,
         )
 
-        # 次要角色：從投影前的原始列複製一份投影到該角色，game_logs 為上面另讀的該角色列
         alt_views = []
         for role in roles[1:]:
-            raw = raw_stats[player.mlb_id]
-            role_stats = [raw[i] for i in role_rows[player.mlb_id][role]]
-            for row in role_stats:
-                project_role(row, role)
             view = _build_role_view(
-                role_stats,
+                stats_by_role[role],
                 role_logs[role],
                 role,
                 player,
@@ -750,31 +744,13 @@ def build_static_site(
             )
             alt_views.append(view)
 
-        # Next game validity
-        snapshot_valid = (
-            isinstance(player.next_game_json, dict)
-            and bool(player.next_game_json)
-            and (
-                player.next_game_for_season in (None, year)
-                or (player.next_game_for_season or 0) >= datetime.date.today().year
-            )
-        )
-        next_game = player.next_game_json if snapshot_valid else None
-
-        next_game_updated_at = None
-        if player.next_game_updated_at:
-            try:
-                dt = datetime.datetime.fromisoformat(player.next_game_updated_at)
-                next_game_updated_at = dt.strftime("%Y-%m-%d %H:%M UTC")
-            except ValueError:
-                next_game_updated_at = player.next_game_updated_at
+        game_date = parse_date(player.next_game_json.get("date"))
+        next_game = player.next_game_json if game_date and game_date >= today else None
 
         context = {
             "player": player,
-            "years": player.available_years,
             "selected_year": selected_year,
             "next_game": next_game,
-            "next_game_updated_at": next_game_updated_at,
             "transactions": player.transactions_json or [],
             "height_cm": height_to_cm(player.height),
             "weight_kg": lbs_to_kg(player.weight),

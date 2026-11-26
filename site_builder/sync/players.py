@@ -1,6 +1,5 @@
 """Pipeline A: player profile / season stats / game-log sync."""
 
-import datetime
 import logging
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -201,10 +200,10 @@ def _write_player_to_db(conn: sqlite3.Connection, bundle: dict, year: int):
         "INSERT INTO players "
         "(mlb_id, name_en, name_tw, team, level, position, "
         " height, weight, birth_date, birth_city, birth_country, is_active, "
-        " bat_side, pitch_hand, latest_transaction, roster_status, "
-        " roster_status_code, roster_is_active, team_id, "
+        " bat_side, pitch_hand, roster_status, "
+        " roster_status_code, roster_is_active, "
         " transactions_json) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
         "ON CONFLICT(mlb_id) DO UPDATE SET "
         " name_en=excluded.name_en, name_tw=excluded.name_tw, "
         " position=excluded.position, "
@@ -212,10 +211,9 @@ def _write_player_to_db(conn: sqlite3.Connection, bundle: dict, year: int):
         " birth_date=excluded.birth_date, birth_city=excluded.birth_city, "
         " birth_country=excluded.birth_country, is_active=excluded.is_active, "
         " bat_side=excluded.bat_side, pitch_hand=excluded.pitch_hand, "
-        " latest_transaction=excluded.latest_transaction, "
         " roster_status=excluded.roster_status, "
         " roster_status_code=excluded.roster_status_code, "
-        " roster_is_active=excluded.roster_is_active, team_id=excluded.team_id, "
+        " roster_is_active=excluded.roster_is_active, "
         " transactions_json=excluded.transactions_json",
         (
             profile.get("mlb_id"),
@@ -232,11 +230,9 @@ def _write_player_to_db(conn: sqlite3.Connection, bundle: dict, year: int):
             1 if profile.get("is_active", True) else 0,
             profile.get("bat_side", ""),
             profile.get("pitch_hand", ""),
-            profile.get("latest_transaction", ""),
             profile.get("roster_status", ""),
             profile.get("roster_status_code", ""),
             1 if profile.get("roster_is_active", False) else 0,
-            profile.get("team_id"),
             dumps_json(profile.get("transactions_json", [])),
         ),
     )
@@ -383,6 +379,16 @@ def _write_player_to_db(conn: sqlite3.Connection, bundle: dict, year: int):
                 split_sport_level = (
                     sport_to_tier_key(split.get("sport")) or group_sport_level
                 )
+                if not split_sport_level:
+                    # 照寫（比賽紀錄頁不需要層級），但這場的逐球資料不會進 Statcast
+                    # 聚合：db/game_logs.py::load_all_pitches_for_player 排除空層級
+                    logger.warning(
+                        "gameLog split without sport: mlb_id=%s game_pk=%s role=%s",
+                        mlb_id, game_pk, role,
+                    )
+                game_stats = split.get("stat", {}).copy()
+                if "inningsPitched" in game_stats:
+                    game_stats["inningsPitched"] = safe_float(game_stats["inningsPitched"])
                 cur.execute(
                     "INSERT INTO game_logs "
                     "(player_mlb_id, date, game_id, role, opponent, is_home, stats_json, "
@@ -401,20 +407,17 @@ def _write_player_to_db(conn: sqlite3.Connection, bundle: dict, year: int):
                         role,
                         split.get("opponent", {}).get("name", "Unknown"),
                         1 if split.get("isHome") else 0,
-                        dumps_json(split.get("stat", {})),
+                        dumps_json(game_stats),
                         split_sport_level,
                         game_type,
                     ),
                 )
 
-    # Next game snapshot -- 抓取失敗時整段略過：寫入 {} 會蓋掉上次的下一場比賽，
-    # 而 next_game_updated_at 又顯示剛更新，頁面看起來像「確定沒有比賽」
+    # 抓取失敗時保留上次的下一場比賽。
     if bundle["next_game_ok"]:
-        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
         cur.execute(
-            "UPDATE players SET next_game_json=?, next_game_updated_at=?, "
-            "next_game_for_season=? WHERE mlb_id=?",
-            (dumps_json(bundle["next_game"] or {}), now, year, mlb_id),
+            "UPDATE players SET next_game_json=? WHERE mlb_id=?",
+            (dumps_json(bundle["next_game"] or {}), mlb_id),
         )
 
     # 全歷史抓取只要有一個請求失敗就標記未完成，下次執行仍會走全歷史路徑

@@ -42,7 +42,6 @@ def extract_play_videos(content: dict) -> list[dict]:
         if mp4:
             out.append({
                 "play_id": guid,
-                "title": item.get("title") or "",
                 "mp4_url": mp4,
             })
     return out

@@ -186,14 +186,6 @@ def is_milb(raw: Optional[str]) -> bool:
     return is_level(raw, *_MILB_KEYS)
 
 
-def to_tier_key(raw: Optional[str]) -> str:
-    """把任何層級拼法收斂成 tier key；未知拼法原樣回傳，``None`` 視為空字串。"""
-    if not raw:
-        return ""
-    tier = resolve_tier(raw)
-    return tier.key if tier else raw
-
-
 def sport_to_tier_key(sport: Optional[dict]) -> str:
     """MLB Stats API 的 sport 物件 → 寫入 DB 的 tier key。所有寫入端都走這裡。
 

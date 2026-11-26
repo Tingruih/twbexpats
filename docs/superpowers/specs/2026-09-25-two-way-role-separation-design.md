@@ -311,8 +311,7 @@ API pitching split ─role_for_stat_group──▶ game_logs(role=pitcher) ─�
 
 - **不做既有 DB 遷移，改為刪除 DB 後從頭重建**：`python build.py all`（sync → statcast → build，自動帶 `--full-history`）。
   需要重抓約 1.5 萬場逐球資料，耗時較長；重建完成後由使用者將新 DB 上傳 Google Drive 取代舊檔。
-- **舊 DB 防呆**：`init_db()` 若發現既有 `game_logs` 沒有 `role` 欄位，直接 raise 並提示需重建，
-  避免 CI 用舊 DB 靜默寫出錯誤資料。這是結構檢查，不是回補（符合 CLAUDE.md 規則 2）。
+- 拆分當時，`init_db()` 會在既有 `game_logs` 缺少 `role` 時中止並提示重建。這項檢查後來已移除。
 - 因為是全新 DB，不需要清除舊 key 的邏輯。
 - `PBP_EXTRACT_VERSION` 1 → 2（§4.6）：全新 DB 本來就會抓每一場，版本號是為了讓日後任何沿用舊逐球資料的
   DB 都會重抓。

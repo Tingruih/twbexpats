@@ -36,7 +36,7 @@
 | 欄位 | 分類 | 說明 |
 |---|---|---|
 | `mlb_id`, `full_name`, `position`, `height`, `weight`, `birth_date`, `birth_city`, `birth_country`, `is_active`, `bat_side`, `pitch_hand` | 🔵 API | 原封取自 `people[0]` |
-| `latest_transaction`, `transactions_json` | 🔵 API | 取 `transactions` 陣列，僅按日期排序、抽欄位 |
+| `transactions_json` | 🔵 API | 取 `transactions` 陣列，僅按日期排序、抽欄位 |
 | `roster_status`, `roster_status_code`, `roster_is_active` | 🔵 API | 取 `rosterEntries[0].status` |
 | `team_id`, `current_team_name` | 🔵 API | 取 `currentTeam` |
 | `current_team_level` | 🟢 計算（對照表） | 另呼叫 `/teams/{team_id}` 取得 `sportId`，經 `levels.sport_to_tier_key()` 轉成 tier key（`MLB/AAA/AA/A+/A/ROK` 等）；純查表，非數學運算 |

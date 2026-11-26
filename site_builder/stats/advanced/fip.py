@@ -79,20 +79,20 @@ def compute_league_fip_constant(totals: dict) -> Optional[LeagueFipConstant]:
     display, so truncating here would leak avoidable error into everything
     derived from them.
 
-    ``earned_runs`` 為 0 時回 None：MLB Stats API
+    ``earned_runs`` 缺值或小於等於 0 時回 None。MLB Stats API
     ``/teams/stats?stats=season&group=pitching`` 對 2005 年以前的 MiLB 不給
     ``earnedRuns``（``era`` 也是 null），整個聯盟加總出 0 自責分不可能是真實值。
     若照算，lgERA = 0 會解出約 -1 的常數，FIP 會比實際低約 4 分。
     """
-    # API 沒給自責分（2005 年以前的 MiLB），常數無從解出
-    if not totals.get("earned_runs"):
+    earned_runs = totals.get("earned_runs") or 0
+    if earned_runs <= 0:
         return None
     outs = totals.get("outs") or 0
     # 聯盟沒有投球局數，分母為零
     if outs <= 0:
         return None
     # 不捨入：lgERA 是常數的輸入，也原樣存進 league_fip_constants.lg_era
-    lg_era = per_nine(totals["earned_runs"], outs, digits=None)
+    lg_era = per_nine(earned_runs, outs, digits=None)
     c_fip = lg_era - _fip_raw(
         totals.get("hr"), totals.get("bb"), totals.get("hbp"), totals.get("k"), outs
     )

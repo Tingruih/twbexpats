@@ -341,7 +341,7 @@
 | 聯盟球隊投球總數 | `league_fip_constants` | `api/league_stats.py` |
 | tjstats.ca（爬蟲） | `tjstats_*` | `api/tjstats.py` |
 
-不影響畫面但影響流程的欄位：`game_logs.pbp_version`（逐球資料抽取版本，落後或比賽未完賽就重抓）、`players.next_game_for_season` / `next_game_updated_at`（下場比賽快照是否過期）。
+不影響畫面但影響流程的欄位：`game_logs.pbp_version`（逐球資料抽取版本，落後或比賽未完賽就重抓）、`players.next_game_json.date`（渲染時判斷賽程是否已過期）。
 
 ---
 
@@ -413,7 +413,7 @@ WP / LI / drama 在逐球層級也有同名節點，但實測恆為 0，所以�
 **其他**
 
 - `players.next_game_json.date` / `.status`：模板只用 opponent、is_home、game_time、venue
-- 傳入模板但桌機版沒用到的 context：`milb_career` `mlb_career` `next_game_updated_at` `all_stats` `game_logs` `years`
+- 傳入模板但桌機版沒用到的 context：`milb_career` `mlb_career` `all_stats` `game_logs` `years`
 
 ---
 

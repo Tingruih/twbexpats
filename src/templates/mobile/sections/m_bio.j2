@@ -96,10 +96,9 @@
     </div>
     {% endif %}
 
-    {% if transactions or player.latest_transaction %}
+    {% if transactions %}
     <div class="m-card glass-panel">
-        <div class="m-card-title">異動紀錄{% if transactions %}<span>{{ transactions|length }}</span>{% endif %}</div>
-        {% if transactions %}
+        <div class="m-card-title">異動紀錄<span>{{ transactions|length }}</span></div>
         <div class="m-timeline" data-m-timeline>
             {% for tx in transactions %}
             <article class="m-timeline-item{% if loop.index > 3 %} m-timeline-extra{% endif %}">
@@ -113,9 +112,6 @@
         </div>
         {% if transactions|length > 3 %}
         <button class="m-show-more" data-m-show-more type="button">顯示更多</button>
-        {% endif %}
-        {% else %}
-        <p class="m-empty-text">{{ player.latest_transaction }}</p>
         {% endif %}
     </div>
     {% endif %}

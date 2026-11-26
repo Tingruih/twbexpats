@@ -85,7 +85,7 @@ build.py
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `api/content.py` | `get_game_content(game_pk)` | 取得 `/game/{pk}/content`；失敗丟 `FetchError`（不能回 `{}`，否則會被記成「沒有影片」而不再重抓）。 |
-|  | `extract_play_videos(content)` | 從 highlights 找出 `guid == playId` 且具有 `.mp4` playback 的片段，回傳 `{play_id,title,mp4_url}` 列表。 |
+|  | `extract_play_videos(content)` | 從 highlights 找出 `guid == playId` 且具有 `.mp4` playback 的片段，回傳 `{play_id,mp4_url}` 列表。 |
 | `api/games.py` | `get_game_play_by_play(game_pk)` | 取得單場 `withMetrics` 完整 live feed（含 `gameData.status.abstractGameState`）；供 `sync.extract` 擷取逐球資料。失敗丟 `FetchError`。 |
 | `api/league_stats.py` | `fetch_team_league_map(sport_id, year)` | 回傳 `{team_id: league_name}`；用來把球隊投球總量分到各聯盟。失敗丟 `FetchError`。 |
 |  | `fetch_team_pitching_totals(sport_id, year)` | 回傳每隊 HR、BB、HBP、K、ER、outs；是反推聯盟 FIP 常數的原始資料。失敗丟 `FetchError`。 |
@@ -113,10 +113,7 @@ build.py
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `db/__init__.py` | 無函式 | 套件說明，不做 re-export；此層只讀寫資料表，不抓外部資料或計算統計。 |
-| `db/schema.py` | `_add_column(conn, table, column_ddl)` | `ALTER TABLE ... ADD COLUMN`；只忽略 "duplicate column name"，其他 `OperationalError`（資料庫被鎖、磁碟已滿）照常丟出。 |
-|  | `_require_game_logs_role(conn)` | 既有 `game_logs` 沒有 `role` 欄位（角色拆分前的舊 DB）時 `SystemExit`，提示刪除 DB 以 `build.py all` 重建；結構檢查，不做回補。 |
-|  | `_require_role_field_names(conn)` | `season_stats` 有資料但 `PRAGMA user_version` 小於 `ROLE_FIELD_NAMES_VERSION`（角色欄位統一命名前的舊 DB）時 `SystemExit`，提示先跑 `scripts/migrate_role_field_names.py`；結構檢查，不做回補。空表直接放行。 |
-|  | `init_db(conn)` | 先呼叫 `_require_game_logs_role`、`_require_role_field_names`，再建立 players、season_stats、game_logs（每個角色一列，`UNIQUE(player_mlb_id, game_id, role)`）、play-by-play、聯盟常數/影片快取表、`season_fetches` 抓取登記表與索引；以可重複執行的 `CREATE IF NOT EXISTS` 和 `_add_column` 做正向 migration（`game_logs` 不再有 migration：舊表一律擋下重建）。新增的 `lg_era` 欄位預設 0，會由 pitching constant loader 視為 cache miss 自動修復。最後把 `user_version` 標為 `ROLE_FIELD_NAMES_VERSION`（此時 season_stats 必為空表或已遷移）。 |
+| `db/schema.py` | `init_db(conn)` | 以可重複執行的 `CREATE … IF NOT EXISTS` 建立 players、season_stats、game_logs（每個角色一列，`UNIQUE(player_mlb_id, game_id, role)`）、聯盟常數/影片快取表、`season_fetches` 抓取登記表與索引。 |
 | `db/season_stats.py` | `load_player_season_rows(cur, mlb_id)` | 讀一位球員所有球季列，`stat_json` 攤平成 `Obj` 列物件（附 `fielding_json`、`level_order`），依年度新到舊、層級高到低、同層級隊名排序（與 DB 讀出順序無關）；拆分欄位保持原樣（`gp`/`p_gp` 等），render 端再以 `positions.project_role` 投影；`load_player_bundle()` 與 sync 的層級判斷共用。 |
 |  | `load_season_row(cur, mlb_id, year, team_name)` | 讀單一 `(球員, 年, 球隊)` 球季列並解析 JSON；不存在時回空 dict。 |
 |  | `save_season_row(cur, mlb_id, year, team_name, league_name, sport_level, stat_json, fielding_json)` | 以同一複合 key upsert 球季數據及守備 JSON；`stat_json` 依 key 排序存，同一份資料不論寫入順序存出的文字相同。 |
@@ -124,17 +121,17 @@ build.py
 | `db/players.py` | `warn_orphaned_players(conn, roster_ids)` | 找出 DB 有但 roster 已移除的球員，以 logger.warning 輸出清單與清理 SQL；只診斷，不自動刪除。 |
 |  | `get_cached_is_active(cur)` | 批次讀取 `{mlb_id: bool(is_active)}`，讓同步管線可跳過已知非現役球員。 |
 |  | `get_incomplete_history_ids(cur)` | 回傳 `history_synced = 0`（上次全歷史抓取有請求失敗）的 MLB ID set；`_run_pipeline` 把它們當首次同步再抓一次全歷史。 |
-| `db/game_logs.py` | `load_all_pitches_for_player(cur, mlb_id, role)` | 合併玩家該角色（`game_logs.role`，必填）所有 `pitches_json` 成 `{(year, sport_level): pitches}`；二刀流的投球與打擊逐球資料不會混在一起；只取例行賽（`game_type = REGULAR_SEASON_GAME_TYPE`），因為結果會併入只含例行賽數字的 season_stats；舊列缺層級時只在可唯一推定時補入。 |
+| `db/game_logs.py` | `load_all_pitches_for_player(cur, mlb_id, role)` | 合併玩家該角色（`game_logs.role`，必填）所有 `pitches_json` 成 `{(year, sport_level): pitches}`；二刀流的投球與打擊逐球資料不會混在一起；只取例行賽（`game_type = REGULAR_SEASON_GAME_TYPE`），因為結果會併入只含例行賽數字的 season_stats；`sport_level` 為空的列不納入（對不到 season_stats 列，寫入端會記 warning）。 |
 | `db/bundles.py` | `load_player_bundle(cur, player_row)` | build 的主要讀取入口；建立 `(player, stats, logs)` 三元組，解析 JSON/date、計算年齡/status/headshot 層級、排序球季列，只讀主要角色（`primary_role(player.position)`）的 game_logs 列（經 `load_role_game_logs`）。 |
 |  | `load_role_game_logs(cur, mlb_id, role)` | 讀某球員某角色（`game_logs.role`）的 game_logs，日期新到舊，每筆 log 附 `game_type`/`is_postseason`（`game_type != REGULAR_SEASON_GAME_TYPE`）；`load_player_bundle` 讀主要角色、`render/pages.py` 另讀雙角色球員的次要角色。 |
-| `db/play_videos.py` | `save_play_videos(cur, game_pk, videos, now_iso)` | 將一場比賽的 play-level mp4 URL upsert 到 `play_videos`；不自行 commit。 |
-|  | `mark_content_processed(cur, game_pk, videos_found, now_iso)` | 記錄 `/content` 已處理及影片數；不自行 commit。 |
+| `db/play_videos.py` | `save_play_videos(cur, game_pk, videos)` | 將一場比賽的 play-level mp4 URL upsert 到 `play_videos`；不自行 commit。 |
+|  | `mark_content_processed(cur, game_pk, videos_found)` | 記錄 `/content` 已處理及影片數；不自行 commit。 |
 |  | `content_fetch_candidates(cur, roster_ids, retry_cutoff_date)` | 回傳需要初抓或近期零影片重試的 MLB game PK。 |
-|  | `load_video_map(cur)` | build 時載入 `{game_pk: {play_id: mp4_url}}`；舊 schema 沒有表時安全回 `{}`。 |
+|  | `load_video_map(cur)` | build 時載入 `{game_pk: {play_id: mp4_url}}`；表由呼叫端先跑的 `init_db` 保證存在，DB 錯誤直接往外丟。 |
 | `db/season_fetches.py` | `expected_source(role)` | expectedStatistics 的 source 名稱，即 `role_field(role, "expected")`（打擊 `expected`、投球 `p_expected`），與寫入 `stat_json` 的 key 同名。 |
 |  | `load_fetched(cur, source)` | 讀 `season_fetches` 中某個 source 已登記的 `{(subject, year)}`；整次執行讀一次。source：常數 `SABERMETRICS`、`FIP_CONSTANTS`，以及 `expected_source(role)`。 |
 |  | `needs_fetch(fetched, subject, year, *, force)` | 外部逐年資料的共用抓取判斷：`force`、當季（`is_season_in_progress`）或過去球季未登記時回 True。 |
-|  | `mark_fetched(cur, source, subject, years, now_iso=None)` | 登記成功抓過（含 API 成功但無資料）的過去球季；當季自動略過不登記。不自行 commit。 |
+|  | `mark_fetched(cur, source, subject, years)` | 登記成功抓過（含 API 成功但無資料）的過去球季；當季自動略過不登記。不自行 commit。 |
 
 ### 2.2 `league_constant/` — 聯盟環境供應層
 
@@ -145,7 +142,7 @@ build.py
 |---|---|---|
 | `league_constant/__init__.py` | 無新函式 | Re-export batting/pitching resolver、one-shot helper 與 cache policy。 |
 | `league_constant/policy.py` | `should_use_cache(year, *, policy, force_refresh)` | 共用 cache 決策；`force_refresh` 永遠略過 cache，`ACCUMULATES_IN_SEASON` 對當季重抓，`FINAL_ONCE_PUBLISHED` 一旦有值即重用。`RefreshPolicy` 是 Enum，沒有自訂 method。 |
-| `league_constant/pitching.py` | `_load(conn, level, year)` | 讀 `{league_name: LeagueFipConstant}`；忽略 `lg_era <= 0` 的舊 cache row，促使自動重抓。 |
+| `league_constant/pitching.py` | `_load(conn, level, year)` | 依層級與球季讀取 `{league_name: LeagueFipConstant}` 快取。 |
 |  | `_save(conn, level, year, data)` | upsert 每聯盟與 `""` 層級總體的 FIP constant + lgERA，並 commit。 |
 |  | `_fetch_and_compute(level, year)` | level→sportId，抓球隊 totals/league map，按聯盟及整層加總後呼叫 `compute_league_fip_constant()`。任一請求失敗回 `None`（不回只有整層合計的部分結果，以免被當成完整值永久快取）；確定沒有常數（未知層級、球季未開打、沒有自責分）回 `{}`。 |
 |  | `_from_cache(conn, level, year, *, force_refresh, fetched)` | 不連網解析一個 slice：過去球季有 cache 回 cache、已登記「抓過但沒資料」回 `{}`；需要連網時回 `None`。 |
@@ -308,7 +305,7 @@ wRC+ 所需的聯盟環境皆由 `league_constant/` 解析後以參數傳入。
 | `advanced/__init__.py` | 無函式 | 標記需要聯盟環境或固定公式常數的統計；環境值仍由外層傳入，套件內不做 I/O。 |
 | `advanced/fip.py` | `_fip_raw(hr, bb, hbp, k, outs)` | `(13·HR + 3·(BB+HBP) − 2·K) × 3 / outs`（未加常數），缺值計數視為 0；投手 FIP 與聯盟常數共用的唯一公式，呼叫端須先確認 `outs > 0`。 |
 |  | `compute_fip(hr, bb, hbp, k, ip, c_fip=None)` | 純函式 FIP：`_fip_raw + c_fip`；棒球 IP 先轉 outs。`c_fip` 為 None（常數解不出）或無局數時回 `None`，不套預設常數。回 full precision。 |
-|  | `compute_league_fip_constant(totals)` | 從聯盟 HR/BB/HBP/K/ER/outs 同時計算 lgERA（`per_nine(..., digits=None)`，不捨入）並以 `lgERA − _fip_raw` 反解 FIP constant，回 `LeagueFipConstant(fip_constant, lg_era)`；無有效局數或 `earned_runs` 為 0（2005 年以前 MiLB，API 不給自責分）回 `None`。 |
+|  | `compute_league_fip_constant(totals)` | 從聯盟 HR/BB/HBP/K/ER/outs 同時計算 lgERA（`per_nine(..., digits=None)`，不捨入）並以 `lgERA − _fip_raw` 反解 FIP constant，回 `LeagueFipConstant(fip_constant, lg_era)`。自責分或出局數缺值或小於等於 0 時，回 `None`。 |
 | `advanced/woba.py` | `compute_pitch_woba(totals)` | 從 `compute_pa_outcome_totals()` 結果算逐球 wOBA。 |
 |  | `compute_season_woba(stat)` | 從球季 counting stats 算 wOBA；故意四壞從 numerator/denominator 排除。 |
 | `advanced/xwpct.py` | `compute_xwpct(fip, lg_era)` | 用同一批聯盟投球 totals 算出的 lgERA 與固定 1.83 指數計算預期勝率；任一輸入缺失/非正數回 `None`，不再查表或套用預設 run environment。 |
@@ -398,9 +395,9 @@ EV90 等百分位不會被錯誤加權。
 | `_parse_expected_stats(exp_groups)` | expectedStatistics splits → `{(year, level): {xba, xslg, xwoba, xwobacon}}`；全為 0/缺值（MiLB）略過。 |
 | `_compute_role_statcast(mlb_id, role, pitches_by_year_level, fetched, full_history)` | 一個角色的聚合：只對該角色有 MLB 逐球資料且 `needs_fetch()` 為真的年份抓 expectedStatistics（`get_player_expected_stats(mlb_id, role, ...)`），逐 `(year,level)` 呼叫 `compute_statcast(role, ...)`。回 `({(year, level): {statcast, expected_stats}}, 成功抓取的年份)`；沒抓或抓取失敗的年份 `expected_stats` 為 None。 |
 | `_compute_player_statcast(mlb_id, db_path, fetched, full_history)` | 平行唯讀 worker；`fetched` 為 `{role: 登記}`。對 `ROLES` 各讀一次該角色逐球資料，有資料的角色各自 `_compute_role_statcast`（不設門檻）。回 `(mlb_id, {role: results}, {role: 成功抓取的年份})`；沒有逐球資料的角色不在結果中。 |
-| `_attach_statcast(cur, mlb_id, role, year, level, statcast_data, expected_stats)` | 把一個角色、一個 `(year,level)` 的結果寫進層級相符的 season_stats 列的 `role_field(role, "statcast")` / `role_field(role, "expected")`；另一角色的 key 不動；`level` 為空且該年多列時略過。 |
+| `_attach_statcast(cur, mlb_id, role, year, level, statcast_data, expected_stats)` | 把一個角色、一個 `(year,level)` 的結果寫進層級相符的 season_stats 列的 `role_field(role, "statcast")` / `role_field(role, "expected")`；另一角色的 key 不動；`level` 一定非空（由 `load_all_pitches_for_player` 保證）。 |
 | `_aggregate_statcast(conn, db_path, roster_map, *, full_history=False)` | Phase 4：讀一次 `season_fetches`（各角色的 `expected_source(role)`），平行 `_compute_player_statcast`，主執行緒依序 `_attach_statcast` 並依角色登記成功抓取的年份。 |
-| `fetch_highlight_videos(conn, roster_ids, *, now_iso=None)` | Phase 6：找 `/content` 候選、抓取/抽取影片、寫 play video 與 processed cache；回新增/更新影片數。抓取失敗的比賽不標記已處理，下次仍是候選。 |
+| `fetch_highlight_videos(conn, roster_ids)` | Phase 6：找 `/content` 候選、抓取/抽取影片、寫 play video 與 processed cache；回新增/更新影片數。抓取失敗的比賽不標記已處理，下次仍是候選。 |
 | `sync_statcast(db_path, roster_file, only_player=None, update_constants=False, full_history=False)` | 對外總入口：依序 Phase 1–4 → `sync_season_advanced()`（傳入 `PitchingConstants`）→ Phase 6。`update_constants` 強制重抓過去球季 FIP 常數；`full_history` 強制重抓過去球季 expectedStatistics / sabermetrics。 |
 
 ### 4.5 `sync/advanced.py` — 進階數據（FIP / WAR / wRC+ / xWPCT）
