@@ -1,5 +1,6 @@
 {
   "players": [
+    {"mlb_id": 678906, "name_tw": "鄧愷威"},
     {"mlb_id": 691907, "name_tw": "鄭宗哲"},
     {"mlb_id": 692617, "name_tw": "劉致榮"},
     {"mlb_id": 696040, "name_tw": "陳柏毓"},
@@ -25,7 +26,9 @@
     {"mlb_id": 843397, "name_tw": "賴謙凡"},
     {"mlb_id": 843974, "name_tw": "何樺"},
     {"mlb_id": 842158, "name_tw": "林睿杰"},
-    {"mlb_id": 678906, "name_tw": "鄧愷威"},
+    {"mlb_id": 845226, "name_tw": "蔡辰瀧"},
+    {"mlb_id": 845278, "name_tw": "雷皓博"},
+    {"mlb_id": 809004, "name_tw": "曾峻岳"},
 
     {"mlb_id": 282600, "name_tw": "陳金鋒"},
     {"mlb_id": 425835, "name_tw": "曹錦輝"},
