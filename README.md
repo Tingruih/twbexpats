@@ -2,7 +2,7 @@
 一個追蹤所有台灣旅美棒球員的數據網站，包含曾經旅美的所有球員
 
 ## Website
-https://twbexpats.ipv64.net/
+https://tingruih.github.io/twbexpats/
 
 ## Demo Video
 
