@@ -38,23 +38,3 @@
     border-color: var(--primary);
     outline: none;
 }
-
-@media (max-width: 768px) {
-    .filter-bar {
-        gap: 0.65rem;
-    }
-
-    .filter-bar__select {
-        min-height: 36px;
-    }
-
-    /* iOS 關閉選單後 :focus 仍然殘留，改由 filter-bar.js 標記正在選的那個 */
-    .filter-bar__select:focus {
-        border-color: var(--border);
-    }
-
-    .filter-bar__select--picking,
-    .filter-bar__select--picking:focus {
-        border-color: var(--primary);
-    }
-}

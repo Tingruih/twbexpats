@@ -1,0 +1,75 @@
+/* 底部面板。開關由瀏覽器的 popover 處理；@starting-style 與 allow-discrete 讓開、關都有動畫，
+   不支援的瀏覽器直接顯示與消失 */
+[data-component~="sheet"] {
+    position: fixed;
+    inset: auto 0 0;
+    display: block;
+    width: auto;
+    max-height: 85dvh;
+    margin: 0;
+    padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    color: inherit;
+    background: var(--sheet-bg);
+    /* 瀏覽器預設會給 popover 一圈外框 */
+    border: 0;
+    border-radius: 22px 22px 0 0;
+    translate: 0 100%;
+    transition: translate 0.42s var(--glide), overlay 0.42s allow-discrete, display 0.42s allow-discrete;
+    overflow: visible;
+    touch-action: none;
+    user-select: none;
+}
+
+[data-component~="sheet"]:not(:popover-open) {
+    display: none;
+}
+
+[data-component~="sheet"]:popover-open {
+    translate: 0 0;
+}
+
+@starting-style {
+    [data-component~="sheet"]:popover-open {
+        translate: 0 100%;
+    }
+}
+
+/* 面板上方變暗的部分也屬於面板，點了由 sheet.js 關閉。只靠 popover 點外面自動關閉的話，
+   同一下點擊會穿到後面的頁面 */
+[data-component~="sheet"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 100vh;
+}
+
+/* 把手：提示可以往下拖 */
+[data-component~="sheet"]::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 10px;
+    background: rgb(var(--primary-rgb) / 0.22);
+    border-radius: 999px;
+}
+
+[data-component~="sheet"]::backdrop {
+    background: rgb(var(--shade-rgb) / 0);
+    transition: background-color 0.42s, overlay 0.42s allow-discrete, display 0.42s allow-discrete;
+}
+
+[data-component~="sheet"]:popover-open::backdrop {
+    background: rgb(var(--shade-rgb) / 0.6);
+}
+
+@starting-style {
+    [data-component~="sheet"]:popover-open::backdrop {
+        background: rgb(var(--shade-rgb) / 0);
+    }
+}
+
+/* 面板打開時，後面的頁面不跟著捲動 */
+html:has([data-component~="sheet"]:popover-open) {
+    overflow: hidden;
+}

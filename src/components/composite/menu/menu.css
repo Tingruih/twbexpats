@@ -1,128 +1,50 @@
+/* 桌機：連結直接排在 header 裡。連結少，不需要先打開才看得到 */
 .menu {
-    position: relative;
-    z-index: 100;
-    display: flex;
-}
-
-.menu__toggle {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    padding: 8px;
+    /* 蓋掉瀏覽器給 popover 的隱藏、定位、外框與底色 */
+    position: static;
+    inset: auto;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    color: inherit;
     background: none;
     border: 0;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: var(--ease);
-}
-
-.menu__toggle:hover,
-.menu--open .menu__toggle {
-    background: var(--secondary);
-}
-
-.menu__toggle span {
-    width: 20px;
-    height: 2px;
-    background: var(--text-2);
-    border-radius: 2px;
-    transition: var(--ease);
-}
-
-.menu__toggle:hover span,
-.menu--open .menu__toggle span {
-    background: var(--text-1);
-}
-
-/* 開啟時三條線變成 X */
-.menu--open .menu__toggle span:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
-}
-
-.menu--open .menu__toggle span:nth-child(2) {
-    opacity: 0;
-}
-
-.menu--open .menu__toggle span:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
 }
 
 .menu__panel {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 0;
-    min-width: 248px;
-    padding: 6px;
-    visibility: hidden;
-    background: var(--menu-bg);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow:
-        0 16px 36px -12px rgb(var(--shade-rgb) / 0.75),
-        0 2px 8px -2px rgb(var(--shade-rgb) / 0.6),
-        inset 0 1px 0 rgb(var(--primary-rgb) / 0.04);
-    opacity: 0;
-    transform: translateY(-6px) scale(0.97);
-    transform-origin: top left;
-    transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.34, 1.2, 0.64, 1), visibility 0.16s;
+    display: flex;
+    gap: 0.25rem;
 }
 
-.menu--open .menu__panel {
-    visibility: visible;
-    opacity: 1;
-    transform: none;
+.menu__toggle,
+.menu__scrim,
+.menu__desc,
+.menu__updated {
+    display: none;
 }
 
 .menu__item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.6rem 0.85rem;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.2;
     color: var(--text-2);
-    border-radius: 9px;
-}
-
-.menu__item + .menu__item {
-    margin-top: 2px;
+    border-radius: var(--radius);
 }
 
 .menu__item:hover {
     color: var(--text-1);
-    background: var(--secondary);
+    background: rgb(var(--primary-rgb) / 0.07);
 }
 
-.menu__label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.2;
-}
-
-.menu__desc {
-    font-size: 0.67rem;
-    letter-spacing: 0.02em;
-    color: var(--text-3);
-}
-
-.menu__item:hover .menu__desc,
-.menu__item[aria-current] .menu__desc {
-    color: var(--text-1);
+.menu__item:focus-visible {
+    outline: 2px solid rgb(var(--primary-rgb) / 0.6);
 }
 
 .menu__item[aria-current] {
+    font-weight: 600;
     color: var(--text-1);
-    background: rgb(var(--primary-rgb) / 0.06);
-}
-
-.menu__item[aria-current]:hover {
-    background: rgb(var(--primary-rgb) / 0.1);
-}
-
-.menu__item[aria-current]::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 2px;
-    background: rgb(var(--primary-rgb) / 0.915);
 }

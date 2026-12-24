@@ -16,7 +16,7 @@
 .site-header__left {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 2rem;
 }
 
 .site-header__time {
@@ -38,6 +38,8 @@
 .brand__icon {
     height: 40px;
     width: auto;
+    /* 圖檔左側有留白，往左移讓筆畫貼齊頁面左緣 */
+    margin-left: -1px;
     opacity: 0.95;
 }
 
@@ -53,6 +55,8 @@
     flex-direction: column;
     justify-content: center;
     gap: 0.1rem;
+    /* 字型的行高上方留白較多，文字看起來會偏低，往上補回來 */
+    padding-bottom: 2px;
 }
 
 .brand__name {
@@ -60,13 +64,19 @@
     font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: 0.12em;
+    /* 字距也會加在最後一個字母後面，扣掉才會與副標題的右緣切齊 */
+    margin-right: -0.12em;
 }
 
+/* 與標題等寬：自己不佔寬度，再把每個字平均撐開到標題的寬度 */
 .brand__subtitle {
+    width: 0;
+    min-width: 100%;
     margin: 0;
     font-size: 0.55rem;
     font-weight: 500;
-    letter-spacing: 0.14em;
+    white-space: nowrap;
+    text-align-last: justify;
     color: var(--text-3);
 }
 
@@ -107,35 +117,4 @@
 
 .page-message__action {
     margin-top: 1.5rem;
-}
-
-@media (max-width: 768px) {
-    .container {
-        max-width: none;
-        padding: 0.75rem;
-    }
-
-    .site-header {
-        flex-direction: column;
-        gap: 0.4rem;
-        margin-bottom: 0.75rem;
-        padding: 0.75rem 0;
-    }
-
-    /* 左右兩欄等寬，選單靠左時 logo 仍在畫面正中央 */
-    .site-header__left {
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        justify-items: start;
-        width: 100%;
-    }
-
-    main {
-        padding-bottom: 0.5rem;
-    }
-
-    .site-footer {
-        margin-top: 0.5rem;
-        padding-bottom: env(safe-area-inset-bottom);
-    }
 }

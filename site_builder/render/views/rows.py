@@ -3,9 +3,11 @@
 這裡的函式只收資料列或逐場紀錄，不收球員或頁面，其他頁面可以直接重複使用。
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import groupby
 from typing import Mapping, Optional
 
+from ...constants import PITCH_TYPE_ZH
 from ...levels import COMBINED_LEVEL, level_display
 from ...positions import PITCHER
 from ..filters import num_dash
@@ -133,3 +135,36 @@ def game_rows(logs: list, year: int, role: str) -> list[Row]:
 def plain_rows(entries: Optional[list]) -> list[Row]:
     """已經是扁平 dict 的列（球種表格）。"""
     return [Row(NORMAL, entry) for entry in entries or []]
+
+
+def pitch_legend(entries: Optional[list]) -> Optional[list[tuple[str, str]]]:
+    """球種欄表頭說明的中英對照：``[(英文名, 中文), ...]``。
+
+    只列出該表實際出現過的球種，順序沿用資料列既有的球數降冪，與逐球紀錄 Result 欄的
+    對照表慣例一致。查不到中文的代碼（IN/PO/AB/AS/NP 等非球種事件）略過。
+    """
+    pairs: dict[str, str] = {}
+    for entry in entries or []:
+        code = str(entry.get("type") or "").upper()
+        zh = PITCH_TYPE_ZH.get(code)
+        if zh:
+            # CU 與 CB 的英文名都是 Curveball，同名只留第一個
+            pairs.setdefault(entry.get("name") or code, zh)
+    return list(pairs.items()) or None      # 沒有任何可對照的球種，表頭不附對照表
+
+
+def timeline(rows: list[Row]) -> list[Row]:
+    """手機翻轉表（``Matrix``）的欄：由舊到新，一年一欄。
+
+    同年有跨層級合計時以合計代表該年，各層級成為它的明細；沒有合計就各自一欄。
+    明細也一併反轉，表頭由左到右才會是「各隊、合計」依序接在一起。
+    """
+    columns: list[Row] = []
+    for _, group in groupby(rows, key=lambda row: row.values["year"]):
+        year = list(group)
+        total = next((row for row in year if row.kind == TOTAL), None)
+        if total:
+            levels = tuple(row for row in year if row is not total)
+            year = [replace(total, details=levels)]
+        columns.extend(replace(row, details=row.details[::-1]) for row in year)
+    return columns[::-1]

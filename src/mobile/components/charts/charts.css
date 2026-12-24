@@ -1,0 +1,48 @@
+.charts,
+.charts__splits {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+}
+
+.charts__item + .charts__item {
+    padding-top: 28px;
+    border-top: 1px solid var(--line-strong);
+}
+
+[data-chart="plinko"] {
+    margin: 0;
+}
+
+.charts__title {
+    margin-bottom: 10px;
+    font-size: var(--text-body);
+    font-weight: 600;
+    text-align: left;
+}
+
+/* 圖以固定高度填滿寬度，不照桌機的寬高比縮小 */
+.charts__trend {
+    position: relative;
+    height: 260px;
+    margin-right: -4px;
+}
+
+.charts__legend,
+[data-chart="trend"] .charts__legend {
+    justify-content: flex-start;
+    gap: 6px 16px;
+    margin: 12px 0 0;
+    font-size: var(--text-label);
+    font-weight: 500;
+}
+
+[data-chart="trend"] .charts__legend {
+    margin: 0 0 12px;
+}
+
+.charts__split h4 {
+    margin: 0 0 4px;
+    font-size: var(--text-label);
+    font-weight: 600;
+    text-align: left;
+}

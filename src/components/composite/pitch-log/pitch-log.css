@@ -5,12 +5,6 @@
     border-top: 1px solid var(--border);
 }
 
-.pitch-log--card {
-    max-height: 320px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-}
-
 .pitch-log table {
     width: 100%;
     min-width: 760px;
@@ -65,55 +59,4 @@
 
 .pitch-log__play:hover {
     border-color: var(--teal);
-}
-
-/* ── 影片視窗 ── */
-
-.pitch-log__overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgb(var(--shade-rgb) / 0.75);
-}
-
-.pitch-log__player {
-    position: relative;
-    width: min(92vw, 860px);
-    padding: 12px;
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-}
-
-.pitch-log__player video {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: var(--video-bg);
-    border: 0;
-    border-radius: 4px;
-}
-
-.pitch-log__close {
-    position: absolute;
-    top: 4px;
-    right: 10px;
-    z-index: 1;
-    font-size: 1.4rem;
-    color: var(--text-2);
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
-
-.pitch-log__message {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: min(52vw, 420px);
-    color: var(--text-2);
-    background: var(--video-bg);
-    border-radius: 4px;
 }

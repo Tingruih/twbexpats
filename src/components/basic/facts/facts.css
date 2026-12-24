@@ -13,25 +13,3 @@
     font-size: 0.9rem;
     font-weight: 500;
 }
-
-@media (max-width: 768px) {
-    .facts {
-        display: grid;
-        grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
-        gap: 0.65rem 0.75rem;
-    }
-
-    .facts dt {
-        margin: 0;
-        font-size: 0.78rem;
-        color: var(--text-3);
-    }
-
-    .facts dd {
-        min-width: 0;
-        margin: 0;
-        font-size: inherit;
-        font-weight: inherit;
-        overflow-wrap: anywhere;
-    }
-}

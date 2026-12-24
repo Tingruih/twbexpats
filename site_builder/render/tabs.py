@@ -33,7 +33,7 @@ class Block:
     key: str                                    # 樣板檔名、片段檔名，不可重複
     title: Union[str, ByRole, None]             # 依角色不同時用 ByRole
     view: Callable                              # 收 RoleData；沒有資料時回傳 None
-    table: Union[str, ByRole, None] = None      # 直接套用 stat-table／stat-cards，不需要樣板
+    table: Union[str, ByRole, None] = None      # 直接套用表格零件，不需要樣板
     charts: tuple[str, ...] = ()                # CHARTS 的 key；輸出 JSON，由 charts 零件畫
     split: Split = Split.NONE
     filters: tuple[Filter, ...] = ()
@@ -87,7 +87,7 @@ TABS = (
     )),
     Tab("gamelogs", "比賽紀錄", blocks=(
         Block("gamelogs", "比賽紀錄", view.game_logs, split=Split.YEAR, filters=(Filter.LEVEL,),
-              empty="尚無出賽紀錄", frame="split-on-mobile"),
+              empty="尚無出賽紀錄"),
     )),
     Tab("advanced", "進階數據", blocks=(
         Block("season_advanced", "歷年進階數據", view.seasons, empty="尚無數據",
@@ -107,8 +107,8 @@ TABS = (
     Tab("plot", "數據圖表", empty="尚無本賽季數據圖表", blocks=(
         Block("season_trend", "賽季走勢圖", view.season_trend, charts=("trend",),
               split=Split.YEAR, filters=(Filter.STAT, Filter.LEVEL),
-              frame="chart inline-title-on-mobile"),
+              frame="chart"),
         Block("pitch_charts", None, view.pitch_charts, charts=("usage", "movement", "plinko"),
-              split=Split.YEAR, filters=(Filter.LEVEL,), frame="chart bare-on-mobile"),
+              split=Split.YEAR, filters=(Filter.LEVEL,), frame="chart"),
     )),
 )

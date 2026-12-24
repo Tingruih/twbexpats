@@ -6,7 +6,7 @@ import { mountAll } from "../../../core/mount.js";
 import { fetchJson } from "../../../core/net.js";
 import { LOADING_DELAY, createStatus } from "../../basic/status/status.js";
 import { buildTable } from "./table.js";
-import { openVideo } from "./video.js";
+import { openVideo } from "../pitch-video/pitch-video.js";
 
 const ITEM = "[data-collapse-item]";
 

@@ -2,8 +2,26 @@
 
 from pathlib import Path
 
+from ..constants import STRIKE_ZONE_HEIGHT_RANGE_FT
 from ..levels import is_mlb
 from ..util.json import dumps_json
+
+
+def _plate_location(p: dict) -> list[float] | None:
+    """進壘位置 ``[px, pz, 好球帶上緣, 好球帶下緣]``（呎，捕手視角，本壘板中心為 x 原點）。
+
+    ``px``/``pz`` 是球心通過本壘板「前緣」（距尖端 17 吋）的位置，與 Savant 的
+    ``plate_x``/``plate_z`` 相同：以 x0…aZ 重算全庫 67,071 顆，99% 誤差在 0.02 吋內。
+    不用 ``strikeZoneInfo.plateX/Z``：那一組 2022 年才有，而且量測平面依年度與層級在
+    前緣、中央、尖端之間變動，垂直方向會差 1–2 吋。
+    """
+    location = [p.get(key) for key in ("px", "pz", "strike_zone_top", "strike_zone_bottom")]
+    if None in location:
+        return None     # 球場沒有追蹤設備
+    low, high = STRIKE_ZONE_HEIGHT_RANGE_FT
+    if not low <= location[2] - location[3] <= high:
+        return None     # 好球帶上下緣是壞值，無法判斷相對位置
+    return [round(value, 3) for value in location]
 
 
 def summarize_pitch_for_display(
@@ -29,6 +47,10 @@ def summarize_pitch_for_display(
         "pre_balls": p.get("pre_balls"),
         "pre_strikes": p.get("pre_strikes"),
     }
+    # 八成的球沒有追蹤資料，沒有就不輸出這個鍵，避免檔案變大
+    location = _plate_location(p)
+    if location:
+        pitch["location"] = location
     if include_video:
         play_id = p.get("play_id")
         if play_id:

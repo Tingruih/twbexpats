@@ -7,7 +7,7 @@
 <section class="section{% for f in frames %} section--{{ f }}{% endfor %}"
          {% if templates or config %}data-component="block" {% endif %}data-block="{{ block.key }}"{% if role %} data-role="{{ role }}"{% endif %}{% if not title %} aria-label="數據圖表"{% endif %}>
     {% if title %}
-    <h3 class="section__title{% if 'title-on-mobile' in frames %} section__title--mobile{% endif %}">{{ title }}
+    <h3 class="section__title">{{ title }}
         {%- if count %} <span class="section__count">{{ count }}</span>{% endif %}</h3>
     {% endif %}
     {% if filters %}

@@ -1,0 +1,8 @@
+/* 切換鈕本身的外觀在 segmented；球員頁寬度足夠，兩顆按鈕放寬一點比較好按 */
+.role-switch > button {
+    min-width: min(92px, 25vw);
+}
+
+.role-switch__hand {
+    font-size: var(--text-note);
+}

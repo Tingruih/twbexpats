@@ -1,0 +1,131 @@
+.stat-rows {
+    margin-inline: calc(-1 * var(--gutter));
+}
+
+/* 表頭與每一列用同一組欄寬，數字才會上下對齊 */
+.stat-rows__head,
+.stat-rows__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--cells) 16px;
+    align-items: center;
+    width: 100%;
+    padding-inline: var(--gutter);
+    text-align: right;
+}
+
+.stat-rows__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    min-height: 34px;
+    font-size: var(--text-note);
+    color: var(--text-2);
+    background: linear-gradient(var(--line-strong), var(--line-strong)) var(--gutter) 100% / 100% 1px no-repeat var(--bg);
+}
+
+.stat-rows__head > :first-child {
+    text-align: left;
+}
+
+.stat-rows__item + .stat-rows__item {
+    background: linear-gradient(var(--line), var(--line)) var(--gutter) 0 / 100% 1px no-repeat;
+}
+
+.stat-rows__row {
+    min-height: 56px;
+    padding-block: 8px;
+    font: inherit;
+    font-size: var(--text-body);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+    background: transparent;
+    border: 0;
+    transition: background-color 0.25s;
+}
+
+.stat-rows__row:active {
+    background: var(--pressed);
+    transition-duration: 0s;
+}
+
+/* 列尾的箭頭：往下是原地展開，往右是打開面板 */
+.stat-rows__row::after {
+    content: "";
+    justify-self: end;
+    width: 6px;
+    height: 6px;
+    border: solid var(--text-3);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translate(-1px, -2px) rotate(45deg);
+    transition: transform 0.32s var(--glide);
+}
+
+.collapse--open .stat-rows__row::after {
+    transform: translate(-1px, 2px) rotate(225deg);
+}
+
+.stat-rows--sheet .stat-rows__row::after {
+    transform: rotate(-45deg);
+}
+
+.stat-rows__lead {
+    min-width: 0;
+    text-align: left;
+}
+
+.stat-rows__lead :is(b, small) {
+    display: block;
+    overflow: hidden;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stat-rows__lead b {
+    font-weight: 600;
+}
+
+.stat-rows__lead i {
+    font-style: normal;
+    font-weight: 400;
+    color: var(--text-3);
+}
+
+.stat-rows__lead small {
+    margin-top: 2px;
+    font-size: var(--text-note);
+    color: var(--text-2);
+}
+
+.stat-rows__lead small > span + span {
+    margin-left: 8px;
+}
+
+/* 勝敗只留顏色，不加外框 */
+.stat-rows__lead .tag {
+    display: inline;
+    padding: 0;
+    font-size: inherit;
+    font-weight: 600;
+    background: none;
+    border: 0;
+}
+
+.stat-rows__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px 0;
+    margin: 0;
+    padding: 6px var(--gutter) 18px;
+}
+
+.stat-rows__grid dt {
+    font-size: var(--text-note);
+    color: var(--text-2);
+}
+
+.stat-rows__grid dd {
+    margin: 2px 0 0;
+    font-size: var(--text-body);
+    font-variant-numeric: tabular-nums;
+}

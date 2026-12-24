@@ -1,0 +1,185 @@
+/* 控制列：左邊是排序（或標題與說明），右邊一顆放大鏡。點放大鏡後整列變成搜尋模式（--open）：
+   左側內容收合、放大鏡滑到最左、輸入框展開、右側出現取消 */
+.player-search,
+.player-search--intro {
+    /* 收合的元素寬度是 0 但仍佔一道間距，用等量的負外距抵銷，所以間距要是變數 */
+    --gap: 10px;
+    --slide: 0.32s var(--glide);
+    align-items: center;
+    /* 圓鈕與外框的上、右、下等距 */
+    padding: 8px 8px 8px 14px;
+}
+
+.player-search__divider {
+    display: none;
+}
+
+/* 收合時高度也要限制：寬度變 0 後文字會重新斷行，把外框撐高 */
+.player-search__lead {
+    order: 1;
+    max-width: 100%;
+    max-height: 6rem;
+    overflow: hidden;
+    transition: max-width var(--slide), max-height var(--slide), opacity 0.22s, margin var(--slide);
+}
+
+.player-search--open .player-search__lead {
+    max-width: 0;
+    max-height: 0;
+    margin-right: calc(var(--gap) * -1);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.player-search__lead h2 {
+    margin: 0;
+    font-size: var(--text-heading);
+    line-height: 1.35;
+}
+
+.player-search__lead p {
+    margin-top: 2px;
+    font-size: var(--text-note);
+    line-height: 1.45;
+    text-wrap: balance;
+}
+
+/* ── 放大鏡 ── */
+
+.player-search__trigger {
+    position: relative;
+    order: 3;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-left: auto;
+    padding: 0;
+    color: var(--text-2);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    /* 只能列顏色：位置由 order 與 margin 決定，寫成 all 會讓 order 逐格跳動。
+       位移動畫由 player-search.js 以 transform 處理 */
+    transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+/* 觸控範圍補到 44px */
+.player-search__trigger::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+.player-search__trigger svg {
+    width: 18px;
+    height: 18px;
+}
+
+.player-search--filtering .player-search__trigger {
+    color: var(--text-1);
+    background: rgb(var(--primary-rgb) / 0.18);
+    border-color: rgb(var(--primary-rgb) / 0.35);
+}
+
+.player-search--open .player-search__trigger {
+    order: 0;
+    margin-left: -6px;
+    color: var(--text-1);
+    background: rgb(var(--primary-rgb) / 0.1);
+    border-color: rgb(var(--primary-rgb) / 0.35);
+    pointer-events: none;
+}
+
+.player-search__trigger:active {
+    color: var(--text-1);
+    background: rgb(var(--primary-rgb) / 0.18);
+    border-color: rgb(var(--primary-rgb) / 0.55);
+}
+
+/* 有關鍵字時亮起 */
+.player-search__dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    background: var(--primary);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.player-search--filtering .player-search__dot {
+    opacity: 1;
+}
+
+/* ── 輸入框 ── */
+
+.player-search__field {
+    order: 2;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: max-width var(--slide), opacity 0.22s;
+}
+
+.player-search--open .player-search__field {
+    max-width: 100%;
+    visibility: visible;
+    opacity: 1;
+}
+
+.player-search--open .player-search__field::after {
+    transform: scaleX(1);
+}
+
+.player-search__field svg {
+    display: none;
+}
+
+.player-search__field input {
+    /* 小於 16px 時 iOS Safari 會自動放大頁面 */
+    font-size: 16px;
+}
+
+/* 手機以「取消」清除 */
+.player-search__field input::-webkit-search-cancel-button {
+    appearance: none;
+}
+
+.player-search__cancel {
+    order: 4;
+    display: block;
+    flex-shrink: 0;
+    max-width: 0;
+    height: 38px;
+    margin-left: calc(var(--gap) * -1);
+    padding: 0;
+    overflow: hidden;
+    font: inherit;
+    font-size: var(--text-label);
+    white-space: nowrap;
+    color: var(--text-1);
+    background: transparent;
+    border: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: max-width var(--slide), opacity 0.22s;
+}
+
+.player-search--open .player-search__cancel {
+    max-width: 4rem;
+    margin-left: 0;
+    padding-inline: 4px 8px;
+    visibility: visible;
+    opacity: 1;
+}
+
+.player-search__cancel:active {
+    color: var(--text-3);
+}

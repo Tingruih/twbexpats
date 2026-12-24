@@ -15,6 +15,7 @@
 10. **欄位名稱、說明、公式文字只寫在 `render/fields/metrics.py`**
 11. **樣板不做排序、合併、備援值判斷**，寫在 `render/views/`
 12. **裝置、分頁、角色的判斷只能透過 `src/core/state.js`**
+13. **手機外觀只寫在 `src/mobile/`**，其他 CSS 不寫手機的 media query；規則見 `docs/frontend_components.md` 第 4 節
 
 ## 開發命令
 
@@ -81,6 +82,7 @@ site_builder/
 src/
   pages/              頁面樣板(base、list、404、player/),只用 Jinja2 組裝內容
   components/         零件(basic 是一種外觀、composite 是一個功能),樣板/CSS/JS 放在一起
+  mobile/             手機的所有外觀與手機專用零件(build 統一包上手機的 media query)
   core/               全站共用 JS(狀態、掛載、載入、等待閒置)
   styles/             顏色變數、全站樣式、零件在頁面上的位置(pages.css)
   assets/             圖片與 icon

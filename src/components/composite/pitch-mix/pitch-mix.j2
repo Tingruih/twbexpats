@@ -22,30 +22,3 @@
 </tbody>
 {% endcall %}
 {%- endmacro %}
-
-{# 手機色條。label：色條內顯示代碼（type）或名稱（name）；太窄的色條不顯示文字 #}
-{% macro as_bars(usage, label='type') -%}
-<article class="stat-cards__card pitch-mix">
-    <header class="stat-cards__head"><span class="stat-cards__title">各球數配球比例</span></header>
-    <div class="pitch-mix__legend">
-        {% for type in usage.types %}{{ tags.pitch(type.type, type.name) }}{% endfor %}
-    </div>
-    <div class="pitch-mix__rows">
-        {% for count in usage.counts %}
-        <div>
-            <div class="pitch-mix__head"><span>{{ count.label }}</span><span class="pitch-mix__counts">{{ count.counts }}</span></div>
-            <div class="pitch-mix__bar">
-                {% for type in usage.types %}
-                {% set share = count.shares.get(type.type) %}
-                {% if share %}
-                <span class="pitch-mix__part pitch-{{ type.type|lower }}" style="--share: {{ '%.2f'|format(share * 100) }}%">
-                    {%- if share >= 0.16 %}{{ type[label] }} {{ share|pct_fmt(0) }}{% endif -%}
-                </span>
-                {% endif %}
-                {% endfor %}
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-</article>
-{%- endmacro %}

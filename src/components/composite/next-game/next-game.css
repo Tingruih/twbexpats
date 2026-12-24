@@ -28,34 +28,3 @@
     font-size: 0.8rem;
     color: var(--text-2);
 }
-
-@media (max-width: 768px) {
-    .next-game {
-        gap: 0.55rem;
-    }
-
-    .next-game__matchup {
-        align-items: baseline;
-        gap: 0.45rem;
-        font-size: inherit;
-        font-weight: inherit;
-    }
-
-    .next-game__matchup strong {
-        font-size: 1.1rem;
-        font-weight: bold;
-    }
-
-    .next-game__meta {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        color: var(--text-2);
-    }
-
-    .next-game__time,
-    .next-game__venue {
-        font-size: inherit;
-        font-weight: inherit;
-    }
-}

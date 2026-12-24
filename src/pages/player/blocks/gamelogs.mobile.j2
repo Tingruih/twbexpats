@@ -1,23 +1,2 @@
-{% import 'components/basic/stat-cards/stat-cards.j2' as cards %}
-{% import 'components/basic/tag/tag.j2' as tags %}
-{% set spec = tables.games_pitching if role == 'pitcher' else tables.games_batting %}
-{% set date, home_away, opponent = spec.lead %}
-<div class="stat-cards" data-component="collapse pitch-log">
-    {% for row in data %}
-    {% set values = row['values'] %}
-    <article class="stat-cards__card" data-level="{{ values.level }}"{% if values.pitch_log_url %} data-collapse-item{% endif %}>
-        <header class="stat-cards__head stat-cards__head--game">
-            <div class="stat-cards__game">
-                <time>{{ date.text(values) }}</time>
-                <div>{{ tags.value(home_away, values) }}<strong>{{ opponent.text(values) }}</strong></div>
-            </div>
-            <div class="stat-cards__aside">{{ cards.note(spec.mobile.aside, values) }}</div>
-        </header>
-        {{ cards.numbers(spec.mobile, values) }}
-        {% if values.pitch_log_url %}
-        <button type="button" class="stat-cards__action" data-collapse-trigger data-controls=".stat-cards__extra"><span class="collapse__arrow"></span><span>逐球紀錄</span></button>
-        <div class="stat-cards__extra" data-collapse-content hidden><div class="pitch-log pitch-log--card overlay-scroll" data-src="{{ values.pitch_log_url }}"></div></div>
-        {% endif %}
-    </article>
-    {% endfor %}
-</div>
+{% import 'mobile/components/stat-rows/stat-rows.j2' as rows %}
+{{ rows.render(tables.games_pitching if role == 'pitcher' else tables.games_batting, data, sheet=true) }}

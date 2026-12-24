@@ -3,16 +3,17 @@
 <span class="tag{% if variant %} tag--{{ variant }}{% endif %}">{{ text }}</span>
 {%- endmacro %}
 
-{# 球種：顏色由 constants.py 產生的 .pitch-<代碼> 決定；沒有英文名時顯示代碼 #}
+{# 球種：顏色由 constants.py 產生的 .pitch-<代碼> 決定。
+   name 一定有值：沒有英文名時，stats/core/pitches.py::pitch_type_display_name 已退回代碼 #}
 {% macro pitch(type, name) -%}
-<span class="tag tag--pitch pitch-{{ type|lower }}">{{ name or type }}</span>
+<span class="tag tag--pitch pitch-{{ type|lower }}">{{ name }}</span>
 {%- endmacro %}
 
 {# 依欄位型別顯示一個值。compact：手機卡片，勝敗顯示成中文徽章 #}
 {% macro value(field, values, compact=false) -%}
 {% set kind = field.type.name %}
 {% if kind == 'level' %}{{ tag(values.level) }}
-{%- elif kind == 'pitch' %}{{ pitch(values.type, values.get('name')) }}
+{%- elif kind == 'pitch' %}{{ pitch(values.type, values.name) }}
 {%- elif kind == 'position' %}{{ tag(field.text(values), 'position') }}
 {%- elif kind == 'home_away' %}{{ tag('主', 'home') if values.home_away else tag('客', 'away') }}
 {%- elif kind == 'result' and compact and values.result %}

@@ -155,7 +155,7 @@ class Block:
     key: str                             # 樣板檔名、片段檔名，不可重複
     title: str | dict[str, str] | None   # 依角色不同時用 {PITCHER: ..., BATTER: ...}
     view: Callable                       # 收 RoleData，回傳資料；沒有資料時回傳 None
-    table: str | dict | None = None      # 直接套用 stat-table／stat-cards，不需要樣板
+    table: str | dict | None = None      # 直接套用 stat-table／手機表格零件，不需要樣板
     charts: tuple[str, ...] = ()         # 輸出 JSON，由 charts 零件畫
     split: Split = NONE                  # NONE：隨主頁；YEAR：每年一檔
     filters: tuple[Filter, ...] = ()     # 年份以外的篩選：LEVEL、SIDE、STAT
@@ -174,7 +174,7 @@ class Block:
 | 條件 | 版面 |
 |---|---|
 | 有 `charts` | 不需要樣板，兩種裝置共用一份 JSON |
-| 有 `table` | 桌機用 `stat-table`，手機用 `stat-cards` |
+| 有 `table` | 桌機用 `stat-table`，手機依該表的設定用 `stat-matrix` 或 `stat-rows` |
 | 有 `<key>.desktop.j2` 與 `<key>.mobile.j2` | 各用各的；只有其中一個時報錯 |
 | 有 `<key>.j2` | 兩種裝置共用 |
 
@@ -394,21 +394,20 @@ Metric("pitching.whip", "WHIP", RATE2,
 Table("season_batting",
     lead=["row.year", "row.level", "row.team"],
     desktop=["batting.gp", "batting.pa", "batting.ab", "batting.runs", ...],
-    mobile=Cards(
+    mobile=Matrix(
         main=["batting.avg", "batting.obp", "batting.slg", "batting.ops"],
         detail=[
             ["batting.gp", "batting.ab", "batting.pa", "batting.runs", "batting.hits"],
             ["batting.doubles", "batting.triples", "batting.hr", "batting.rbi", "batting.bb"],
             ["batting.so", "batting.hbp", "batting.sb", "batting.cs", "batting.gdp"],
         ],
-        per_row=5,
     ))
 ```
 
 分開列的原因：兩邊的順序與分組不同，而且手機有桌機沒有的欄位，例如上例的 `hbp`、`gdp`。
 
 - 某張表需要不同顯示時，用 `Col("pitching.strike_pct", type=RATE3)` 覆寫 `type`、`label`、`tip`、`missing`。比賽紀錄的計數缺值顯示 `0`，就用 `missing="0"`。
-- `Cards` 另有 `aside`：標題列右側的補充數據，可帶單位，例如「128 Pitches」。
+- 手機有兩種排法：`Matrix`（一欄一年度，適合跨年比較）與 `Rows`（一列一筆，適合比賽這類筆數很多的資料）。
 - 列資料是扁平 dict，鍵是代號的最後一段；不同時用 `Col(key=...)` 指定。
 - 引用未定義的代號時，build 直接失敗。
 
@@ -457,7 +456,6 @@ Table("season_batting",
 | `tag` | 小標籤與各種變體 | `.level-tag`、`.multi-tag`、`.badge`、`.pos-tag`、`.ha-tag`、`.pitch-tag`、`.pa-event-tag`、`.mc-badge`、`.status-pill` |
 | `stat-strip` | 一排「數值＋標籤」 | `.hs-item`、`.m-hero-stat`、`.ms-item`、`.m-bio-stat`、`.stat-box` |
 | `stat-table` | 桌機表格：表頭、對齊、年度展開 | 手寫的 `.data-table`、`table-align.js`、`stats-table.js` |
-| `stat-cards` | 手機卡片：標題列、主要數據、明細 | `.m-stat-card*`、`.mc-*`、三份 `mcell` |
 | `status` | 沒有資料、載入中、載入失敗 | 約 11 種空狀態 |
 | `filter-bar` | 下拉選單列、連動選項、依屬性篩選 | `filters.js` 與各呼叫端、`.log-filter-bar`、`.m-filter-bar` |
 | `tabs` | 分頁導覽：一份 HTML，桌機在上方，手機在底部 | `tabs.js`、`m-tabs.js`、`m_bottom_nav.j2` |
@@ -465,7 +463,7 @@ Table("season_batting",
 | `tooltip` | 表頭說明：文字、公式、對照表、好球帶圖 | `stats-tooltip.js`、`katex-lazy.js` |
 | `avatar` | 頭像與兩段式備援 | 三套頭像樣式、`avatar-fallback.js` |
 
-`stat-cards` 必須能重現現有兩種手機卡片（基礎數據每列 5 格、其餘每列 3 或 4 格），以變體處理，不改變外觀。
+手機的數據表格與面板是手機專用零件，放在 `src/mobile/components/`，見 `docs/frontend_components.md` 第 4 節。
 
 ### 8.2 複合零件（一個功能）
 
@@ -474,7 +472,6 @@ Table("season_batting",
 | `block` | 區塊外框：標題、篩選、載入、空狀態（第 5、6 節） | 各分頁重複的年份與層級容器 |
 | `role-switch` | 投打切換按鈕 | `role_toggle.j2`、`role-toggle.js`、`role_alt_views.j2` |
 | `pitch-log` | 逐球紀錄：載入、表格、影片視窗 | `pitch-log.js`、`m-pitch-log.js` |
-| `pitch-card` | 手機球種卡：合併球種數據與對戰結果 | `m_advanced.j2` 的球種卡 |
 | `pitch-mix` | 各球數配球比例：桌機表格、手機色條 | `usage_by_count_table`、`usage_by_count_cards` |
 | `charts` | 各張圖與共用工具（第 10 節） | `charts.js`、`m-charts.js`、`pitcher-charts.js`、`pitch-plinko.js` |
 | `player-card` | 列表頁球員卡片與排序 | `index.j2`、`retired.j2` 的重複段落、`index-sort.js` |
@@ -509,7 +506,7 @@ Table("season_batting",
 1. class 以零件名稱開頭：`.stat-table`、`.stat-table__cell`、`.stat-table--compact`。
 2. 一個零件的 class 只能在它自己的檔案中定義。
 3. 零件裡面怎麼排，寫在零件；零件之間怎麼排（欄數、順序、間距），寫在 `styles/pages.css`，因為位置取決於旁邊有什麼，零件自己不知道。外層不能改變零件的外觀，需要不同外觀時，在零件內新增變體。
-4. 手機差異寫在零件自己的 media query，不使用 `.page-mobile .xxx` 這類從外層覆蓋的寫法。
+4. 手機差異寫在 `src/mobile/`（由 build 統一包上 media query），不使用 `.page-mobile .xxx` 這類從外層覆蓋的寫法。
 5. 色碼只出現在 `tokens.css`；球種顏色只來自 `constants.py`。
 6. 不使用 `!important`，樣板不寫行內樣式。由資料決定的寬度等數值以 CSS 變數傳入。
 
@@ -553,6 +550,7 @@ src/
 ├── components/
 │   ├── basic/<名稱>/           見 8.1
 │   └── composite/<名稱>/       見 8.2
+├── mobile/                     手機外觀與手機專用零件，見 docs/frontend_components.md 第 4 節
 ├── core/
 │   ├── main.js                 入口：初始化狀態、啟動零件
 │   ├── mount.js                依 data-component 啟動零件

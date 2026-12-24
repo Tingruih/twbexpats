@@ -441,9 +441,9 @@ EV90 等百分位不會被錯誤加權。
 |  | `_load_roles(cur, player, stats, logs, stats_by_role, year)` | 球員頁的 `RoleData` 清單，主要角色在前；雙角色球員把逐場紀錄與守備分到各角色。 |
 |  | `_write_player_page(env, out_dir, player, roles, is_retired, videos_by_game)` | 寫逐球 JSON、逐年內容檔與主頁。 |
 | `render/assets.py` | `collect_assets(src_dir)` | 收集 `src/` 的 CSS、JS、圖片成 `Assets`（不寫檔）；`version` 由內容算出。 |
-|  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色。 |
+|  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色；`src/mobile/` 的部分另外包上手機的 media query。 |
 |  | `Assets.modules()` | property；全部 JS 模組。 |
-|  | `Assets.components()` | `{零件名稱: 模組路徑}`，只含與資料夾同名的 JS。 |
+|  | `Assets.components()` | `{零件名稱: 模組路徑}`，只含與資料夾同名的 JS，包含 `mobile/components/`；兩處同名都有 JS 時 `ValueError`。 |
 |  | `Assets.preload_modules(components)` | 入口與這些零件需要的所有 JS（含間接引用），供頁面預先下載。 |
 |  | `_static_imports(files)` | 每支 JS 直接引用的其他 JS；引用的檔案不存在時讓 build 失敗。 |
 |  | `write_assets(assets, static_dir)` | 寫檔。 |
@@ -472,9 +472,8 @@ EV90 等百分位不會被錯誤加權。
 | `render/fields/tables.py` | `resolve(ref)` / `fields(*refs)` | 指標代號或 `Col` → `Field`；代號未定義時 `KeyError`。 |
 |  | `Field.text(values)` | 依型別格式化一列資料中的這個欄位。 |
 |  | `client_field(field)` | 前端 JS 需要的欄位定義（逐球紀錄、走勢圖）。 |
-|  | `_scoped(scope, *names)` / `_discipline_cards(*extra)` / `_batted_ball_cards(*extra)` / `_game(code, key, tip, **overrides)` / `_pick(group, *names)` | 組出 `TABLES` 的小工具，避免投手與打者各列一次相同欄位。 |
-| `render/filters.py` | `pitch_legend(rows)` | 球種表格實際出現的球種 → 中英對照 JSON，供 tooltip 的 `data-legend`；空結果回 `None`。 |
-|  | `floatformat(value, digits=2)` | 固定位數格式，經 `round_half_up`；`None`、Jinja `Undefined`、無法解析（`.---`、`-.--`、`""`）顯示 `-`。也接受 API 數字字串（`".250"` → `0.250`）。 |
+|  | `_scoped(scope, *names)` / `_discipline_matrix(*extra)` / `_batted_ball_matrix(*extra)` / `_game(code, key, tip, **overrides)` / `_pick(group, *names)` | 組出 `TABLES` 的小工具，避免投手與打者各列一次相同欄位。 |
+| `render/filters.py` | `floatformat(value, digits=2)` | 固定位數格式，經 `round_half_up`；`None`、Jinja `Undefined`、無法解析（`.---`、`-.--`、`""`）顯示 `-`。也接受 API 數字字串（`".250"` → `0.250`）。 |
 |  | `num_dash(value)` | 數值直接顯示，`None`/空字串顯示 `-`。 |
 |  | `pct_fmt(value, digits=1)` | decimal fraction 乘 100 後經 `round_half_up` 轉百分比字串。 |
 |  | `_json_html_safe(s)` | 把所有 `<` 寫成 `\u003c`，內嵌的 JSON 不可能提前關閉 `<script>`。 |
@@ -496,7 +495,8 @@ EV90 等百分位不會被錯誤加權。
 |  | `list_structured_data(absolute_url, page, players)` | 列表頁的 WebSite + ItemList JSON-LD。 |
 |  | `player_structured_data(absolute_url, player, is_retired=False)` | 球員 Person + BreadcrumbList JSON-LD。 |
 |  | `write_robots(out_dir, sitemap_url)` / `write_sitemap(out_dir, urls)` | 寫 `robots.txt`、XML sitemap。 |
-| `render/pitch_log.py` | `summarize_pitch_for_display(p, video_map=None, include_video=False)` | 將完整 pitch dict 投影成前端需要的精簡欄位；可按 `play_id` 附 mp4。 |
+| `render/pitch_log.py` | `_plate_location(p)` | 進壘位置 `[px, pz, 好球帶上緣, 下緣]`（呎）；沒有追蹤資料或好球帶上下緣是壞值時回 `None`。 |
+|  | `summarize_pitch_for_display(p, video_map=None, include_video=False)` | 將完整 pitch dict 投影成前端需要的精簡欄位；有進壘位置時附 `location`，可按 `play_id` 附 mp4。 |
 |  | `write_pitch_log_files(logs_by_year, out_dir, normalized_base_url, mlb_id, videos_by_game=None, role_dir=None)` | 每場輸出獨立延遲載入 JSON，並在 log 附 `pitch_data_url`；`role_dir` 給雙角色球員的次要角色，檔案放 `data/pitchlogs/{mlb_id}/{role}/`，避免同一場又投又打時互相覆寫。 |
 
 ### 5.4 `render/views/` — 資料整理
@@ -515,7 +515,9 @@ EV90 等百分位不會被錯誤加權。
 |  | `_statcast_row_qualifies(role, s)` | 有 Statcast 即納入；沒有時，只有 `publishes_constants` 涵蓋且已有計算 wRC+ 的打者列可納入。 |
 |  | `_merge_level_rows(rows, role)` | 合併同 `(year,tier)` 的轉隊列：重加 counting/rates、IP-weighted FIP、以同層固定 `lg_era` 重算 xWPCT，並取回 WAR/expected/saber/wRC+。 |
 |  | `_first_not_none(rows, field)` / `_pooled_year_pitches(logs)` | 同組列第一個實值；`{year: pitches}`，只採計例行賽。 |
-| `views/rows.py` | `season_rows(year_groups, current_year)` / `statcast_rows(by_year, current_year, need=None)` / `fielding_rows(entries, current_year)` / `game_rows(logs, year, role)` / `plain_rows(entries)` | 各種表格的 `Row`（扁平 `values`、列的類型、是否本季、明細）；桌機與手機共用。 |
+| `views/rows.py` | `timeline(rows)` | 手機翻轉表用：由舊到新、一年一筆，同年多隊或多層級時收進 `details`。 |
+|  | `season_rows(year_groups, current_year)` / `statcast_rows(by_year, current_year, need=None)` / `fielding_rows(entries, current_year)` / `game_rows(logs, year, role)` / `plain_rows(entries)` | 各種表格的 `Row`（扁平 `values`、列的類型、是否本季、明細）；桌機與手機共用。 |
+|  | `pitch_legend(entries)` | 球種表格實際出現的球種 → `[(英文名, 中文), ...]`，由 `views/blocks.py` 放進 `legends`、`tooltip.j2` 輸出成 `data-legend`；沒有可對照的球種回 `None`。 |
 |  | `Row.is_total()` | property；層級欄顯示「合計」。 |
 |  | `with_record(stat)` / `_team_values(stat)` / `_statcast_values(entry, year)` | 附上 `W-L`、層級與球隊、攤平一個層級的 Statcast。 |
 | `views/blocks.py` | `profile` `next_game` `transactions` `career` `seasons` `statcast` `batted_ball` `fielding` `game_logs` `arsenal` `pitch_charts` `season_trend`（皆為 `(d: RoleData)`） | 登記表引用的區塊函式。逐年分檔的回 `{年份: YearPart}`；沒有資料回空值，顯示登記表的空狀態文字。 |

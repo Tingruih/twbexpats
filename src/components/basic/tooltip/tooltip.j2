@@ -1,8 +1,8 @@
 {# 表頭說明的屬性，行為見 tooltip.js。field 是 fields.tables.Field。
-   legend：[[英文, 中文], ...] 的 JSON 字串。
+   legend：[(英文, 中文), ...]，none 代表沒有對照表。
    換行寫成 &#10;：render/parts.py 會去掉輸出中的換行 #}
 {% macro attrs(field, legend=none) -%}
 {% if field.tip %} data-tip="{{ field.tip|e|replace('\n', '&#10;'|safe) }}"{% endif %}
 {% if field.formula %} data-formula="{{ field.formula }}"{% endif %}
-{% if legend %} data-legend="{{ legend }}"{% endif %}
+{% if legend %} data-legend="{{ legend|tojson_safe|forceescape }}"{% endif %}
 {%- endmacro %}

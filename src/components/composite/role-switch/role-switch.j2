@@ -2,7 +2,7 @@
 
    標示 data-role 的內容只在該角色時顯示（role-switch.css）；目前角色在 <html data-role>。 #}
 {% macro role_switch(roles) -%}
-<div class="role-switch" role="group" aria-label="切換投手或打者數據" data-component="role-switch">
+<div class="role-switch segmented" role="group" aria-label="切換投手或打者數據" data-component="role-switch">
     {% for r in roles %}
     <button type="button" data-set-role="{{ r.role }}">{{ r.label }}<span class="role-switch__hand">{{ r.hand }}</span></button>
     {% endfor %}

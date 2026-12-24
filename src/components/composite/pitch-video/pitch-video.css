@@ -1,0 +1,48 @@
+.pitch-video {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(var(--shade-rgb) / 0.75);
+}
+
+.pitch-video__player {
+    position: relative;
+    width: min(92vw, 860px);
+    padding: 12px;
+    background: var(--card-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.pitch-video__player video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--video-bg);
+    border: 0;
+    border-radius: 4px;
+}
+
+.pitch-video__close {
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    z-index: 1;
+    font-size: 1.4rem;
+    color: var(--text-2);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.pitch-video__message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: min(52vw, 420px);
+    color: var(--text-2);
+    background: var(--video-bg);
+    border-radius: 4px;
+}

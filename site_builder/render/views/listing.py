@@ -17,8 +17,8 @@ def last_game_date(logs):
     return next((log.date for log in logs if log.date), None)
 
 
-def _card(player, *, is_retired: bool, level: Optional[str], subtitle: str,
-          stat: Optional[dict], empty: str, last_game) -> dict:
+def _card(player, *, is_retired: bool, level: Optional[str], stat: Optional[dict],
+          empty: str, last_game, years: str = "") -> dict:
     return {
         "path": player_page_path(player.mlb_id, is_retired),
         "full_name": player_display_name(player),
@@ -26,7 +26,8 @@ def _card(player, *, is_retired: bool, level: Optional[str], subtitle: str,
         "initial": player.name_en[:1],
         "headshots": headshot_cdn_urls(player.mlb_id, player.latest_level_is_mlb),
         "level": level,
-        "subtitle": subtitle,
+        "position": player.position,
+        "years": years,     # 生涯起訖年份，只有退役球員有
         "role": primary_role(player.position),
         "stat": with_record(stat) if stat else None,
         "empty": empty,
@@ -43,7 +44,6 @@ def active_cards(bundles, year: int) -> list[dict]:
             player,
             is_retired=False,
             level=level_display(player.level, player.level_year),
-            subtitle=player.position,
             stat=pick_display_stat(latest_rows(stats, year), player),
             empty=f"{year} 尚無出賽紀錄",
             last_game=last_game_date(logs),
@@ -61,16 +61,15 @@ def retired_cards(bundles) -> list[dict]:
         best = highest_level_row(stats)     # 沒有任何成績列時為 None，不顯示層級
         level = best.sport_level if best else None
         career = compute_career(stats, primary_role(player.position))
-        years = career["years_range"] if career else ""
         last_game = last_game_date(logs)
         card = _card(
             player,
             is_retired=True,
             level=level_display(level, best.year) if best else None,
-            subtitle=f"{player.position} · {years}" if years else player.position,
             stat=career,
             empty="無生涯紀錄",
             last_game=last_game,
+            years=career["years_range"] if career else "",
         )
         ranked.append(((level_rank(level), -(last_game.toordinal() if last_game else 0)), card))
     return [card for _, card in sorted(ranked, key=lambda r: r[0])]

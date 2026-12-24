@@ -4,18 +4,18 @@
 {% from 'components/basic/status/status.j2' import status %}
 {% set empty = status('無球種資料') %}
 
-{% macro part(title, spec, rows) %}
+{% macro part(title, spec, rows, legend=none) %}
 <div class="section__part">
     {% if title %}<h4 class="section__subtitle">{{ title }}</h4>{% endif %}
-    {% if rows %}{{ table.render(spec, rows, rows|map(attribute='values')|list|pitch_legend if spec.lead[0].code == 'pitch.type' else none) }}
+    {% if rows %}{{ table.render(spec, rows, legend) }}
     {% else %}{{ empty }}{% endif %}
 </div>
 {% endmacro %}
 
-{% macro usage_part(usage, field) %}
+{% macro usage_part(usage, field, legend=none) %}
 <div class="section__part">
     <h4 class="section__subtitle">各球數配球比例</h4>
-    {% if usage %}{{ mix.as_table(usage, field, usage.types|pitch_legend if field.code == 'pitch.type' else none) }}
+    {% if usage %}{{ mix.as_table(usage, field, legend) }}
     {% else %}{{ empty }}{% endif %}
 </div>
 {% endmacro %}
@@ -28,13 +28,13 @@
         {{ empty }}
         {% elif role == 'pitcher' %}
         <div class="section__stack">
-            {{ part('球種數據', tables.pitch_arsenal, content.pitches) }}
-            {{ part('對戰結果', tables.pitch_outcomes, content.outcomes) }}
-            {{ usage_part(content.usage, tables.pitch_arsenal.lead[0]) }}
+            {{ part('球種數據', tables.pitch_arsenal, content.pitches, content.legends.pitches) }}
+            {{ part('對戰結果', tables.pitch_outcomes, content.outcomes, content.legends.outcomes) }}
+            {{ usage_part(content.usage, tables.pitch_arsenal.lead[0], content.legends.usage) }}
         </div>
         {% else %}
         <div class="section__stack">
-            {{ part(none, tables.vs_pitch_type, content.types) }}
+            {{ part(none, tables.vs_pitch_type, content.types, content.legends.types) }}
             {{ part(none, tables.vs_pitch_group, content.groups) }}
             {{ usage_part(content.usage, tables.vs_pitch_group.lead[0]) }}
         </div>

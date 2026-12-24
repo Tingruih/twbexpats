@@ -144,7 +144,11 @@ export function render(el, data, { compact, field }) {
                 },
             },
             scales: {
-                x: { grid: { color: colors.grid }, ticks: { color: colors.axis } },
+                x: {
+                    grid: { color: colors.grid },
+                    // 手機放不下所有日期：只留幾個、保持水平，不要斜著擠在一起
+                    ticks: { color: colors.axis, ...(compact && { maxRotation: 0, maxTicksLimit: 6 }) },
+                },
                 y: { grid: { color: colors.grid }, ticks: { color: colors.axis, callback: (value) => format(Number(value)) } },
             },
         },

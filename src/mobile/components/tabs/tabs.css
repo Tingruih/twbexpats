@@ -1,0 +1,188 @@
+/* 分頁導覽固定在畫面底部。選取只用一種標示：變亮並填滿 */
+.tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    gap: 0;
+    padding: 0 4px env(safe-area-inset-bottom);
+    background: rgb(var(--bg-rgb) / 0.96);
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    backdrop-filter: blur(20px) saturate(1.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    transition: transform 0.35s var(--glide);
+}
+
+/* 往下捲時收起，把畫面留給數據 */
+.tabs--hidden {
+    transform: translateY(100%);
+}
+
+.tabs__button,
+.tabs__button:hover,
+.tabs__button[aria-current] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 0;
+    font-size: clamp(10px, 2.8vw, 11px);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-3);
+    background: none;
+    border: 0;
+    box-shadow: none;
+    transition: color 0.2s;
+}
+
+.tabs__button[aria-current] {
+    color: var(--text-1);
+}
+
+/* ── icon：未選取是線條，選取時填滿 ── */
+
+.tabs__button .tab-icon {
+    display: block;
+    width: 28px;
+    height: 28px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.35s var(--bounce);
+}
+
+.tabs__button:active .tab-icon {
+    transform: scale(0.84);
+    transition-duration: 0.08s;
+}
+
+.tab-icon__fill {
+    fill: currentColor;
+    fill-opacity: 0;
+    transition: fill-opacity 0.2s;
+}
+
+.tab-icon__cut {
+    transition: stroke 0.2s;
+}
+
+/* 主體以內的細節用較細的線，小尺寸才不會糊在一起 */
+.tabs__button .tab-icon__fine {
+    stroke-width: 1;
+}
+
+.tabs__button .tab-icon__stitch {
+    stroke-width: 0.7;
+}
+
+/* 棒球疊在其他圖案上，未選取時也要用底色遮住後面的線 */
+.tab-icon__ball {
+    fill: var(--bg);
+    stroke-width: 1.2;
+    transition: fill 0.2s, stroke 0.2s;
+}
+
+.tabs__button[aria-current] .tab-icon__fill {
+    fill-opacity: 1;
+}
+
+/* 主體填滿後，裡面的細節改用底色才看得見 */
+.tabs__button[aria-current] .tab-icon__cut {
+    stroke: var(--bg);
+}
+
+.tabs__button[aria-current] .tab-icon__ball {
+    fill: currentColor;
+    stroke: var(--bg);
+}
+
+/* ── 點選時每個圖案動一次；--tapped 由 tabs.js 加上，開啟頁面時不播 ── */
+
+.tab-icon__move {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.tabs--tapped .tabs__button[aria-current] .tab-icon__move {
+    animation: 0.5s var(--bounce) backwards;
+}
+
+.tabs--tapped .tabs__button[data-tab="bio"][aria-current] .tab-icon__move {
+    transform-origin: 10% 100%;
+    animation-name: tab-icon-tip;
+}
+
+.tabs--tapped .tabs__button[data-tab="stats"][aria-current] .tab-icon__move {
+    transform-origin: 50% 0;
+    animation-name: tab-icon-unroll;
+}
+
+.tabs--tapped .tabs__button[data-tab="gamelogs"][aria-current] .tab-icon__move {
+    animation-name: tab-icon-turn;
+}
+
+.tabs--tapped .tabs__button[data-tab="advanced"][aria-current] .tab-icon__move {
+    animation-name: tab-icon-pop;
+    animation-delay: 0.3s;
+}
+
+/* 繞雷達的圓心轉，不是繞扇形自己的中心 */
+.tabs--tapped .tabs__button[data-tab="advanced"][aria-current] .tab-icon__sweep {
+    transform-box: view-box;
+    transform-origin: 11.6px 11.6px;
+    animation: tab-icon-sweep 0.6s var(--glide) backwards;
+}
+
+.tabs--tapped .tabs__button[data-tab="fielding"][aria-current] .tab-icon__move {
+    animation-name: tab-icon-catch;
+}
+
+.tabs--tapped .tabs__button[data-tab="plot"][aria-current] .tab-icon__move {
+    animation-name: tab-icon-pop;
+    animation-delay: 0.22s;
+}
+
+.tabs--tapped .tabs__button[aria-current] .tab-icon__draw {
+    stroke-dasharray: 1;
+    animation: tab-icon-draw 0.45s var(--glide) backwards;
+}
+
+/* 帽子扶正 */
+@keyframes tab-icon-tip {
+    from { transform: translateY(-3px) rotate(-16deg); }
+}
+
+/* 表格由表頭往下展開 */
+@keyframes tab-icon-unroll {
+    from { transform: scaleY(0); }
+}
+
+/* 繞壘一圈 */
+@keyframes tab-icon-turn {
+    from { transform: rotate(-180deg) scale(0.6); }
+}
+
+/* 雷達掃描一圈，掃完時球才出現 */
+@keyframes tab-icon-sweep {
+    from { transform: rotate(-360deg); }
+}
+
+/* 球落進手套 */
+@keyframes tab-icon-catch {
+    from { transform: translate(3px, -9px); }
+}
+
+@keyframes tab-icon-pop {
+    from { transform: scale(0); }
+}
+
+@keyframes tab-icon-draw {
+    from { stroke-dashoffset: 1; }
+}

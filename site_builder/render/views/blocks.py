@@ -6,6 +6,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from ...constants import BAT_SIDE_SPLITS, PITCH_HAND_SPLITS
 from ...levels import ALL_LEVELS, level_display, level_label
 from ...positions import BATTER, PITCHER
 from ...util.units import height_to_cm, lbs_to_kg
@@ -13,6 +14,7 @@ from .role_data import RoleData
 from .rows import (
     fielding_rows,
     game_rows,
+    pitch_legend,
     plain_rows,
     season_rows,
     statcast_rows,
@@ -140,17 +142,16 @@ def _pitcher_side(split: dict) -> Optional[dict]:
     usage = _usage(split.get("pitch_usage_by_count"))
     if not (pitches or outcomes or usage):
         return None     # 沒有對上這一側的打者
-    by_type = {o["type"]: o for o in outcomes}
-    traits = {a["type"]: a for a in pitches}
     return {
         "pitches": plain_rows(pitches),
         "outcomes": plain_rows(outcomes),
-        # 手機一個球種一張卡，把球種數據與對戰結果放在一起
-        "cards": [
-            {"pitch": p, "traits": traits.get(p["type"]), "outcome": by_type.get(p["type"])}
-            for p in pitches or outcomes
-        ],
         "usage": usage,
+        # 各表第一欄（球種）的中英對照，只列該表出現過的球種
+        "legends": {
+            "pitches": pitch_legend(pitches),
+            "outcomes": pitch_legend(outcomes),
+            "usage": pitch_legend(usage and usage["types"]),
+        },
     }
 
 
@@ -159,15 +160,21 @@ def _batter_side(split: dict) -> Optional[dict]:
     usage = _usage(split.get("pitch_group_usage_by_count"))
     if not (types or groups or usage):
         return None     # 沒有對上這一側的投手
-    return {"types": plain_rows(types), "groups": plain_rows(groups), "usage": usage}
+    return {
+        "types": plain_rows(types),
+        "groups": plain_rows(groups),
+        "usage": usage,
+        # 分類表與配球比例的第一欄是三大類，說明已寫在 pitch.group 欄位，不需要對照表
+        "legends": {"types": pitch_legend(types)},
+    }
 
 
-# 對戰左右側的選單：投手看打者的打擊側，打者看投手的慣用手
+# 對戰左右側的選單：投手看打者的打擊側，打者看投手的慣用手。
+# 選項直接用 stats/tables 切分項數據的同一張表，選單的值才會對得上 splits 的 key
 SIDE_FILTER = {
-    PITCHER: ("對戰打者", [("all", "全部"), ("L", "左打"), ("R", "右打")]),
-    BATTER: ("對戰投手", [("all", "全部"), ("L", "左投"), ("R", "右投")]),
+    PITCHER: ("對戰打者", BAT_SIDE_SPLITS),
+    BATTER: ("對戰投手", PITCH_HAND_SPLITS),
 }
-SIDES = tuple(value for value, _ in SIDE_FILTER[PITCHER][1])     # 兩個角色的值相同
 
 
 def arsenal(d: RoleData) -> Optional[dict[int, YearPart]]:
@@ -175,6 +182,7 @@ def arsenal(d: RoleData) -> Optional[dict[int, YearPart]]:
     pitcher = d.role == PITCHER
     split_key = "pitcher_bat_side_splits" if pitcher else "batter_pitch_hand_splits"
     build_side = _pitcher_side if pitcher else _batter_side
+    side_keys = [value for value, _ in SIDE_FILTER[d.role][1]]
 
     parts = {}
     for year, entries in d.statcast_by_year.items():
@@ -184,7 +192,7 @@ def arsenal(d: RoleData) -> Optional[dict[int, YearPart]]:
             splits = entry["sc"].get(split_key) or {}
             # 舊資料沒有左右分組時，「全部」退回頂層的同名欄位
             sides = [(side, build_side(splits.get(side) or (entry["sc"] if side == "all" else {})))
-                     for side in SIDES]
+                     for side in side_keys]
             sections.append({"level": level, "sides": sides})
         parts[year] = YearPart(sections, levels)
     return parts or None    # 沒有 Statcast

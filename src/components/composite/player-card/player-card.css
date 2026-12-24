@@ -52,6 +52,10 @@
     color: var(--text-2);
 }
 
+.player-card__years::before {
+    content: " · ";
+}
+
 .player-card__empty {
     display: flex;
     align-items: center;
@@ -78,20 +82,4 @@
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-2);
-}
-
-@media (max-width: 768px) {
-    .player-card__sort {
-        flex-wrap: nowrap;
-        gap: 0.4rem;
-    }
-
-    .player-card__sort > span {
-        font-size: 0.8rem;
-        white-space: nowrap;
-    }
-
-    .player-card__sort .button {
-        white-space: nowrap;
-    }
 }

@@ -4,8 +4,8 @@
  */
 import { escapeHtml, readJson } from "../../../core/dom.js";
 import { formatValue } from "../../../core/format.js";
-import { pitchInfo } from "../../../core/pitch-types.js";
-import { RESULT_ZH } from "./results.js";
+import { RESULT_ZH } from "../../../core/pitch-results.js";
+import { pitchClass, pitchInfo } from "../../../core/pitch-types.js";
 
 const FIELDS = readJson("pitch-log-fields") ?? [];
 
@@ -42,12 +42,6 @@ function header(field, pitches) {
     return `<th ${attrs.join(" ")}>${escapeHtml(field.label)}</th>`;
 }
 
-/** pitch_type 會成為 class 名稱，只接受簡短的安全字元。 */
-function pitchClass(type) {
-    const token = String(type ?? "").toLowerCase();
-    return /^[a-z0-9_-]{1,32}$/.test(token) ? token : "unknown";
-}
-
 function playButton({ video, play_id: playId }) {
     if (!video && !playId) return "-";
     const source = [["video", video], ["play-id", playId]].filter(([, value]) => value)
@@ -62,7 +56,7 @@ const CELLS = {
         balls == null || strikes == null ? "-" : `${escapeHtml(balls)}-${escapeHtml(strikes)}`
     ),
     pitch_type: ({ pitch_type: type, pitch_name: name }) => (
-        `<span class="tag tag--pitch pitch-${pitchClass(type)}">${escapeHtml(name || type || "-")}</span>`
+        `<span class="tag tag--pitch ${pitchClass(type)}">${escapeHtml(name || type || "-")}</span>`
     ),
     pa_event: ({ pa_event: event }) => (
         event ? `<span class="tag tag--event">${escapeHtml(event)}</span>` : ""

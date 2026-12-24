@@ -1,1 +1,1 @@
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM11 8H5v3h6V8zM19 8h-6v3h6V8zM11 13H5v3h6v-3zM19 13h-6v3h6v-3z"/></svg>
+<svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="tab-icon__fill" x="2.6" y="3.8" width="18.8" height="16.4" rx="2.8"/><path class="tab-icon__cut" d="M2.6 9h18.8"/><path class="tab-icon__cut tab-icon__fine tab-icon__move" d="M8.8 9v11.2M15.1 9v11.2M2.6 14.6h18.8"/></svg>

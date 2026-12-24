@@ -1,0 +1,54 @@
+/* 一張卡片：上半是人，下半是本季數據，中間以細線分開 */
+.player-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 14px;
+    padding: 16px;
+    border-radius: var(--radius);
+}
+
+.player-hero__info {
+    min-width: 0;
+}
+
+/* 中英文名同一行放不下時，英文名整段換到下一行並貼齊左緣 */
+.player-hero h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    margin: 0;
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0;
+}
+
+.player-hero__name-en {
+    margin: 0;
+    font-size: var(--text-label);
+}
+
+.player-hero__meta {
+    gap: 4px 8px;
+    margin-top: 6px;
+    font-size: var(--text-label);
+}
+
+.player-hero__position {
+    font-weight: 400;
+    color: inherit;
+}
+
+/* 與球隊同一行放不下，自成一行 */
+.player-hero__switch {
+    flex-basis: 100%;
+    margin-top: 6px;
+}
+
+.player-hero__stats {
+    grid-column: 1 / -1;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}

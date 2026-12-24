@@ -1,6 +1,6 @@
 /**
- * 逐球影片視窗。資料內有 mp4 網址時直接播放；只有 play_id 時，點了才到
- * Baseball Savant 的影片頁查詢 mp4 網址。
+ * 逐球影片：查詢影片網址（桌機與手機共用），以及桌機的影片視窗。
+ * 手機直接進全螢幕，見 mobile/components/pitch-sheet/player.js。
  */
 import { fetchOnce } from "../../../core/net.js";
 
@@ -25,14 +25,17 @@ function close() {
     overlay = null;
 }
 
-async function findMp4(playId) {
-    if (!playId) throw new Error("沒有 play_id，無法查詢");
+/**
+ * 影片網址，沒有影片時是 null，查詢失敗時丟出錯誤。參數是播放按鈕的 dataset：
+ * 資料內有 mp4 網址（video）時直接用，否則以 playId 到 Baseball Savant 的影片頁查詢。
+ */
+export async function findVideo({ video, playId }) {
+    if (video && isTrusted(video)) return video;
+    if (!playId) return null;
     return fetchOnce(SAVANT + encodeURIComponent(playId), async (response) => {
         const html = await response.text();
         // 網址可能寫在 JSON 字串或屬性裡，先還原轉義的斜線與 &
-        const url = MP4.exec(html.replaceAll("\\/", "/").replaceAll("&amp;", "&"))?.[0];
-        if (!url) throw new Error("頁面上沒有影片");
-        return url;
+        return MP4.exec(html.replaceAll("\\/", "/").replaceAll("&amp;", "&"))?.[0] ?? null;
     });
 }
 
@@ -44,7 +47,7 @@ function createVideo(src) {
 
 function createMessage(text) {
     const el = document.createElement("div");
-    el.className = "pitch-log__message";
+    el.className = "pitch-video__message";
     el.textContent = text;
     return el;
 }
@@ -52,14 +55,14 @@ function createMessage(text) {
 function open(content) {
     close();
     const button = Object.assign(document.createElement("button"), {
-        type: "button", className: "pitch-log__close", textContent: "×",
+        type: "button", className: "pitch-video__close", textContent: "×",
     });
     button.setAttribute("aria-label", "關閉");
     const player = document.createElement("div");
-    player.className = "pitch-log__player";
+    player.className = "pitch-video__player";
     player.append(button, content);
     overlay = document.createElement("div");
-    overlay.className = "pitch-log__overlay";
+    overlay.className = "pitch-video";
     overlay.append(player);
     overlay.addEventListener("click", (event) => {
         if (event.target === overlay || event.target === button) close();
@@ -68,19 +71,13 @@ function open(content) {
     return overlay;
 }
 
-/** 參數是播放按鈕的 dataset：video（mp4 網址）與 playId；video 不能用時以 playId 查詢。 */
-export async function openVideo({ video, playId }) {
-    if (video && isTrusted(video)) {
-        open(createVideo(video));
-        return;
-    }
+/** 桌機的影片視窗，參數同 findVideo。 */
+export async function openVideo(source) {
     const message = createMessage("載入影片中...");
     const current = open(message);
-    try {
-        const src = await findMp4(playId);
-        // 查詢期間可能已經關閉，或改看另一球
-        if (overlay === current) message.replaceWith(createVideo(src));
-    } catch {
-        message.textContent = "此球目前沒有可播放影片";
-    }
+    const src = await findVideo(source).catch(() => null);   // 查詢失敗與沒有影片，對使用者都是不能播放
+    // 查詢期間可能已經關閉，或改看另一球
+    if (overlay !== current) return;
+    if (src) message.replaceWith(createVideo(src));
+    else message.textContent = "此球目前沒有可播放影片";
 }

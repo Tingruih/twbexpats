@@ -15,11 +15,12 @@ from markupsafe import Markup
 
 from ..util.json import dumps_json
 from .assets import content_version
-from .fields.tables import CAREER_STRIP, TABLES, TREND, client_field
+from .fields.tables import CAREER_STRIP, TABLES, TREND, Matrix, client_field
 from .tabs import CHARTS, TABS, Block, ByRole, Filter, Split, Tab
 from .urls import part_path
 from .views.blocks import SIDE_FILTER, YearPart
 from .views.role_data import RoleData
+from .views.rows import timeline
 
 DEVICES = ("desktop", "mobile")
 
@@ -72,8 +73,13 @@ class PartRenderer:
     def _content(self, block: Block, layout: str, data, role: str) -> Markup:
         if block.table and not self._exists(f"{block.key}.{layout}.j2"):
             spec = TABLES[_for_role(block.table, role)]
-            name = "stat-table" if layout == "desktop" else "stat-cards"
-            module = self.env.get_template(f"components/basic/{name}/{name}.j2").module
+            if layout == "desktop":
+                module = self.env.get_template("components/basic/stat-table/stat-table.j2").module
+                return _compact(module.render(spec, data))
+            name = spec.mobile.component
+            module = self.env.get_template(f"mobile/components/{name}/{name}.j2").module
+            if isinstance(spec.mobile, Matrix):
+                return _compact(module.render(spec, timeline(data), timeline=True))
             return _compact(module.render(spec, data))
         if layout == "shared":
             return self._render(f"{block.key}.j2", data, role)

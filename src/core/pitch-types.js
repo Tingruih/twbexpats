@@ -12,6 +12,12 @@ export function pitchName(code) {
     return pitchInfo(code)?.en ?? String(code ?? "UN");
 }
 
+/** 球種底色與文字色的 class（constants.py 產生）。代碼來自資料，只接受簡短的安全字元。 */
+export function pitchClass(code) {
+    const token = String(code ?? "").toLowerCase();
+    return `pitch-${/^[a-z0-9_-]{1,32}$/.test(token) ? token : "unknown"}`;
+}
+
 /** 圖表資料已排除非球種代碼，理論上一定查得到；漏掉時用白色，才會被發現。 */
 export function pitchColor(code) {
     return pitchInfo(code)?.bg ?? "#ffffff";

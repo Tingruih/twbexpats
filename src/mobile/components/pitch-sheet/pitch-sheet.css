@@ -1,0 +1,341 @@
+/* 標題列固定，內容自己捲動。面板的位置、手勢與開關動畫在 sheet */
+.pitch-sheet[popover] {
+    height: 92dvh;
+    max-height: none;
+    padding: 0;
+    outline: 0;
+}
+
+.pitch-sheet:popover-open {
+    display: flex;
+    flex-direction: column;
+}
+
+.pitch-sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 var(--gutter) 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.pitch-sheet__title {
+    min-width: 0;
+}
+
+.pitch-sheet__title :is(b, small) {
+    display: block;
+    overflow: hidden;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pitch-sheet__title b {
+    font-size: var(--text-heading);
+}
+
+.pitch-sheet__title i {
+    font-style: normal;
+    font-weight: 400;
+    color: var(--text-3);
+}
+
+.pitch-sheet__title small {
+    font-size: var(--text-label);
+    color: var(--text-2);
+}
+
+.pitch-sheet__title small > span + span {
+    margin-left: 8px;
+}
+
+.pitch-sheet__title .tag {
+    padding: 0;
+    font-size: inherit;
+    background: none;
+    border: 0;
+}
+
+.pitch-sheet__close {
+    flex: none;
+    height: var(--control);
+    margin-right: -8px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--text-1);
+    background: none;
+    border: 0;
+    transition: opacity 0.25s;
+}
+
+.pitch-sheet__close:active {
+    opacity: 0.45;
+    transition-duration: 0s;
+}
+
+.pitch-sheet__body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    /* 面板本身不接受捲動手勢（要留給拖曳），內容要另外打開 */
+    touch-action: pan-y;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.pitch-sheet__body > .stat-rows__grid {
+    padding-top: 14px;
+}
+
+.pitch-sheet__log > .status {
+    padding: 8px var(--gutter);
+}
+
+/* ── 欄名、每一球與展開的內容：同一組欄寬 ── */
+
+.pitch-sheet__log {
+    --order: 22px;
+    --type: 92px;
+    --column-gap: 10px;
+}
+
+.pitch-sheet__columns,
+.pitch-sheet__pitch {
+    display: grid;
+    grid-template-columns: var(--order) var(--type) minmax(0, 1fr) 32px 46px;
+    gap: 0 var(--column-gap);
+    align-items: center;
+    width: 100%;
+    padding-inline: var(--gutter);
+    text-align: left;
+}
+
+.pitch-sheet__columns {
+    padding-block: 4px;
+    font-size: var(--text-note);
+    color: var(--text-3);
+}
+
+.pitch-sheet__columns > :nth-child(n + 4),
+.pitch-sheet__pitch > :nth-child(n + 4) {
+    text-align: right;
+}
+
+/* 沒有追蹤資料的比賽：少了球種與球速兩欄 */
+.pitch-sheet__log--basic :is(.pitch-sheet__columns, .pitch-sheet__pitch) {
+    grid-template-columns: var(--order) minmax(0, 1fr) 40px;
+}
+
+.pitch-sheet__log--basic :is(.pitch-sheet__columns, .pitch-sheet__pitch) > :nth-child(3) {
+    text-align: right;
+}
+
+.pitch-sheet__log--basic .pitch-sheet__pitch {
+    min-height: 36px;
+    padding-block: 4px;
+}
+
+.pitch-sheet__log--basic .pitch-sheet__pitch > i {
+    color: var(--text-3);
+}
+
+/* 打席：捲到這一組時標題停在上方，隨時知道是第幾局、結果如何 */
+.pitch-sheet h3 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    margin: 0;
+    padding: 9px var(--gutter);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
+    background: var(--sheet-group);
+}
+
+.pitch-sheet h3 > span {
+    flex: none;
+    width: 32px;
+    font-weight: 400;
+    color: var(--text-2);
+}
+
+.pitch-sheet h3 > small {
+    margin-left: auto;
+    font-size: var(--text-note);
+    font-weight: 400;
+    color: var(--text-2);
+}
+
+.pitch-sheet ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pitch-sheet li + li {
+    background: linear-gradient(var(--line), var(--line)) calc(var(--gutter) + var(--order) + var(--column-gap)) 0 / 100% 1px no-repeat;
+}
+
+.pitch-sheet__pitch {
+    min-height: 44px;
+    padding-block: 6px;
+    font: inherit;
+    font-size: var(--text-body);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    color: var(--text-1);
+    background: transparent;
+    border: 0;
+    transition: background-color 0.25s;
+}
+
+.pitch-sheet__pitch:active {
+    background: rgb(var(--primary-rgb) / 0.07);
+    transition-duration: 0s;
+}
+
+/* 打席內的第幾球，底色是球種 */
+.pitch-sheet__pitch > i {
+    display: grid;
+    place-items: center;
+    height: 22px;
+    font-size: var(--text-note);
+    font-style: normal;
+    font-weight: 700;
+    border-radius: 50%;
+}
+
+.pitch-sheet__pitch > b {
+    overflow: hidden;
+    font-variant-numeric: normal;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pitch-sheet__pitch > span {
+    font-size: var(--text-label);
+    color: var(--text-2);
+}
+
+.pitch-sheet__pitch small {
+    display: block;
+    font-size: var(--text-note);
+    white-space: nowrap;
+    color: var(--teal-text);
+}
+
+.pitch-sheet__pitch > strong {
+    font-weight: 600;
+}
+
+/* ── 展開一球 ── */
+
+/* 九宮格的左緣對齊球種名稱，數據的左緣對齊結果，右緣對齊球速 */
+.pitch-sheet__detail {
+    display: grid;
+    grid-template-columns: calc(var(--order) + var(--column-gap) + var(--type)) minmax(0, 1fr);
+    column-gap: var(--column-gap);
+    padding: 6px var(--gutter) 16px;
+}
+
+/* 上緣、下緣也與圖切齊：數據在上、影片按鈕在下 */
+.pitch-sheet__detail > div {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+/* 最後一欄只佔文字的寬度，右緣才會貼齊球速 */
+.pitch-sheet__detail dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) max-content;
+    gap: 4px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.pitch-sheet__detail dt {
+    font-size: var(--text-note);
+    line-height: 1;
+    color: var(--text-2);
+}
+
+.pitch-sheet__detail dd {
+    margin: 4px 0 0;
+    font-size: clamp(var(--text-label), 3.9vw, var(--text-body));
+    line-height: 1.3;
+}
+
+/* 外框是球的顯示範圍，左緣對齊序號。框寬 44 吋、九宮格左邊留 (44 - 17) / 2 = 13.5 吋，
+   這段距離剛好等於序號欄，九宮格就會對齊球種名稱 */
+.pitch-sheet__zone {
+    display: block;
+    width: calc((var(--order) + var(--column-gap)) * 44 / 13.5);
+    background: rgb(var(--primary-rgb) / 0.04);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.pitch-sheet__zone :is(path, rect, circle) {
+    vector-effect: non-scaling-stroke;
+}
+
+.pitch-sheet__zone path,
+.pitch-sheet__zone rect {
+    fill: none;
+    stroke: rgb(var(--primary-rgb) / 0.2);
+}
+
+.pitch-sheet__zone rect {
+    stroke: rgb(var(--primary-rgb) / 0.6);
+    stroke-width: 1.5;
+}
+
+/* 顏色與序號相同：取球種標籤的文字色 */
+.pitch-sheet__zone circle {
+    fill: currentColor;
+}
+
+.pitch-sheet__zone .pitch-sheet__ball--outside {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.pitch-sheet__video {
+    width: 100%;
+    min-height: 40px;
+    font: inherit;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--text-1);
+    background: rgb(var(--primary-rgb) / 0.1);
+    border: 0;
+    border-radius: 10px;
+}
+
+.pitch-sheet__video:active {
+    opacity: 0.55;
+}
+
+.pitch-sheet__video:disabled {
+    color: var(--text-3);
+    opacity: 1;
+}
+
+.pitch-sheet__player {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--video-bg);
+}

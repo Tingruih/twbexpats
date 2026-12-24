@@ -1,5 +1,3 @@
-/* ── 桌機表格 ── */
-
 .pitch-mix.stat-table > :is(thead, tbody) > tr > :is(th, td) {
     text-align: center;
 }
@@ -24,65 +22,4 @@
     font-size: 0.67rem;
     line-height: 1.25;
     color: var(--text-2);
-}
-
-/* ── 手機色條 ── */
-
-.pitch-mix__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    padding: 0.7rem 0.9rem 0;
-}
-
-.pitch-mix__rows {
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    padding: 0.75rem 0.9rem 0.95rem;
-}
-
-.pitch-mix__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 0.32rem;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: var(--text-2);
-}
-
-.pitch-mix__head .pitch-mix__counts {
-    font-size: 0.6rem;
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-3);
-}
-
-.pitch-mix__bar {
-    display: flex;
-    height: 24px;
-    overflow: hidden;
-    background: rgb(var(--primary-rgb) / 0.04);
-    border-radius: 6px;
-}
-
-/* 底色與文字色來自 constants.py 的 .pitch-<代碼> */
-.pitch-mix__part {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: var(--share);
-    min-width: 0;
-    overflow: hidden;
-    font-size: 0.58rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-}
-
-.pitch-mix__part + .pitch-mix__part {
-    border-left: 1px solid rgb(var(--bg-rgb) / 0.55);
 }

@@ -7,9 +7,9 @@
 <a href="{{ url }}" class="player-card" data-name="{{ card.full_name }}" data-order="{{ order }}" data-last-game="{{ card.last_game }}">
     <div class="player-card__head">
         {{ avatar(card.headshots, card.full_name, card.initial) }}
-        <div>
-            <h2>{{ card.name }}{% if card.level %} {{ tag(card.level, 'small') }}{% endif %}</h2>
-            <div class="player-card__subtitle">{{ card.subtitle }}</div>
+        <div class="player-card__info">
+            <h2><span class="player-card__name">{{ card.name }}</span>{% if card.level %} {{ tag(card.level, 'small') }}{% endif %}</h2>
+            <div class="player-card__subtitle"><span>{{ card.position }}</span>{% if card.years %}<span class="player-card__years">{{ card.years }}</span>{% endif %}</div>
         </div>
     </div>
     {% if card.stat %}
@@ -33,7 +33,7 @@
 {%- endmacro %}
 
 {% macro sort_buttons() -%}
-<div class="player-card__sort">
+<div class="player-card__sort" role="group" aria-label="排序">
     <span>排序：</span>
     <button type="button" class="button" data-sort="level" aria-pressed="true">層級</button>
     <button type="button" class="button" data-sort="recent" aria-pressed="false">最近出賽</button>

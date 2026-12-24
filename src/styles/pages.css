@@ -26,26 +26,3 @@
         gap: 1.25rem;
     }
 }
-
-@media (max-width: 768px) {
-    [data-panel] {
-        gap: var(--mobile-gap);
-        margin-top: var(--mobile-gap);
-        padding-bottom: 0;
-    }
-
-    /* 分頁導覽固定在畫面底部，頁尾要留出它的高度才不會被蓋住 */
-    main:has(> .tabs) + .site-footer {
-        padding-bottom: calc(80px + env(safe-area-inset-bottom));
-    }
-
-    /* 異動紀錄可能很長，排在其他卡片後面 */
-    [data-panel="bio"] > [data-block="transactions"] {
-        order: 1;
-    }
-
-    /* 球種圖表沒有面板外框，與前後內容的間距要大一點才分得開 */
-    [data-panel="plot"] > [data-block] {
-        margin-bottom: 1.5rem;
-    }
-}

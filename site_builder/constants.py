@@ -564,6 +564,11 @@ RUBBER_TO_PLATE_FT = 60.5
 #    應重跑一次平面稽核再信任這個預設值。
 PITCH_TRAJECTORY_ORIGIN_Y_FT = 50.0
 
+# 好球帶高度（``pitchData.strikeZoneTop`` − ``strikeZoneBottom``，呎）的合理範圍。
+# 全庫 67,071 顆有落點的球，99.8% 在 1.28–2.50 之間；範圍外的 5 顆是壞值
+# （例如下緣 −1.6 呎、上緣 0.38 呎），拿來畫會讓落點失真。
+STRIKE_ZONE_HEIGHT_RANGE_FT = (0.8, 3.0)
+
 # ── Batted-ball trajectory classification ──
 # Source: MLB Stats API ``hitData.trajectory`` values.
 GB_TRAJECTORIES = {"ground_ball", "bunt_grounder"}

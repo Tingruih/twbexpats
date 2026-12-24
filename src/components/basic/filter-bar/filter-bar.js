@@ -2,26 +2,12 @@
  * 下拉選單列。選擇改變時送出會冒泡的 filter-change 事件，detail 為 {name}。
  * 外層用 readFilters 取得目前的選擇，用 setOptions 更新連動的選項。
  */
-const PICKING = "filter-bar__select--picking";
-
 export function mount(root) {
     root.addEventListener("change", (event) => {
         const name = event.target.dataset.filter;
         event.target.dataset.picked = event.target.value;
         root.dispatchEvent(new CustomEvent("filter-change", { bubbles: true, detail: { name } }));
     });
-
-    // iOS 關閉選單後 :focus 仍殘留，點旁邊取消時也不一定觸發 blur，
-    // 所以另外監聽 touchstart 清除標記
-    const clear = () => {
-        for (const select of root.querySelectorAll(`.${PICKING}`)) select.classList.remove(PICKING);
-    };
-    root.addEventListener("focusin", (event) => event.target.classList.add(PICKING));
-    root.addEventListener("focusout", clear);
-    root.addEventListener("change", clear);
-    document.addEventListener("touchstart", (event) => {
-        if (!event.target.closest?.("select")) clear();
-    }, { passive: true });
 }
 
 /** 目前的選擇：{名稱: 值}。沒有篩選列時為空物件。 */

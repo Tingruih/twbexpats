@@ -1,0 +1,55 @@
+{# 手機的翻轉表：一列一項數據，一欄一個年度（或球種）。
+   手機的寬度有限、長度無限，項目往下排、年度橫著排，跨年比較不必左右滑。
+
+   spec 是 fields.tables.Table（mobile 為 Matrix），columns 是 views.rows.Row 的清單。
+   timeline：欄位是年度，由舊到新（views/rows.py::timeline），最新的靠右、一打開就看得到。
+
+   表頭要固定在畫面頂端，內容又要能左右滑，同一個捲動容器做不到，所以分成兩個，
+   由 stat-matrix.js 同步 #}
+{% import 'components/basic/tag/tag.j2' as tags %}
+
+{% macro _head(spec, column, sub=false) -%}
+{% for f in spec.lead %}
+{% if f.type.name == 'year' %}<b>{{ '' if sub else f.text(column.values) }}</b>
+{% elif f.type.name == 'level' %}<small>{{ spec.mobile.group_label.format(column.details|length) if column.details else f.text(column.values) }}</small>
+{% elif f.type.name == 'pitch' %}{# 連字號後加上禁止斷行的字元：Four-Seam 只在空格處換行 #}{{ tags.pitch(column.values.type, (column.values.get('name') or '')|replace('-', '-\u2060')) }}
+{% endif %}
+{% endfor %}
+{%- endmacro %}
+
+{% macro _row(field, columns, variant='') -%}
+<div class="stat-matrix__row{% if variant %} stat-matrix__row--{{ variant }}{% endif %}" role="row"{% if field.tip %} data-note="{{ field.tip|e|replace('\n', '&#10;'|safe) }}"{% endif %}>
+    <span class="stat-matrix__label" role="rowheader">{% if variant == 'text' %}{{ field.label }}{% else %}<button type="button" aria-expanded="false">{{ field.label }}</button>{% endif %}</span>
+    {% for column in columns %}
+    {% set group = loop.index0 %}
+    {% for detail in column.details %}<span class="stat-matrix__sub" role="cell" data-group="{{ group }}">{{ field.text(detail.values) }}</span>{% endfor %}
+    <span role="cell">{{ '多隊' if variant == 'text' and column.details else field.text(column.values) }}</span>
+    {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro render(spec, columns, timeline=false) -%}
+<div class="stat-matrix{% if timeline %} stat-matrix--timeline{% endif %}" role="table" style="--columns: {{ columns|length }}" data-component="stat-matrix">
+    <div class="stat-matrix__head" role="rowgroup">
+        <div class="stat-matrix__track">
+            <div class="stat-matrix__heads" role="row">
+                <span class="stat-matrix__label" role="columnheader"><span>{{ spec.lead[0].label }}</span><button type="button" class="stat-matrix__more" hidden></button></span>
+                {% for column in columns %}
+                {% set group = loop.index0 %}
+                {% for detail in column.details %}<span class="stat-matrix__sub" role="columnheader" data-group="{{ group }}">{{ _head(spec, detail, sub=true) }}</span>{% endfor %}
+                <span role="columnheader">{% if column.details %}<button type="button" class="stat-matrix__expand" aria-expanded="false" data-group="{{ group }}">{{ _head(spec, column) }}</button>{% else %}{{ _head(spec, column) }}{% endif %}</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="stat-matrix__body" role="rowgroup">
+        <div class="stat-matrix__track">
+            {% for f in spec.lead if f.type.name == 'text' %}{{ _row(f, columns, 'text') }}{% endfor %}
+            {% for f in spec.mobile.main %}{{ _row(f, columns, 'main') }}{% endfor %}
+            {% for group in spec.mobile.detail %}
+            {% for f in group %}{{ _row(f, columns, 'first' if loop.first else '') }}{% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{%- endmacro %}

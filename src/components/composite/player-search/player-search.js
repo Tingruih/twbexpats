@@ -1,4 +1,6 @@
 /** 姓名搜尋。輸入時送出會冒泡的 player-search 事件，由列表篩選卡片。 */
+import { GLIDE, reduceMotion } from "../../../core/motion.js";
+
 const OPEN = "player-search--open";
 
 export function mount(root) {
@@ -6,7 +8,6 @@ export function mount(root) {
     const trigger = root.querySelector(".player-search__trigger");
     const cancel = root.querySelector(".player-search__cancel");
     const lead = root.querySelector(".player-search__lead");
-    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
     function search() {
         const query = input.value;
@@ -22,11 +23,9 @@ export function mount(root) {
         const before = trigger.getBoundingClientRect();
         root.classList.toggle(OPEN, open);
         const after = trigger.getBoundingClientRect();
-        if (!reduceMotion.matches) {
+        if (!reduceMotion()) {
             const move = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
-            trigger.animate({ transform: [move, "none"] }, {
-                duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            });
+            trigger.animate({ transform: [move, "none"] }, { duration: 320, easing: GLIDE });
         }
         trigger.setAttribute("aria-expanded", String(open));
         // 收合只是視覺上看不見，還要移出 Tab 順序
@@ -44,6 +43,10 @@ export function mount(root) {
     input.addEventListener("input", search);
     // 舊版 Safari 按清除鈕時只送出 search 事件
     input.addEventListener("search", search);
+    // 按「搜尋」時收起螢幕鍵盤，才看得到完整的結果
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") input.blur();
+    });
     trigger.addEventListener("click", () => {
         setOpen(true);
         input.focus();

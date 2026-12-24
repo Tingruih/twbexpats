@@ -65,7 +65,7 @@ TAIWAN = Group(
             "and the highest level each player reached."
         ),
         heading="已離美職體系球員",
-        description="卡片數據為生涯合計，層級徽章顯示該球員生涯的最高層級",
+        description="數據為生涯合計，層級為該球員生涯到過的最高層級",
     ),
 )
 

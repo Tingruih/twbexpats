@@ -2,7 +2,7 @@
 
 以頁面上看得到的欄位為主軸，往回追到變數與資料來源。手機版顯示同一批資料，不另列。
 
-名稱、說明、公式文字與顯示格式的唯一來源是 `render/fields/metrics.py`；每張表顯示哪些欄位、順序與手機卡片的排列在 `render/fields/tables.py`。本文件記錄的是數據本身的定義與來源。
+名稱、說明、公式文字與顯示格式的唯一來源是 `render/fields/metrics.py`；每張表顯示哪些欄位、順序與手機的排列在 `render/fields/tables.py`。本文件記錄的是數據本身的定義與來源。
 
 ## 0. 讀法
 
@@ -129,6 +129,7 @@
 | 球種 | `pitch_type` / `pitch_name` | `details.type.code` / `.description` |
 | 球速 | `speed` | `pitchData.startSpeed` |
 | 進壘區 | `zone` | `pitchData.zone`（1–9 好球帶，11–14 壞球帶） |
+| 進壘位置（手機） | `location` | `[px, pz, 上緣, 下緣]`（呎）：`pitchData.coordinates.pX` / `pZ`、`pitchData.strikeZoneTop` / `strikeZoneBottom`。捕手視角、球心通過本壘板前緣，與 Savant `plate_x` / `plate_z` 相同；沒有追蹤資料，或好球帶高度不在 `STRIKE_ZONE_HEIGHT_RANGE_FT`（壞值）時沒有這個鍵 |
 | 結果 | `result` | `details.description`（缺則 `details.code`） |
 | EV / LA | `ev` / `la` | `hitData.launchSpeed` / `launchAngle` |
 | iVB / HB | `ivb` / `hb` | `pitchData.breaks.breakVerticalInduced` / `breakHorizontal` |

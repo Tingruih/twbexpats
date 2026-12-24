@@ -12,7 +12,7 @@
       {%- if page_roles %} data-roles="{{ page_roles|join(' ') }}" data-role="{{ page_roles[0] }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{{ seo_title }}</title>
     <meta name="description" content="{{ seo_description }}">
     <link rel="canonical" href="{{ canonical_url }}">
@@ -47,7 +47,7 @@
     {# preload_components 是畫面一出現就能操作的零件：不先下載的話，剛載入時點了沒反應。
        它們引用的檔案由 preload_modules 找出來，不必列。
        網址要與 import map 解析後的相同，否則會下載兩次 #}
-    {% for path in preload_modules(['menu'] + preload_components|default([])) %}
+    {% for path in preload_modules(preload_components|default([])) %}
     <link rel="modulepreload" href="{{ static_url(path) }}">
     {% endfor %}
     <script type="module" src="{{ static_url('js/core/main.js') }}"></script>
@@ -56,7 +56,6 @@
     <div class="container">
         <header class="site-header">
             <div class="site-header__left">
-                {{ menu(GROUPS, nav_active|default(''), page_url) }}
                 <a href="{{ base_url }}" class="brand">
                     <img class="brand__icon" src="{{ static_url('logo.svg') }}" alt="TwbExpats 台灣旅美棒球員 / Taiwanese baseball players stats tracker">
                     <span class="brand__divider" aria-hidden="true"></span>
@@ -65,6 +64,7 @@
                         <span class="brand__subtitle">臺灣旅美棒球員數據網站</span>
                     </span>
                 </a>
+                {{ menu(GROUPS, nav_active|default(''), page_url, build_time|default('')) }}
             </div>
             <span class="site-header__time">更新：{{ build_time|default('') }} (UTC+8)</span>
         </header>
