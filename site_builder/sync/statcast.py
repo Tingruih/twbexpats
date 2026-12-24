@@ -329,7 +329,7 @@ def _attach_statcast(
     同年打過多個層級的球員，每個層級各拿自己的數據；``level`` 一定非空
     （``load_all_pitches_for_player`` 已排除沒有層級的列）。
     轉隊球員同層級有多列時，每一列都寫同一份整季聚合，
-    所以 ``render/pages.py`` 的 ``_merge_level_rows`` 不需要合併 Statcast。
+    所以 ``render/views/statcast.py`` 的 ``_merge_level_rows`` 不需要合併 Statcast。
     """
     cur.execute(
         "SELECT team_name, league_name, sport_level, stat_json, fielding_json "

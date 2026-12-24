@@ -1,0 +1,10 @@
+{# 下一場比賽；game 由 views/blocks.py::next_game 提供 #}
+{% macro next_game(game) -%}
+<div class="next-game">
+    <div class="next-game__matchup"><span>{{ game.side }}</span><strong>{{ game.opponent }}</strong></div>
+    <div class="next-game__meta">
+        <span class="next-game__time">{{ game.time }}</span>
+        {% if game.venue %}<span class="next-game__venue">{{ game.venue }}</span>{% endif %}
+    </div>
+</div>
+{%- endmacro %}

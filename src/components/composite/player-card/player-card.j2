@@ -1,0 +1,41 @@
+{# 列表頁的球員卡片。card 由 render/views/listing.py 提供，strips 是 {角色: 欄位} #}
+{% from 'components/basic/avatar/avatar.j2' import avatar %}
+{% from 'components/basic/stat-strip/stat-strip.j2' import strip %}
+{% from 'components/basic/tag/tag.j2' import tag %}
+
+{% macro player_card(card, strips, url, order) -%}
+<a href="{{ url }}" class="player-card" data-name="{{ card.full_name }}" data-order="{{ order }}" data-last-game="{{ card.last_game }}">
+    <div class="player-card__head">
+        {{ avatar(card.headshots, card.full_name, card.initial) }}
+        <div>
+            <h2>{{ card.name }}{% if card.level %} {{ tag(card.level, 'small') }}{% endif %}</h2>
+            <div class="player-card__subtitle">{{ card.subtitle }}</div>
+        </div>
+    </div>
+    {% if card.stat %}
+    {{ strip(strips[card.role], card.stat, 'card') }}
+    {% else %}
+    <div class="player-card__empty">{{ card.empty }}</div>
+    {% endif %}
+</a>
+{%- endmacro %}
+
+{# 卡片清單。sortable：上方有排序按鈕（sort_buttons） #}
+{% macro grid(cards, strips, page_url, empty) -%}
+{% from 'components/basic/status/status.j2' import status %}
+<div class="player-card__grid">
+    {% for card in cards %}
+    {{ player_card(card, strips, page_url(card.path), loop.index) }}
+    {% else %}
+    {{ status(empty) }}
+    {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro sort_buttons() -%}
+<div class="player-card__sort">
+    <span>排序：</span>
+    <button type="button" class="button" data-sort="level" aria-pressed="true">層級</button>
+    <button type="button" class="button" data-sort="recent" aria-pressed="false">最近出賽</button>
+</div>
+{%- endmacro %}

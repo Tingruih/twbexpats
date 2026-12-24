@@ -57,7 +57,7 @@ def compute_year_groups(all_stats, role: str):
     ip_to_outs) so cross-team ERA is always accurate.
 
     summary 是全站唯一的「單一年度合計列」：成績表的年度列與 bio 卡的本季合計
-    （render/pages.py 的 season_combined）讀的是同一個物件，所以欄位必定一致。
+    （render/views/role_data.py 的 RoleData.season）讀的是同一個物件，所以欄位必定一致。
     """
     years = sorted({s.year for s in all_stats}, reverse=True)
     groups = []

@@ -1,0 +1,388 @@
+"""表格、卡片與數據列要顯示哪些欄位。
+
+桌機與手機各列自己的欄位（順序、分組不同，手機也有桌機沒有的欄位），引用同一批指標。
+引用未定義的代號時 import 就會失敗，build 不會產生缺欄位的頁面。
+"""
+
+from dataclasses import dataclass
+from functools import partial
+from typing import Mapping, Optional, Union
+
+from ...positions import BATTER, PITCHER
+from .metrics import METRICS
+from .types import COUNT, MISSING, RATE3, TEXT, FieldType
+
+
+@dataclass(frozen=True)
+class Col:
+    """引用指標並覆寫這張表需要的不同顯示方式。"""
+
+    code: str
+    type: Optional[FieldType] = None
+    label: Optional[str] = None
+    tip: Optional[str] = None
+    formula: Optional[str] = None
+    missing: str = MISSING
+    key: Optional[str] = None
+    unit: str = ""
+
+
+@dataclass(frozen=True)
+class Field:
+    """指標套用覆寫後的結果，樣板只讀這個。"""
+
+    code: str
+    key: str
+    label: str
+    type: FieldType
+    tip: Optional[str]
+    formula: Optional[str]
+    missing: str
+    unit: str
+
+    def text(self, values: Mapping) -> str:
+        value = values.get(self.key)
+        return self.missing if value is None or value == "" else self.type.format(value)
+
+
+Ref = Union[str, Col]
+
+
+def resolve(ref: Ref) -> Field:
+    """代號或 ``Col`` → ``Field``；代號未定義時 ``KeyError``。"""
+    col = ref if isinstance(ref, Col) else Col(ref)
+    metric = METRICS[col.code]
+    # 覆寫了說明就代表公式也不再適用，除非另外指定
+    formula = col.formula if col.formula or col.tip else metric.formula
+    return Field(
+        code=col.code,
+        key=col.key or col.code.rsplit(".", 1)[1],
+        label=col.label or metric.label,
+        type=col.type or metric.type,
+        tip=col.tip or metric.tip,
+        formula=formula,
+        missing=col.missing,
+        unit=col.unit,
+    )
+
+
+def fields(*refs: Ref) -> tuple[Field, ...]:
+    return tuple(resolve(ref) for ref in refs)
+
+
+@dataclass(frozen=True)
+class Cards:
+    """手機卡片。
+
+    ``detail`` 是一組或多組欄位；``per_row`` 為每列格數。``group_label`` 是同年多隊時
+    標題列的標籤，``{}`` 代入隊數。``aside`` 為標題列右側的補充數據，可帶單位。
+    """
+
+    main: tuple[Field, ...]
+    detail: tuple[tuple[Field, ...], ...]
+    per_row: int = 4
+    aside: tuple[Field, ...] = ()
+    group_label: str = "{} 隊合計"
+
+
+@dataclass(frozen=True)
+class Table:
+    """``expandable`` 的表格第一欄是展開箭頭，年度列底下可帶各隊明細。"""
+
+    name: str
+    lead: tuple[Field, ...]
+    desktop: tuple[Field, ...]
+    mobile: Optional[Cards] = None
+    expandable: bool = False
+
+
+_SEASON_LEAD = fields("row.year", "row.level", "row.team")
+_YEAR_LEVEL = fields("row.year", "row.level")
+# 比率在歷年進階數據以小數三位顯示，與其他表格的百分比不同
+_STRIKE_RATE = Col("discipline.strike_pct", type=RATE3)
+_CHASE = Col("discipline.o_swing_pct", label="Chase%", key="chase_pct")
+
+_DISCIPLINE = ("zone_pct", "z_swing_pct", "o_swing_pct", "z_contact_pct", "swing_pct",
+               "whiff_pct", "csw_pct", "swstr_pct")
+_BATTED_BALL = ("gb_pct", "ld_pct", "fb_pct", "pu_pct", "air_pct", "pull_pct",
+                "straight_pct", "oppo_pct")
+
+
+def _scoped(scope: str, *names: str) -> tuple[str, ...]:
+    return tuple(f"{scope}.{name}" for name in names)
+
+
+_pitching = partial(_scoped, "pitching")
+_batting = partial(_scoped, "batting")
+_batted = partial(_scoped, "batted_ball")
+_disc = partial(_scoped, "discipline")
+_fielding = partial(_scoped, "fielding")
+
+
+def _discipline_cards(*extra: str) -> Cards:
+    return Cards(
+        main=fields(*_disc("zone_pct", "whiff_pct", "csw_pct", "swstr_pct")),
+        detail=(fields(*_disc(*extra, "z_swing_pct", "o_swing_pct", "z_contact_pct", "swing_pct")),),
+        aside=fields(Col("discipline.total_pitches", unit=" Pitches")),
+    )
+
+
+def _batted_ball_cards(*extra: str) -> Cards:
+    return Cards(
+        main=fields(*_batted("gb_pct", "ld_pct", "fb_pct", "pu_pct")),
+        detail=(fields(*_batted("air_pct", "pull_pct", "straight_pct", "oppo_pct", *extra)),),
+        aside=fields(Col("batted_ball.bbe", unit=" BBE")),
+    )
+
+
+def _game(code: str, key: str, tip: str, **overrides) -> Col:
+    """比賽紀錄的單場欄位：key 是 gameLog 端點 ``stats[].splits[].stat`` 的欄位名；
+    計數缺值顯示 0（API 省略沒發生的項目）。"""
+    return Col(code, key=key, tip=tip, **{"missing": "0", **overrides})
+
+
+_GAME_PITCHING = {
+    "ip": _game("pitching.ip", "inningsPitched", "單場投球局數", type=COUNT,
+                formula=r"\mathrm{\frac{Outs}{3}}", missing=MISSING),
+    "h": _game("pitching.hits", "hits", "單場被安打數"),
+    "r": _game("pitching.runs", "runs", "單場失分"),
+    "er": _game("pitching.earned_runs", "earnedRuns", "單場自責分"),
+    "bb": _game("pitching.bb", "baseOnBalls", "單場四壞球保送數"),
+    "so": _game("pitching.so", "strikeOuts", "單場三振數"),
+    "hr": _game("pitching.hr", "homeRuns", "單場被全壘打數"),
+    "hb": _game("pitching.hbp", "hitByPitch", "單場觸身球數", label="HB"),
+    "era": _game("pitching.era", "era", "累積防禦率", missing=MISSING,
+                 formula=r"\mathrm{\frac{\sum ER\times 9}{\sum IP}}"),
+    "result": Col("pitching.result"),
+}
+_GAME_BATTING = {
+    "ab": _game("batting.ab", "atBats", "單場打數", formula=METRICS["batting.ab"].formula),
+    "r": _game("batting.runs", "runs", "單場得分"),
+    "h": _game("batting.hits", "hits", "單場安打數"),
+    "2b": _game("batting.doubles", "doubles", "單場二壘安打數"),
+    "3b": _game("batting.triples", "triples", "單場三壘安打數"),
+    "hr": _game("batting.hr", "homeRuns", "單場全壘打數"),
+    "rbi": _game("batting.rbi", "rbi", "單場打點數"),
+    "bb": _game("batting.bb", "baseOnBalls", "單場四壞球保送數"),
+    "k": _game("batting.so", "strikeOuts", "單場三振數", label="K"),
+    "sb": _game("batting.sb", "stolenBases", "單場盜壘成功次數"),
+    "cs": _game("batting.cs", "caughtStealing", "單場盜壘失敗次數"),
+    "avg": _game("batting.avg", "avg", "累計打擊率", missing=MISSING),
+    "ops": _game("batting.ops", "ops", "累計攻擊指數", missing=MISSING,
+                 formula=METRICS["batting.ops"].formula),
+}
+
+
+def _pick(group: dict, *names: str) -> tuple[Field, ...]:
+    return fields(*(group[name] for name in names))
+
+
+_VS_PITCH = (
+    "pitch.count",
+    *_disc("strike_pct", "zone_pct", "z_swing_pct", "o_swing_pct", "whiff_pct", "swstr_pct",
+           "csw_pct", "put_away_pct"),
+    *_batting("avg", "woba"),
+    *_batted("barrel_pct", "hard_hit_pct"),
+)
+# 球種卡標題列右側的球數，單位為中文
+_PITCH_COUNT = fields(Col("pitch.count", unit=" 球"))
+_VS_PITCH_CARDS = Cards(
+    main=fields(*_batting("avg", "woba"), "discipline.whiff_pct", "batted_ball.hard_hit_pct"),
+    detail=(fields(*_disc("strike_pct", "zone_pct", "z_swing_pct", "o_swing_pct", "swstr_pct",
+                          "csw_pct", "put_away_pct"), "batted_ball.barrel_pct"),),
+    aside=_PITCH_COUNT,
+)
+
+_TABLES = (
+    Table(
+        "season_pitching", _SEASON_LEAD, expandable=True,
+        desktop=fields(*_pitching("gp", "record", "gs", "sv", "hld", "ip", "bf", "hits",
+                                  "earned_runs", "hr", "bb", "hbp", "so", "era")),
+        mobile=Cards(
+            main=fields(*_pitching("era", "record", "ip", "so")),
+            detail=(fields(*_pitching("gp", "gs", "bf", "sv", "hld")),
+                    fields(*_pitching("hits", "earned_runs", "hr", "bb", "hbp"))),
+            per_row=5, group_label="{}隊",
+        ),
+    ),
+    Table(
+        "season_batting", _SEASON_LEAD, expandable=True,
+        desktop=fields(*_batting("gp", "pa", "ab", "runs", "rbi", "hits", "doubles", "triples",
+                                 "hr", "sb", "cs", "bb", "so", "avg", "obp", "slg", "ops")),
+        mobile=Cards(
+            main=fields(*_batting("avg", "obp", "slg", "ops")),
+            detail=(fields(*_batting("gp", "ab", "pa", "runs", "hits")),
+                    fields(*_batting("doubles", "triples", "hr", "rbi", "bb")),
+                    fields(*_batting("so", "hbp", "sb", "cs", "gdp"))),
+            per_row=5, group_label="{}隊",
+        ),
+    ),
+    Table(
+        "advanced_pitching", _SEASON_LEAD, expandable=True,
+        desktop=fields(*_pitching("whip", "k_per_9", "bb_per_9", "h_per_9", "hr_per_9",
+                                  "k_bb_ratio", "k_pct", "bb_pct"), _STRIKE_RATE,
+                       *_pitching("avg", "obp", "slg", "ops", "babip", "go_ao", "pitches_per_pa")),
+        mobile=Cards(
+            main=fields(*_pitching("whip", "k_per_9", "bb_per_9", "k_bb_ratio")),
+            detail=(fields(*_pitching("h_per_9", "hr_per_9", "k_pct", "bb_pct"), _STRIKE_RATE,
+                           *_pitching("avg", "obp", "slg", "ops", "babip", "go_ao",
+                                      "pitches_per_pa")),),
+        ),
+    ),
+    Table(
+        "advanced_batting", _SEASON_LEAD, expandable=True,
+        desktop=fields(*_batting("k_pct", "bb_pct", "iso", "babip", "xbh", "ab_per_hr", "go_ao",
+                                 "sb_pct", "pitches_per_pa", "ibb", "hbp", "gdp", "gidpo",
+                                 "sac_flies", "sac_bunts", "lob", "roe", "wo")),
+        mobile=Cards(
+            main=fields(*_batting("k_pct", "bb_pct", "iso", "babip")),
+            detail=(fields(*_batting("xbh", "ab_per_hr", "go_ao", "sb_pct", "pitches_per_pa",
+                                     "ibb", "hbp", "gdp", "gidpo", "sac_flies", "sac_bunts",
+                                     "lob", "roe", "wo")),),
+        ),
+    ),
+    Table(
+        "statcast_pitching", _YEAR_LEVEL,
+        desktop=fields(*_pitching("fip", "xwpct"), Col("pitching.woba", key="woba_against"),
+                       *_batted("xwoba", "barrel_pct", "hard_hit_pct", "avg_ev", "gb_pct",
+                                "hr_fb_pct"), "discipline.whiff_pct", "pitching.avg_extension"),
+        mobile=Cards(
+            main=fields("pitching.fip", Col("pitching.woba", key="woba_against"),
+                        "batted_ball.xwoba", "pitching.xwpct"),
+            detail=(fields(*_batted("barrel_pct", "hard_hit_pct", "avg_ev", "gb_pct", "hr_fb_pct"),
+                           "discipline.whiff_pct", "pitching.avg_extension"),),
+        ),
+    ),
+    Table(
+        "statcast_batting", _YEAR_LEVEL,
+        desktop=fields("batted_ball.bbe", "batting.woba", "batted_ball.xwoba",
+                       *_batting("wrc_plus", "war"),
+                       *_batted("barrel_pct", "hard_hit_pct", "avg_ev", "max_ev", "ev90",
+                                "avg_la", "swsp_pct")),
+        mobile=Cards(
+            main=fields("batting.woba", "batted_ball.xwoba", *_batting("wrc_plus", "war")),
+            detail=(fields(*_batted("bbe", "barrel_pct", "hard_hit_pct", "avg_ev", "max_ev",
+                                    "ev90", "avg_la", "swsp_pct")),),
+        ),
+    ),
+    Table("discipline_pitching", _YEAR_LEVEL,
+          desktop=fields(*_disc("total_pitches", *_DISCIPLINE)),
+          mobile=_discipline_cards()),
+    Table("discipline_batting", _YEAR_LEVEL,
+          desktop=fields(*_disc("total_pitches", "strike_pct", *_DISCIPLINE)),
+          mobile=_discipline_cards("strike_pct")),
+    Table("batted_ball_pitching", _YEAR_LEVEL,
+          desktop=fields(*_batted("bbe", *_BATTED_BALL)),
+          mobile=_batted_ball_cards()),
+    Table("batted_ball_batting", _YEAR_LEVEL,
+          desktop=fields(*_batted("bbe", *_BATTED_BALL, "pull_air_pct")),
+          mobile=_batted_ball_cards("pull_air_pct")),
+    Table(
+        "fielding", fields(Col("row.year", type=TEXT), "row.level", "row.team"),
+        desktop=fields(*_fielding("position", "gp", "gs", "innings", "chances", "putouts",
+                                  "assists", "errors", "fielding_pct", "dp", "tp",
+                                  "range_factor_game", "range_factor_9", "throwing_errors")),
+        mobile=Cards(
+            main=fields(*_fielding("fielding_pct", "innings", "errors", "dp")),
+            detail=(fields(*_fielding("gp", "gs", "chances", "putouts", "assists", "tp",
+                                      "range_factor_game", "range_factor_9", "throwing_errors")),),
+            per_row=3, aside=fields("fielding.position"),
+        ),
+    ),
+    Table(
+        "games_pitching", fields("row.date", "row.home_away", "row.opponent"),
+        desktop=_pick(_GAME_PITCHING, "ip", "h", "r", "er", "bb", "so", "hr", "hb", "era", "result"),
+        mobile=Cards(main=_pick(_GAME_PITCHING, "ip", "er", "so", "era"),
+                     detail=(_pick(_GAME_PITCHING, "h", "r", "bb", "hr", "hb", "result"),),
+                     per_row=3, aside=fields("row.level")),
+    ),
+    Table(
+        "games_batting", fields("row.date", "row.home_away", "row.opponent"),
+        desktop=_pick(_GAME_BATTING, "ab", "r", "h", "2b", "3b", "hr", "rbi", "bb", "k", "sb",
+                      "cs", "avg", "ops"),
+        mobile=Cards(main=_pick(_GAME_BATTING, "ab", "h", "hr", "rbi"),
+                     detail=(_pick(_GAME_BATTING, "r", "2b", "3b", "bb", "k", "sb", "cs", "avg",
+                                   "ops"),),
+                     per_row=3, aside=fields("row.level")),
+    ),
+    Table(
+        "pitch_arsenal", fields("pitch.type"),
+        desktop=fields(*_scoped("pitch", "pct", "velo", "ivb", "hb", "spin", "extension", "v_rel",
+                                "h_rel"), "discipline.zone_pct", _CHASE, "discipline.whiff_pct"),
+        mobile=Cards(
+            main=fields(*_scoped("pitch", "velo", "spin", "ivb", "hb")),
+            detail=(fields(*_scoped("pitch", "extension", "v_rel", "h_rel"),
+                           "discipline.zone_pct", _CHASE, "discipline.whiff_pct"),),
+            per_row=3, aside=_PITCH_COUNT,
+        ),
+    ),
+    Table(
+        "pitch_outcomes", fields("pitch.type"),
+        desktop=fields("pitch.count", "pitch.pct",
+                       *_disc("strike_pct", "z_whiff_pct", "o_swing_pct", "swstr_pct", "csw_pct",
+                              "put_away_pct"),
+                       *_pitching("avg", "woba"), *_batted("barrel_pct", "hard_hit_pct")),
+        mobile=Cards(
+            main=(),
+            detail=(fields(*_pitching("avg", "woba"), *_batted("barrel_pct", "hard_hit_pct"),
+                           *_disc("strike_pct", "z_whiff_pct", "o_swing_pct", "swstr_pct",
+                                  "csw_pct", "put_away_pct")),),
+        ),
+    ),
+    Table("vs_pitch_type", fields("pitch.type"), desktop=fields(*_VS_PITCH), mobile=_VS_PITCH_CARDS),
+    Table("vs_pitch_group", fields(Col("pitch.group", key="type")), desktop=fields(*_VS_PITCH),
+          mobile=_VS_PITCH_CARDS),
+)
+
+TABLES: dict[str, Table] = {t.name: t for t in _TABLES}
+
+# ── 一排「數值＋標籤」──
+_K = Col("pitching.so", label="K")
+HERO_STRIP = {
+    PITCHER: fields("pitching.era", "pitching.whip", _K, *_pitching("record", "ip")),
+    BATTER: fields(*_batting("avg", "ops", "hr", "rbi", "sb")),
+}
+CAREER_STRIP = {
+    PITCHER: fields(*_pitching("gp", "era", "whip"), _K, *_pitching("record", "ip")),
+    BATTER: fields(*_batting("gp", "avg", "ops", "hr", "rbi", "sb")),
+}
+CARD_STRIP = {
+    PITCHER: fields(*_pitching("era", "whip"), _K, "pitching.record"),
+    BATTER: fields(*_batting("avg", "hr", "ops", "sb")),
+}
+
+# ── 前端畫的欄位 ──
+PITCH_LOG = fields(*_scoped(
+    "pitch_log", "number", "balls_strikes", "inning", "pitch_type", "speed", "zone", "result",
+    "ev", "la", "ivb", "hb", "spin", "extension", "pa_event", "video",
+))
+
+# key 對應 graph/season_trend.py 的 TrendMetric.key；順序即前端選單順序
+_TREND_CONTACT = (
+    "batted_ball.hard_hit_pct", "batted_ball.barrel_pct",
+    Col("batted_ball.avg_ev", key="exit_velocity", unit=" mph"),
+)
+TREND = {
+    PITCHER: fields(
+        *_pitching("era", "avg", "k_pct", "bb_pct"),
+        *_disc("whiff_pct", "csw_pct", "swstr_pct"), _CHASE, "discipline.z_contact_pct",
+        *_TREND_CONTACT,
+    ),
+    BATTER: fields(
+        *_batting("avg", "k_pct", "bb_pct", "woba"),
+        Col("batted_ball.avg_ev", key="exit_velocity", unit=" mph"),
+        *_batted("hard_hit_pct", "barrel_pct"),
+        Col("batted_ball.swsp_pct", key="sweet_spot_pct"),
+        "discipline.whiff_pct", _CHASE, *_disc("z_contact_pct", "swstr_pct"),
+    ),
+}
+
+
+def client_field(field: Field) -> dict:
+    """前端 JS 需要的欄位定義；省略空值以縮小頁面。"""
+    data = {
+        "key": field.key, "label": field.label, "type": field.type.name, "tip": field.tip,
+        "numeric": field.type.numeric, "decimals": field.type.decimals,
+        "percent": field.type.percent, "unit": field.unit,
+    }
+    return {k: v for k, v in data.items() if v not in (None, "", False)}

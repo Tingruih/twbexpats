@@ -1,0 +1,18 @@
+{# 網站選單：依球員群組（render/groups.py）列出列表頁。active 是目前頁面的 key #}
+{% macro menu(groups, active, page_url) -%}
+<div class="menu" data-component="menu">
+    <button type="button" class="menu__toggle" aria-label="開啟選單" data-controls=".menu__panel">
+        <span></span><span></span><span></span>
+    </button>
+    <nav class="menu__panel" aria-label="主選單">
+        {% for group in groups %}
+        {% for page in group.pages %}
+        <a href="{{ page_url(page.path) }}" class="menu__item"{% if page.key == active %} aria-current="true"{% endif %}>
+            <span class="menu__label">{{ page.nav_label }}</span>
+            <span class="menu__desc">{{ page.nav_desc }}</span>
+        </a>
+        {% endfor %}
+        {% endfor %}
+    </nav>
+</div>
+{%- endmacro %}

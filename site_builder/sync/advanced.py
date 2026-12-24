@@ -20,7 +20,7 @@ sabermetrics 依 ``db/season_fetches.py`` 的規則抓取：當季每次重抓�
 上次存下的 ``saber`` 整包重算欄位，所以公式或 lgERA 變動仍會套用到舊球季。
 
 sabermetrics 是整季合計（見 ``_season_total_saber``），轉隊球員同一年的
-每一隊 MLB 列都寫入同一份值；``render/pages.py`` 的 ``_merge_level_rows``
+每一隊 MLB 列都寫入同一份值；``render/views/statcast.py`` 的 ``_merge_level_rows``
 以 ``_first_not_none`` 取 WAR/wRC+、以 IP 加權合併相同的 FIP，結果仍是整季值。
 """
 
@@ -156,7 +156,7 @@ def _milb_fip_fields(
         return None
     lg_era = _level_wide_lg_era(constants)
     # 存未捨入值（模板以 floatformat(2) 顯示）：xWPCT 與同層級轉隊的 IP 加權合併
-    # （render/pages.py _merge_level_rows）都要用未捨入的 FIP，避免誤差傳下去
+    # （render/views/statcast.py _merge_level_rows）都要用未捨入的 FIP，避免誤差傳下去
     return {"fip": fip, "lg_era": lg_era, "xwpct": compute_xwpct(fip, lg_era)}
 
 

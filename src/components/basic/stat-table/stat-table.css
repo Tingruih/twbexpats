@@ -1,0 +1,85 @@
+.stat-table__scroll {
+    overflow-x: auto;
+    /* clip 不會像 hidden 一樣變成捲動容器，內層的逐球紀錄才能自己捲動 */
+    overflow-y: clip;
+    background: var(--card-surface);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 1px);
+}
+
+.stat-table {
+    width: 100%;
+    /* 欄位不被擠壓，寬度不夠時改成橫向捲動 */
+    min-width: 860px;
+    border-collapse: collapse;
+}
+
+.stat-table > :is(thead, tbody) > tr > :is(th, td) {
+    padding: 0.6rem 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+}
+
+.stat-table > thead > tr > th {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.stat-table > tbody > tr > td {
+    font-size: 0.85rem;
+}
+
+.stat-table > :is(thead, tbody) > tr > .stat-table__text {
+    text-align: left;
+    font-variant-numeric: normal;
+}
+
+/* 展開箭頭欄：只容納一個箭頭 */
+.stat-table > :is(thead, tbody) > tr > .stat-table__toggle {
+    width: 28px;
+    min-width: 28px;
+    padding-left: 0.4rem;
+    padding-right: 0;
+    text-align: left;
+}
+
+.stat-table > tbody > tr:hover {
+    background: var(--secondary);
+}
+
+/* 跨層級合計列 */
+.stat-table > tbody > .stat-table__row--total > td {
+    background: rgb(var(--primary-rgb) / 0.03);
+}
+
+/* 當季 */
+.stat-table > tbody > .stat-table__row--current {
+    background: var(--secondary);
+    border-left: 2px solid var(--text-1);
+}
+
+/* 年度下的單隊明細 */
+.stat-table > tbody > .stat-table__row--detail > td {
+    font-size: 0.82rem;
+    color: var(--text-2);
+    background: rgb(var(--shade-rgb) / 0.2);
+    border-bottom-color: rgb(var(--primary-rgb) / 0.02);
+}
+
+.stat-table > tbody > .stat-table__row--detail:hover > td {
+    color: var(--text-1);
+    background: var(--secondary);
+}
+
+.stat-table > tbody > .stat-table__row--detail > td:nth-child(3) {
+    padding-left: 1.5rem;
+}
+
+/* 整列放其他內容（逐球紀錄） */
+.stat-table > tbody > tr > .stat-table__embed {
+    padding: 0;
+    text-align: left;
+    background: var(--card-bg);
+}

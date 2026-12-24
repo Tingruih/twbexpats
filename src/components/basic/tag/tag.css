@@ -1,0 +1,143 @@
+.tag {
+    display: inline-block;
+    padding: 0.15rem 0.52rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text-1);
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* 顏色由 constants.py 的球種表產生（render/assets.py 併入同一個 layer）。
+   刻意不給預設底色：漏掉的代碼會以純文字呈現，而不是一片辨識不出的灰 */
+.tag--pitch {
+    padding: 0.1rem 0.35rem;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 3px;
+}
+
+.tag--position,
+.tag--home,
+.tag--away {
+    padding: 0.1rem 0.4rem;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.tag--position {
+    font-weight: 500;
+}
+
+.tag--home,
+.tag--away {
+    font-size: 0.72rem;
+}
+
+.tag--away {
+    color: var(--text-2);
+    background: transparent;
+}
+
+/* 打席結果 */
+.tag--event {
+    padding: 0.1rem 0.4rem;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--teal);
+    background: rgb(var(--teal-rgb) / 0.15);
+    border: 0;
+}
+
+/* 投手單場結果 */
+.tag--win,
+.tag--loss,
+.tag--save,
+.tag--hold {
+    display: inline-flex;
+    padding: 0.22rem 0.45rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    border-radius: 5px;
+}
+
+.tag--win {
+    color: var(--green-text);
+    background: rgb(var(--green-rgb) / 0.12);
+    border-color: rgb(var(--green-rgb) / 0.3);
+}
+
+.tag--loss {
+    color: var(--red-text);
+    background: rgb(var(--red-rgb) / 0.12);
+    border-color: rgb(var(--red-rgb) / 0.3);
+}
+
+.tag--save {
+    color: var(--blue-text);
+    background: rgb(var(--blue-rgb) / 0.12);
+    border-color: rgb(var(--blue-rgb) / 0.3);
+}
+
+.tag--hold {
+    color: var(--teal-text);
+    background: rgb(var(--teal-rgb) / 0.12);
+    border-color: rgb(var(--teal-rgb) / 0.3);
+}
+
+/* 名冊狀態：後半段是 roster.py 的狀態分類 */
+.tag--active,
+.tag--inactive,
+.tag--injured,
+.tag--restricted,
+.tag--other {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    border-radius: 9999px;
+}
+
+.tag--inactive {
+    color: var(--text-2);
+}
+
+.tag--active {
+    color: var(--green);
+    background: rgb(var(--green-rgb) / 0.1);
+    border-color: rgb(var(--green-rgb) / 0.2);
+}
+
+.tag--injured {
+    color: var(--amber);
+    background: rgb(var(--amber-rgb) / 0.1);
+    border-color: rgb(var(--amber-rgb) / 0.2);
+}
+
+.tag--restricted {
+    color: var(--red);
+    background: rgb(var(--red-rgb) / 0.1);
+    border-color: rgb(var(--red-rgb) / 0.2);
+}
+
+.tag--other {
+    color: var(--blue);
+    background: rgb(var(--blue-rgb) / 0.1);
+    border-color: rgb(var(--blue-rgb) / 0.2);
+}
+
+/* 球員卡姓名旁 */
+.tag--small {
+    font-size: 0.65rem;
+}

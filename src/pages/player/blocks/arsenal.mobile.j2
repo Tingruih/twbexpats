@@ -1,0 +1,28 @@
+{# 分組方式與 arsenal.desktop.j2 相同；投手的球種數據與對戰結果合併成一張卡 #}
+{% import 'components/basic/stat-cards/stat-cards.j2' as cards %}
+{% import 'components/composite/pitch-mix/pitch-mix.j2' as mix %}
+{% from 'components/basic/status/status.j2' import status %}
+{% from 'components/composite/pitch-card/pitch-card.j2' import pitch_card %}
+
+{% for section in data %}
+<div data-level="{{ section.level }}">
+    {% for side, content in section.sides %}
+    <div data-side="{{ side }}">
+        {% if not content %}
+        {{ status('無球種資料') }}
+        {% elif role == 'pitcher' %}
+        <div class="stat-cards">
+            {% for card in content.cards %}{{ pitch_card(card, tables) }}{% endfor %}
+            {% if content.usage %}{{ mix.as_bars(content.usage) }}{% endif %}
+        </div>
+        {% else %}
+        <div class="stat-cards">
+            {{ cards.render(tables.vs_pitch_type, content.types) }}
+            {{ cards.render(tables.vs_pitch_group, content.groups) }}
+            {% if content.usage %}{{ mix.as_bars(content.usage, 'name') }}{% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endfor %}

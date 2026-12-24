@@ -1,0 +1,4 @@
+/* 最高優先的 layer：隱藏狀態必須壓過零件自己的 display */
+[hidden] {
+    display: none;
+}

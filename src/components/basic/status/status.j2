@@ -1,0 +1,5 @@
+{# 沒有資料。載入中與載入失敗由 status.js 產生，外觀相同。
+   variant：inline 用在小卡片，靠左不佔高度 #}
+{% macro status(text, variant='') -%}
+<p class="status{% if variant %} status--{{ variant }}{% endif %}">{{ text }}</p>
+{%- endmacro %}

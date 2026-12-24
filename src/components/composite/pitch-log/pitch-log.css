@@ -1,0 +1,119 @@
+/* 逐球紀錄：高度有上限，表頭固定、內容自己捲動 */
+.pitch-log {
+    max-height: 360px;
+    overflow: auto;
+    border-top: 1px solid var(--border);
+}
+
+.pitch-log--card {
+    max-height: 320px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.pitch-log table {
+    width: 100%;
+    min-width: 760px;
+    font-size: 0.75rem;
+    border-collapse: collapse;
+}
+
+.pitch-log :is(th, td) {
+    padding: 0.25rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+}
+
+.pitch-log .pitch-log__text {
+    font-variant-numeric: normal;
+    text-align: left;
+}
+
+.pitch-log th {
+    position: sticky;
+    top: 0;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    /* 必須不透明，捲動時資料才不會從表頭後面透出來 */
+    background: var(--card-surface);
+}
+
+.pitch-log tbody tr:hover {
+    background: var(--secondary);
+}
+
+/* 每個打席的最後一球，用來區隔打席 */
+.pitch-log .pitch-log__last > td {
+    border-bottom: 2px solid rgb(var(--teal-rgb) / 0.25);
+}
+
+.pitch-log__play {
+    padding: 1px 7px;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--text-2);
+    background: var(--card-surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.pitch-log__play:hover {
+    border-color: var(--teal);
+}
+
+/* ── 影片視窗 ── */
+
+.pitch-log__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(var(--shade-rgb) / 0.75);
+}
+
+.pitch-log__player {
+    position: relative;
+    width: min(92vw, 860px);
+    padding: 12px;
+    background: var(--card-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.pitch-log__player video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--video-bg);
+    border: 0;
+    border-radius: 4px;
+}
+
+.pitch-log__close {
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    z-index: 1;
+    font-size: 1.4rem;
+    color: var(--text-2);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.pitch-log__message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: min(52vw, 420px);
+    color: var(--text-2);
+    background: var(--video-bg);
+    border-radius: 4px;
+}

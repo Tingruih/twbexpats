@@ -1,0 +1,7 @@
+{# 頭像。urls 是（首選, 備用）；兩個都載入失敗時顯示 initial。eager：首屏的大頭像 #}
+{% macro avatar(urls, name, initial, variant='', eager=false) -%}
+<div class="avatar{% if variant %} avatar--{{ variant }}{% endif %}" data-component="avatar">
+    <img src="{{ urls[0] }}" data-fallback="{{ urls[1] }}" alt="{{ name }}" {{ 'fetchpriority="high"'|safe if eager else 'loading="lazy"'|safe }}>
+    <span class="avatar__initial" aria-hidden="true" hidden>{{ initial }}</span>
+</div>
+{%- endmacro %}

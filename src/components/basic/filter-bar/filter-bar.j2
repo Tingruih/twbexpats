@@ -1,0 +1,15 @@
+{# 下拉選單列。filters 是 [{name, label, options: [(值, 文字)]}]，第一個選項為預設。
+   行為與事件見 filter-bar.js #}
+{% macro filter_bar(filters) -%}
+<div class="filter-bar" data-component="filter-bar">
+    {% for f in filters %}
+    <label class="filter-bar__field"><span class="filter-bar__label">{{ f.label }}</span>
+        <select class="filter-bar__select" data-filter="{{ f.name }}" autocomplete="off">
+            {% for value, text in f.options %}
+            <option value="{{ value }}">{{ text }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    {% endfor %}
+</div>
+{%- endmacro %}

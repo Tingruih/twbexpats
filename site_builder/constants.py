@@ -28,8 +28,6 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
-TEMPLATE_DIR = SRC_DIR / "templates"
-STATIC_DIR = SRC_DIR / "static"
 DEFAULT_ROSTER_FILE = SRC_DIR / "data" / "roster.json"
 
 # 網站對外的正式網址（canonical、og:url、sitemap、robots、JSON-LD 的前綴），
@@ -265,8 +263,8 @@ PITCH_HAND_SPLITS = (
 # PITCH_TYPE_COLORS、PITCH_TYPE_TO_FAMILY、PITCH_TYPE_GROUPS、
 # PITCH_TYPE_TO_GROUP、PITCH_GROUP_LABELS、PITCH_GROUP_ORDER、
 # PITCH_TYPE_DISPLAY 全部從這兩張表算出來，不再各自維護一份原始資料；
-# render/env.py 把 PITCH_TYPE_DISPLAY 序列化成 JSON 注入 base.j2，
-# PITCH_TAG_CSS 是生成好的 CSS 規則字串，前端 JS/CSS 從此不再手抄任何一份。
+# 球員頁把 PITCH_TYPE_DISPLAY 以 JSON 內嵌給 components/composite/charts/kit，
+# PITCH_TAG_CSS 由 render/assets.py 併入 style.css，前端 JS/CSS 不手抄任何一份。
 #
 # 三大分類的顯示標籤與固定列序（分類表永遠照 Fastball → Breaking → Offspeed
 # 排，不隨球數多寡浮動）。
@@ -316,9 +314,8 @@ GROUP_REPRESENTATIVE_CODE: dict[str, str] = {
 #
 # 配色（bg／text）
 # ═══════════════
-# 這張表是全站顏色的唯一來源。前端 JS／CSS 不手抄任何一份：render/env.py 把
-# PITCH_TYPE_DISPLAY 序列化成 JSON 注入 base.j2，PITCH_TAG_CSS 是生成好的
-# CSS 規則字串。改色只改這裡。
+# 這張表是全站球種顏色的唯一來源，前端 JS／CSS 不手抄任何一份（見上方說明）。
+# 改色只改這裡。
 #
 # 配置規則
 # ────────
@@ -407,17 +404,13 @@ PITCH_GROUP_LABELS: dict[str, str] = GROUP_LABELS
 PITCH_GROUP_ORDER: tuple[str, ...] = GROUP_ORDER
 
 # 「分類」欄表頭的 tooltip 文字（'Fastball : FF, FA, ...'），從 PITCH_TYPE_GROUPS
-# 生成，取代過去在 macros/table.j2 手打兩份、隨 PITCH_TYPES 增修球種就會脫節
-# 的字串。前端 stats-tooltip.js 用 ``\\n``（兩個字元）當換行標記，故此處故意
-# 用 ``"\\\\n"`` 拼接而非真的換行符。
+# 生成。換行標記是 ``\\n`` 兩個字元，由使用端（render/fields/metrics.py）轉成
+# 真正的換行。
 PITCH_GROUP_TOOLTIP: str = "\\n".join(
     f"{label} : {', '.join(codes)}" for _group, label, codes in PITCH_TYPE_GROUPS
 )
 
-# 前端用的攤平表：build 時序列化成 JSON 注入頁面（見 render/env.py 的
-# ``pitch_type_display`` global、base.j2 的 ``#pitch-type-data``），取代過去
-# pitch-plinko.js / pitcher-charts.js 各自手抄一份 PITCH_COLORS / PITCH_NAMES
-# 的做法。
+# 前端用的攤平表：build 時序列化成 JSON 內嵌在球員頁（render/site.py）。
 PITCH_TYPE_DISPLAY: dict[str, dict] = {
     code: {
         "zh": info["zh"],
@@ -433,7 +426,7 @@ PITCH_TYPE_DISPLAY: dict[str, dict] = {
 
 def _build_pitch_tag_css() -> str:
     """Generate the ``.pitch-{code}`` / ``.pitch-{group}`` CSS rules that used
-    to be hand-copied into gamelogs.css. One rule per distinct colour (codes
+    color the pitch tags. One rule per distinct colour (codes
     sharing a colour — FF/FA, CU/CB — share a selector) plus one per
     super-category group."""
     by_color: dict[tuple[str, str], list[str]] = {}

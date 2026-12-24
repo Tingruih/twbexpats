@@ -50,11 +50,6 @@ def floatformat(value, digits=2):
     return f"{round_half_up(number, digits):.{digits}f}"
 
 
-def default_if_none(value, fallback="-"):
-    """Return *fallback* when *value* is None."""
-    return fallback if value is None else value
-
-
 def num_dash(value):
     """Display a number or '-' for None / empty."""
     if value is None or value == "":
@@ -63,8 +58,9 @@ def num_dash(value):
 
 
 def _json_html_safe(s: str) -> str:
-    # Prevent </script> from closing the enclosing script tag.
-    return s.replace("</", "<\\/")
+    # 轉義所有 <：</script> 會提前關閉標籤，<!-- 與 <script 會讓解析器進入
+    # script-data-escaped 狀態而吃掉後面的內容。JSON 字串內 \\u003c 等同 <
+    return s.replace("<", "\\u003c")
 
 
 def tojson_safe(value):

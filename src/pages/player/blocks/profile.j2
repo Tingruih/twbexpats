@@ -1,0 +1,3 @@
+{% from 'components/basic/facts/facts.j2' import facts %}
+{% from 'components/basic/tag/tag.j2' import tag %}
+{{ facts(data.facts + [('狀態', tag(data.status.text, data.status.category))]) }}

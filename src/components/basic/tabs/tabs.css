@@ -1,0 +1,141 @@
+.tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem;
+    background: linear-gradient(180deg, rgb(var(--surface-rgb) / 0.92) 0%, rgb(var(--bg-rgb) / 0.98) 100%);
+    /* 與上方的 player-hero 接成一塊 */
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.tabs__button {
+    min-height: 42px;
+    padding: 0.72rem 0.9rem;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: var(--text-2);
+    background: var(--card-surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color 0.15s ease-in-out, background 0.15s ease-in-out,
+        border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tabs__button svg {
+    display: none;
+}
+
+.tabs__button:hover {
+    color: var(--text-1);
+    background: var(--tab-hover);
+    border-color: var(--border-hover);
+}
+
+.tabs__button[aria-current] {
+    color: var(--text-1);
+    background: rgb(var(--primary-rgb) / 0.18);
+    border-color: rgb(var(--primary-rgb) / 0.35);
+    box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.15) inset;
+}
+
+/* 自成排版範圍，最後一個區塊的外距才不會與 footer 的外距合併 */
+.tabs__panel {
+    display: flow-root;
+}
+
+.tabs__panel--cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .tabs {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 30;
+        gap: 0;
+        margin: 0;
+        padding: 0.42rem 0.35rem calc(0.42rem + env(safe-area-inset-bottom));
+        background: var(--bg);
+        border: 0;
+        border-top: 1px solid var(--border);
+        border-radius: 0;
+        transition: transform 0.25s ease-in-out;
+    }
+
+    /* 往下捲時收起 */
+    .tabs--hidden {
+        transform: translateY(100%);
+    }
+
+    .tabs__button,
+    .tabs__button:hover,
+    .tabs__button[aria-current] {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.16rem;
+        min-height: 48px;
+        padding: 0.34rem 0.2rem;
+        font-size: clamp(0.55rem, 2.2vw, 0.66rem);
+        font-weight: inherit;
+        letter-spacing: normal;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .tabs__button:hover:not([aria-current]) {
+        color: var(--text-2);
+    }
+
+    /* 圖示固定保留膠囊的空間，選取時只加底色，按鈕高度不變 */
+    .tabs__button svg {
+        display: block;
+        box-sizing: content-box;
+        width: 19px;
+        height: 19px;
+        padding: 2px 8px;
+        fill: currentColor;
+        border-radius: 999px;
+        transition: background 0.15s ease-in-out;
+    }
+
+    .tabs__button[aria-current] svg {
+        background: rgb(var(--primary-rgb) / 0.1);
+    }
+
+    /* 頂端指示條：以形狀而不只是亮度區分選取 */
+    .tabs__button[aria-current]::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 28%;
+        right: 28%;
+        height: 2px;
+        background: var(--text-1);
+        border-radius: 0 0 2px 2px;
+    }
+
+    .tabs__panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--mobile-gap);
+        margin: var(--mobile-gap) 0 0;
+        padding: 0;
+    }
+}

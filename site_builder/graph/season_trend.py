@@ -113,7 +113,9 @@ class _Totals:
 
 @dataclass(frozen=True)
 class TrendMetric:
-    """走勢圖的一個指標：前端選單的 key/label，以及如何從總帳算出數值。
+    """走勢圖的一個指標：資料 key，以及如何從總帳算出數值。
+
+    顯示名稱、單位、小數位數由 render/fields/tables.py 的 ``TREND`` 以同一個 key 對應。
 
     ``compute`` 只負責把總帳的哪一部分交給 stats/ 的哪個 compute_*，不在這裡
     寫公式。需要看每一筆的指標（如平均初速）從串接後的清單整份重算，與球季值
@@ -121,33 +123,25 @@ class TrendMetric:
     """
 
     key: str
-    label: str
     compute: Callable[[_Totals], Optional[float]]
 
 
-_AVG = TrendMetric("avg", "AVG", lambda t: compute_avg(t.box["hits"], t.box["atBats"]))
-_WHIFF = TrendMetric("whiff_pct", "Whiff%", lambda t: compute_whiff_pct(t.agg))
-_SWSTR = TrendMetric("swstr_pct", "SwStr%", lambda t: compute_swstr_pct(t.agg))
-_CHASE = TrendMetric("chase_pct", "Chase%", lambda t: compute_o_swing_pct(t.agg))
-_Z_CONTACT = TrendMetric("z_contact_pct", "Z-Contact%", lambda t: compute_z_contact_pct(t.agg))
-_HARD_HIT = TrendMetric("hard_hit_pct", "HardHit%", lambda t: compute_hard_hit_pct(t.agg))
-_BARREL = TrendMetric("barrel_pct", "Barrel%", lambda t: compute_barrel_pct(t.agg))
-_EXIT_VELOCITY = TrendMetric(
-    "exit_velocity", "Exit Velocity", lambda t: compute_avg_ev(t.agg["bbe_ev"])
-)
+_AVG = TrendMetric("avg", lambda t: compute_avg(t.box["hits"], t.box["atBats"]))
+_WHIFF = TrendMetric("whiff_pct", lambda t: compute_whiff_pct(t.agg))
+_SWSTR = TrendMetric("swstr_pct", lambda t: compute_swstr_pct(t.agg))
+_CHASE = TrendMetric("chase_pct", lambda t: compute_o_swing_pct(t.agg))
+_Z_CONTACT = TrendMetric("z_contact_pct", lambda t: compute_z_contact_pct(t.agg))
+_HARD_HIT = TrendMetric("hard_hit_pct", lambda t: compute_hard_hit_pct(t.agg))
+_BARREL = TrendMetric("barrel_pct", lambda t: compute_barrel_pct(t.agg))
+_EXIT_VELOCITY = TrendMetric("exit_velocity", lambda t: compute_avg_ev(t.agg["bbe_ev"]))
 
-# 順序即前端選單順序
 PITCHER_TREND_METRICS = (
-    TrendMetric("era", "ERA", lambda t: compute_era(t.box["earnedRuns"], t.box["outs"])),
+    TrendMetric("era", lambda t: compute_era(t.box["earnedRuns"], t.box["outs"])),
     _AVG,
-    TrendMetric(
-        "k_pct", "K%", lambda t: compute_k_pct(t.box["strikeOuts"], t.box["battersFaced"])
-    ),
-    TrendMetric(
-        "bb_pct", "BB%", lambda t: compute_bb_pct(t.box["baseOnBalls"], t.box["battersFaced"])
-    ),
+    TrendMetric("k_pct", lambda t: compute_k_pct(t.box["strikeOuts"], t.box["battersFaced"])),
+    TrendMetric("bb_pct", lambda t: compute_bb_pct(t.box["baseOnBalls"], t.box["battersFaced"])),
     _WHIFF,
-    TrendMetric("csw_pct", "CSW%", lambda t: compute_csw_pct(t.agg)),
+    TrendMetric("csw_pct", lambda t: compute_csw_pct(t.agg)),
     _SWSTR,
     _CHASE,
     _Z_CONTACT,
@@ -158,19 +152,17 @@ PITCHER_TREND_METRICS = (
 
 BATTER_TREND_METRICS = (
     _AVG,
+    TrendMetric("k_pct", lambda t: compute_k_pct(t.box["strikeOuts"], t.box["plateAppearances"])),
     TrendMetric(
-        "k_pct", "K%", lambda t: compute_k_pct(t.box["strikeOuts"], t.box["plateAppearances"])
-    ),
-    TrendMetric(
-        "bb_pct", "BB%",
+        "bb_pct",
         lambda t: compute_bb_pct(t.box["baseOnBalls"], t.box["plateAppearances"]),
     ),
-    TrendMetric("woba", "wOBA", lambda t: compute_pitch_woba(t.pa)),
+    TrendMetric("woba", lambda t: compute_pitch_woba(t.pa)),
     _EXIT_VELOCITY,
     _HARD_HIT,
     _BARREL,
     TrendMetric(
-        "sweet_spot_pct", "SweetSpot%",
+        "sweet_spot_pct",
         lambda t: compute_sweet_spot_pct(collect_la_values(t.agg["in_play"])),
     ),
     _WHIFF,
@@ -178,9 +170,6 @@ BATTER_TREND_METRICS = (
     _Z_CONTACT,
     _SWSTR,
 )
-
-PITCHER_TREND_STAT_OPTIONS = [(m.key, m.label) for m in PITCHER_TREND_METRICS]
-BATTER_TREND_STAT_OPTIONS = [(m.key, m.label) for m in BATTER_TREND_METRICS]
 
 
 def _cumulative_points(games: list, metrics, badge_year: Optional[int] = None) -> list:

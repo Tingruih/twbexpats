@@ -1,0 +1,11 @@
+{# 圖表的外框；charts 是 render/tabs.py 的 Chart 清單，畫法見 charts.js #}
+{% macro charts(items) -%}
+<div class="charts" data-component="charts">
+    {% for chart in items %}
+    <section class="charts__item{% if chart.half %} charts__item--half{% endif %}" data-chart="{{ chart.key }}" data-empty="{{ chart.empty }}">
+        {% if chart.title %}<h3 class="charts__title">{{ chart.title }}</h3>{% endif %}
+        <div class="charts__canvas"></div>
+    </section>
+    {% endfor %}
+</div>
+{%- endmacro %}

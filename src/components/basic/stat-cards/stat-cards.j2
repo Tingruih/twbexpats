@@ -1,0 +1,67 @@
+{# 手機數據卡片。spec 是 fields.tables.Table，rows 是 views.rows.Row 的清單。
+   需要自訂標題列的卡片（比賽紀錄、球種）用 open／note／numbers 自己組。 #}
+{% import 'components/basic/tag/tag.j2' as tags %}
+
+{% macro cells(fields, values) -%}
+{% for f in fields %}
+<div class="stat-cards__cell"><b>{{ f.label }}</b><span>{{ tags.value(f, values, compact=true) }}</span></div>
+{% endfor %}
+{%- endmacro %}
+
+{# 主要數據一列、明細一或多組 #}
+{% macro numbers(cards, values) -%}
+{% if cards.main %}
+<div class="stat-cards__main">{{ cells(cards.main, values) }}</div>
+{% endif %}
+{% for group in cards.detail %}
+<div class="stat-cards__grid stat-cards__grid--{{ cards.per_row }}">{{ cells(group, values) }}</div>
+{% endfor %}
+{%- endmacro %}
+
+{# 標題列右側的補充數據：標籤類直接顯示標籤，其餘附上單位 #}
+{% macro note(fields, values) -%}
+{% for f in fields %}
+{% if f.unit %}<span class="stat-cards__note">{{ f.text(values) }}{{ f.unit }}</span>
+{% else %}{{ tags.value(f, values, compact=true) }}{% endif %}
+{% endfor %}
+{%- endmacro %}
+
+{# 年度、層級、球隊；同年多隊時以「N 隊」取代層級與球隊 #}
+{% macro _lead(spec, row) -%}
+{% for f in spec.lead %}
+{% if f.code == 'row.year' %}{% if row.kind != 'detail' %}<span class="stat-cards__year">{{ f.text(row.values) }}</span>{% endif %}
+{% elif row.is_total %}{% if f.type.name == 'level' %}{{ tags.tag(spec.mobile.group_label.format(row.details|length) if row.details else '合計') }}{% endif %}
+{% elif f.type.name == 'text' %}<span class="stat-cards__team">{{ f.text(row.values) }}</span>
+{% else %}{{ tags.value(f, row.values, compact=true) }}
+{% endif %}
+{% endfor %}
+{%- endmacro %}
+
+{% macro render(spec, rows) -%}
+{% set cards = spec.mobile %}
+<div class="stat-cards{% if cards.per_row == 5 %} stat-cards--dense{% endif %}"{% if spec.expandable %} data-component="collapse"{% endif %}>
+    {% for row in rows %}
+    <article class="stat-cards__card{% if row.kind == 'total' %} stat-cards__card--total{% endif %}"{% if row.details %} data-collapse-item{% endif %}>
+        <header class="stat-cards__head"{% if row.details %} data-collapse-trigger{% endif %}>
+            <div class="stat-cards__meta">{{ _lead(spec, row) }}</div>
+            {% if row.details %}
+            <div class="stat-cards__aside"><span class="collapse__arrow"></span></div>
+            {% elif cards.aside %}
+            <div class="stat-cards__aside">{{ note(cards.aside, row.values) }}</div>
+            {% endif %}
+        </header>
+        {{ numbers(cards, row.values) }}
+        {% if row.details %}
+        <div class="stat-cards__details" data-collapse-content hidden>
+            {% for detail in row.details %}
+            <div class="stat-cards__detail">
+                <div class="stat-cards__detail-head">{{ _lead(spec, detail) }}</div>
+                {{ numbers(cards, detail.values) }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </article>
+    {% endfor %}
+</div>
+{%- endmacro %}

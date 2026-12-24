@@ -1,0 +1,27 @@
+{# 球員頁：摘要、分頁導覽、依登記表（render/tabs.py）輸出的區塊 #}
+{% extends 'pages/base.j2' %}
+{% from 'components/basic/status/status.j2' import status %}
+{% import 'components/basic/tabs/tabs.j2' as tabs %}
+
+{% block head %}{{ tabs.visibility(page_tabs) }}{% endblock %}
+
+{% block content %}
+{% include 'pages/player/hero.j2' %}
+{{ tabs.nav(panels|map(attribute='tab')|list) }}
+{% for panel in panels %}
+<div class="tabs__panel tabs__panel--{{ panel.tab.layout }}" data-panel="{{ panel.tab.key }}">
+    {% for block in panel.blocks %}
+    {{ block }}
+    {% endfor %}
+    {% for role in panel.empty_roles %}
+    <section class="section" data-role="{{ role }}">{{ status(panel.tab.empty) }}</section>
+    {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block data %}
+{% for name, data in client_data.items() %}
+<script type="application/json" data-json="{{ name }}">{{ data|tojson_safe }}</script>
+{% endfor %}
+{% endblock %}

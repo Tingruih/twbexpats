@@ -1,0 +1,8 @@
+{# 名稱與內容的對照清單。items 是 [(名稱, 內容)]，內容可以是標籤 #}
+{% macro facts(items) -%}
+<dl class="facts">
+    {% for name, content in items %}
+    <dt>{{ name }}</dt><dd>{{ content }}</dd>
+    {% endfor %}
+</dl>
+{%- endmacro %}

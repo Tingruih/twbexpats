@@ -1,0 +1,84 @@
+/* 全站設計變數。色碼只寫在這裡；球種顏色例外，由 site_builder/constants.py 產生 */
+:root {
+    /* 讓瀏覽器原生 UI（捲軸、表單）以深色為基準；沒有這行 Safari 的捲軸會是白色 */
+    color-scheme: dark;
+
+    --bg: #09090b;
+    --card-bg: #09090b;
+    --card-surface: #18181b;
+    --text-1: #fafafa;
+    --text-2: #a1a1aa;
+    --text-3: #71717a;
+    --border: #27272a;
+    --border-hover: #3f3f46;
+    --primary: #fafafa;
+    --primary-fg: #09090b;
+    --secondary: #27272a;
+    --teal: #14b8a6;
+    --teal-light: #7ff2e6;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --blue: #3b82f6;
+
+    /* RGB 通道：需要半透明時寫 rgb(var(--primary-rgb) / a)，不要再寫一份 rgba() */
+    --primary-rgb: 250 250 250;
+    --teal-rgb: 20 184 166;
+    --green-rgb: 16 185 129;
+    --red-rgb: 239 68 68;
+    --amber-rgb: 245 158 11;
+    --blue-rgb: 59 130 246;
+    --shade-rgb: 0 0 0;
+    --surface-rgb: 24 24 27;
+    --bg-rgb: 9 9 11;
+
+    /* 深色底上的狀態文字：比同名色亮一階才讀得清楚 */
+    --green-text: #34d399;
+    --red-text: #f87171;
+    --blue-text: #93c5fd;
+    --teal-text: #2dd4bf;
+
+    --menu-bg: #0c0c0e;
+    --timeline-card: #141419;
+    --timeline-card-hover: #191920;
+    --timeline-dot: #65656f;
+    --timeline-dot-ring: #111114;
+    --timeline-line: rgb(113 113 122 / 0.35);
+    --timeline-date: #c4c4cd;
+    --timeline-text: #e5e7eb;
+    --chip-bg: rgb(39 39 42 / 0.7);
+    --chip-bg-soft: rgb(39 39 42 / 0.5);
+    --chip-border: rgb(63 63 70 / 0.85);
+    --tab-hover: #202024;
+    --card-top: #1b1b1f;
+    --card-bottom: #141417;
+    --arrow-muted: #64748b;
+
+    --tooltip-bg: rgb(12 12 28 / 0.97);
+    --tooltip-text: #ddddee;
+    --tooltip-text-rgb: 221 221 238;
+    --video-bg: #000000;
+
+    --chart-axis: #94a3b8;
+    --chart-line: var(--teal);
+    --chart-line-rgb: var(--teal-rgb);
+    --chart-average: var(--amber);
+    --chart-tooltip-bg: rgb(30 31 41 / 0.96);
+    --chart-tooltip-shadow: rgb(15 23 42 / 0.24);
+    --chart-count: #ff006f;
+    --chart-count-empty: #b8bec7;
+    --chart-strike: #ff0a78;
+    --chart-ball: #4fd18b;
+
+    --scroll-track: #131318;
+    --scroll-thumb: #2f3640;
+    --scroll-thumb-end: #252c35;
+    --scroll-thumb-hover: #424c58;
+    --scroll-thumb-hover-end: #2d3641;
+
+    --font: 'Inter', sans-serif;
+    --radius: 8px;
+    --ease: all 0.15s ease-in-out;
+    /* 手機各區塊之間的間距 */
+    --mobile-gap: 0.85rem;
+}

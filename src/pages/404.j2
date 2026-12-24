@@ -1,0 +1,12 @@
+{% extends 'pages/base.j2' %}
+{% set seo_title = '404 | TwbExpats' %}
+{% set seo_description = '找不到此頁面 / Page not found.' %}
+{% set robots_meta = 'noindex, follow' %}
+
+{% block content %}
+<div class="page-message">
+    <h1>404</h1>
+    <p>找不到此頁面</p>
+    <p class="page-message__action"><a href="{{ base_url }}" class="button button--primary button--large">回到首頁</a></p>
+</div>
+{% endblock %}

@@ -11,6 +11,9 @@ from urllib.parse import urljoin
 # 已離隊球員列表頁；退役球員頁也建在它底下（見 player_page_path）
 RETIRED_INDEX_PATH = "retired/"
 
+# 靜態檔（CSS、JS、logo）的輸出資料夾
+STATIC_PATH = "static/"
+
 # MLB Photos (Cloudinary-backed) headshot CDN. Photos are split into two
 # asset families that don't overlap: "67" is the MLB-roster headshot (set the
 # day a player gets an official MLB photo day), "milb" is the MiLB-roster
@@ -48,30 +51,38 @@ def player_page_path(mlb_id, is_retired: bool = False) -> str:
     return f"{prefix}player/{mlb_id}/"
 
 
+def part_path(owner, role: str, block: str, year: int, suffix: str) -> str:
+    """逐年內容檔相對網站根目錄的路徑。
+
+    ``owner`` 是內容的擁有者：球員頁用 ``mlb_id``，其他頁面可用自己的名稱。路徑含角色，
+    投打雙角色球員的兩份內容才不會互相覆蓋；不放在 ``player/`` 底下，球員在現役與退役
+    之間轉換時網址不變。``suffix`` 如 ``desktop.html``、``json``。
+    """
+    return f"data/parts/{owner}/{role}/{block}-{year}.{suffix}"
+
+
 def normalize_base_url(base_url: str) -> str:
     """站內連結前綴統一成 ``/…/``；空字串（configure-pages 的 base_path）視為 ``/``。"""
     base_url = "/" + base_url.strip("/")
     return base_url if base_url == "/" else base_url + "/"
 
 
-def make_url_helpers(base_url: str):
-    """回傳綁定 ``base_url`` 的站內連結 closure：
-    ``(page_url, player_url, retired_player_url, static_url)``。"""
+def make_url_helpers(base_url: str, asset_version: str = ""):
+    """回傳綁定 ``base_url`` 的站內連結 closure：``(page_url, static_url)``。
+
+    ``asset_version`` 加在靜態檔網址的 ``?v=``：正式站的快取時間是 10 分鐘，部署後
+    不能讓新頁面用到舊的 CSS／JS。
+    """
     base = base_url.rstrip("/")
+    query = f"?v={asset_version}" if asset_version else ""
 
     def page_url(path=""):
         return f"{base}/{path}"
 
-    def player_url(mlb_id):
-        return page_url(player_page_path(mlb_id))
-
-    def retired_player_url(mlb_id):
-        return page_url(player_page_path(mlb_id, is_retired=True))
-
     def static_url(path):
-        return page_url(f"static/{path}")
+        return page_url(f"{STATIC_PATH}{path}") + query
 
-    return page_url, player_url, retired_player_url, static_url
+    return page_url, static_url
 
 
 def make_absolute_url(site_url: str):

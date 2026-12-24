@@ -1,0 +1,13 @@
+{# 一排「數值＋標籤」。fields 是 fields.tables 的 *_STRIP，values 是一列資料。
+   variant：boxed（有底色外框）、card（球員卡底部，標籤在上）
+   note：右側的年份；hint 是它的完整說明，手機直接顯示在下方 #}
+{% macro strip(fields, values, variant='', note=none, hint='') -%}
+<div class="stat-strip{% if variant %} stat-strip--{{ variant }}{% endif %}">
+    {% for f in fields %}
+    <div class="stat-strip__item"><span class="stat-strip__value">{{ f.text(values) }}</span><span class="stat-strip__label">{{ f.label }}</span></div>
+    {% endfor %}
+    {% if note %}
+    <span class="stat-strip__note" title="{{ note }} {{ hint }}">{{ note }}<span class="stat-strip__hint"> {{ hint }}</span></span>
+    {% endif %}
+</div>
+{%- endmacro %}

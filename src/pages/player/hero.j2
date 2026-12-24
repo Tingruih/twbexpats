@@ -1,0 +1,23 @@
+{# 球員摘要；hero 由 render/views/hero.py 提供 #}
+{% from 'components/basic/avatar/avatar.j2' import avatar %}
+{% from 'components/basic/stat-strip/stat-strip.j2' import strip %}
+{% from 'components/basic/tag/tag.j2' import tag %}
+{% from 'components/composite/role-switch/role-switch.j2' import role_switch %}
+<section class="player-hero" aria-label="球員摘要">
+    {{ avatar(hero.headshots, hero.name ~ ' ' ~ hero.name_en if hero.name != hero.name_en else hero.name, hero.name_en[:1], 'large', eager=true) }}
+    <div class="player-hero__info">
+        <h1>{{ hero.name }} <span class="player-hero__name-en">{{ hero.name_en }}</span></h1>
+        <div class="player-hero__meta">
+            {{ tag(hero.level) }}
+            <span class="player-hero__team">{{ hero.team }}</span>
+            {% if hero.switch %}
+            <div class="player-hero__switch">{{ role_switch(hero.switch) }}</div>
+            {% else %}
+            <span class="player-hero__position">{{ hero.position }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% for s in hero.strips %}
+    <div class="player-hero__stats" data-role="{{ s.role }}">{{ strip(strips[s.role], s['values'], 'boxed', s.year, '賽季數據（本季尚無出賽）') }}</div>
+    {% endfor %}
+</section>

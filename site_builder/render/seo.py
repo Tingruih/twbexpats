@@ -4,24 +4,13 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from ..levels import level_display
+from .groups import ListPage
 from .urls import RETIRED_INDEX_PATH, headshot_cdn_urls, player_page_path
 
-SITE_TITLE = "TwbExpats | 台灣旅美棒球員 MLB/MiLB Stats Tracker"
-SITE_DESCRIPTION = (
-    "TwbExpats tracks 台灣旅美棒球員 / Taiwanese baseball players in MLB and MiLB, "
-    "including game logs, pitching stats, batting stats, and advanced metrics."
-)
 SITE_SAME_AS = [
     "https://www.threads.com/@twbexpats",
     "https://github.com/Tingruih/twbexpats",
 ]
-
-RETIRED_SEO_TITLE = "已離美職體系球員 / Retired Players | TwbExpats"
-RETIRED_SEO_DESCRIPTION = (
-    "TwbExpats 追蹤已結束旅美生涯的台灣棒球員 / Taiwanese baseball players "
-    "who have left the MLB/MiLB system, with their career-combined stats "
-    "and the highest level each player reached."
-)
 
 
 def player_display_name(player) -> str:
@@ -45,15 +34,16 @@ def player_description(player) -> str:
     )
 
 
-def index_structured_data(absolute_url, player_data):
-    site_url = absolute_url("")
+def list_structured_data(absolute_url, page: ListPage, players):
+    """列表頁的 WebSite + ItemList；``players`` 依頁面上的卡片順序。"""
+    site_url = absolute_url(page.path)
     return [
         {
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "TwbExpats",
             "url": site_url,
-            "description": SITE_DESCRIPTION,
+            "description": page.seo_description,
             "inLanguage": "zh-Hant",
             "sameAs": SITE_SAME_AS,
         },
@@ -66,10 +56,10 @@ def index_structured_data(absolute_url, player_data):
                 {
                     "@type": "ListItem",
                     "position": idx,
-                    "url": absolute_url(player_page_path(item["player"].mlb_id)),
-                    "name": player_display_name(item["player"]),
+                    "url": absolute_url(player["path"]),
+                    "name": player["full_name"],
                 }
-                for idx, item in enumerate(player_data, start=1)
+                for idx, player in enumerate(players, start=1)
             ],
         },
     ]

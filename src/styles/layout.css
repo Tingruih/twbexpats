@@ -1,0 +1,141 @@
+/* 全站外殼：容器、header、footer、單一訊息頁（404） */
+.container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1rem 2rem 2rem;
+}
+
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    margin-bottom: 1rem;
+}
+
+.site-header__left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.site-header__time {
+    font-size: 0.72rem;
+    color: var(--text-3);
+    white-space: nowrap;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.brand:hover {
+    opacity: 0.9;
+}
+
+.brand__icon {
+    height: 40px;
+    width: auto;
+    opacity: 0.95;
+}
+
+.brand__divider {
+    width: 1px;
+    height: 40px;
+    background: var(--border);
+    flex-shrink: 0;
+}
+
+.brand__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+}
+
+.brand__name {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.brand__subtitle {
+    margin: 0;
+    font-size: 0.55rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--text-3);
+}
+
+.site-footer {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding: 1rem 0 0;
+    font-size: 0.82rem;
+}
+
+.site-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.site-footer svg {
+    width: 1em;
+    height: 1em;
+    fill: var(--text-1);
+}
+
+.page-message {
+    margin: 4rem 0 2.5rem;
+    text-align: center;
+}
+
+.page-message h1 {
+    font-size: 2rem;
+}
+
+.page-message p {
+    font-size: 1rem;
+    color: var(--text-2);
+}
+
+.page-message__action {
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .container {
+        max-width: none;
+        padding: 0.75rem;
+    }
+
+    .site-header {
+        flex-direction: column;
+        gap: 0.4rem;
+        margin-bottom: 0.75rem;
+        padding: 0.75rem 0;
+    }
+
+    /* logo 置中，選單以絕對定位靠左（menu.css） */
+    .site-header__left {
+        position: relative;
+        width: 100%;
+        justify-content: center;
+    }
+
+    main {
+        padding-bottom: 0.5rem;
+    }
+
+    /* 底部留給固定的分頁導覽 */
+    .site-footer {
+        margin-top: 0.5rem;
+        padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+}

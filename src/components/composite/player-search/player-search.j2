@@ -1,0 +1,21 @@
+{# 列表頁的控制列：左側放呼叫端的內容（排序按鈕或說明文字），右側是搜尋框。用法：
+     {% call search_bar(variant) %}左側內容{% endcall %}
+   variant 'intro'：左側是標題與說明文字。
+
+   桌機是底線輸入框；手機只留一顆放大鏡，點了整列變成搜尋模式（--open）：左側內容收合、
+   放大鏡滑到最左、輸入框展開、右側出現取消。 #}
+{% macro search_bar(variant='') -%}
+<div class="player-search{% if variant %} player-search--{{ variant }}{% endif %}" data-component="player-search">
+    <div class="player-search__lead">{{ caller() }}</div>
+    {% if not variant %}<span class="player-search__divider" aria-hidden="true"></span>{% endif %}
+    <button type="button" class="player-search__trigger" aria-label="搜尋球員" data-controls=".player-search__field">
+        {% include 'assets/icons/search.svg' %}
+        <span class="player-search__dot" aria-hidden="true"></span>
+    </button>
+    <div class="player-search__field">
+        <input type="search" placeholder="搜尋中文或英文姓名…" autocomplete="off" enterkeyhint="search" aria-label="搜尋球員姓名">
+        {% include 'assets/icons/search.svg' %}
+    </div>
+    <button type="button" class="player-search__cancel">取消</button>
+</div>
+{%- endmacro %}

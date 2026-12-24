@@ -20,7 +20,7 @@ it into the relevant assembler:
     - season-row derived stats  → ``core/annotate.py``
     - pitcher statcast summary  → ``pitcher_statcast.py``
     - batter statcast summary   → ``batter_statcast.py``
-    - cross-level combined row  → no separate hook: ``render/pages.py``
+    - cross-level combined row  → no separate hook: ``render/views/statcast.py``
                                   reruns ``role_statcast.compute_statcast`` on
                                   pooled pitches (sync uses the same entry)
 """

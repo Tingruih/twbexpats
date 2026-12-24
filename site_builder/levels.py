@@ -36,9 +36,10 @@ from typing import Optional
 _MODERN_FROM_YEAR = 2021
 
 # 跨層級合計列的 sentinel，不是真的層級：
-#   COMBINED_LEVEL — Statcast 年度合計列（render/pages.py::_build_statcast_entries）
+#   COMBINED_LEVEL — Statcast 年度合計列（render/views/statcast.py::build_statcast_entries）
 #   ALL_LEVELS     — 走勢圖跨層級累計序列（graph/season_trend.py），也是前端
-#                    篩選器「All Levels」選項的值（src/static/js/util.js 寫死同一字串）
+#                    篩選器「All Levels」選項的值（src/components/basic/filter-bar/filter-bar.js
+#                    寫死同一字串）
 COMBINED_LEVEL = "_combined"
 ALL_LEVELS = "_all"
 _ALL_LEVELS_LABEL = "All Levels"

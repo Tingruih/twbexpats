@@ -62,7 +62,7 @@ def annotate_wrc_plus(bundles, batting_lookup) -> None:
       - When the group holds more than one row (traded inside the same
         level), a whole-group value computed from the summed batting line is
         written to every row of the group as `wrc_plus_calc_group` (MLB) /
-        `wrc_plus_group` (non-MLB).  render.pages reads it when collapsing a
+        `wrc_plus_group` (non-MLB).  render.views.statcast reads it when collapsing a
         year's several same-level rows into one; averaging the per-row wRC+
         would be wrong, since wOBA is a rate and has to be recomputed from
         the combined counting stats.

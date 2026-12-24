@@ -1,0 +1,19 @@
+{# 時間軸。items 是 [{date, type, description}]，新到舊；手機先顯示前三筆 #}
+{% macro timeline(items) -%}
+<div class="timeline" data-component="timeline">
+    <div class="timeline__list">
+        {% for item in items %}
+        <article class="timeline__item">
+            <div class="timeline__meta">
+                <time class="timeline__date">{{ item.date }}</time>
+                {% if item.type %}<span class="timeline__type">{{ item.type }}</span>{% endif %}
+            </div>
+            <p>{{ item.description }}</p>
+        </article>
+        {% endfor %}
+    </div>
+    {% if items|length > 3 %}
+    <button type="button" class="button button--wide">顯示更多</button>
+    {% endif %}
+</div>
+{%- endmacro %}

@@ -1,0 +1,177 @@
+/* 桌機：填滿卡片剩餘高度並自己捲動，左側是貫穿的時間線 */
+.timeline {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.timeline > button {
+    display: none;
+}
+
+.timeline__list {
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0.6rem 0 0 0.35rem;
+    padding: 0.2rem 0.35rem 0.35rem 1.15rem;
+    overflow-y: auto;
+    border-left: 2px solid var(--timeline-line);
+}
+
+.timeline__item {
+    position: relative;
+    margin: 0 0 0.85rem 0.6rem;
+    padding: 0.68rem 0.78rem;
+    background: var(--timeline-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.timeline__item:last-child {
+    margin-bottom: 0.1rem;
+}
+
+/* 掛在時間線上的圓點 */
+.timeline__item::before {
+    content: "";
+    position: absolute;
+    top: calc(0.8rem - 1px);
+    left: calc(-2.03rem - 1px);
+    width: 11px;
+    height: 11px;
+    background: var(--timeline-dot);
+    border: 2px solid var(--timeline-dot-ring);
+    border-radius: 50%;
+}
+
+.timeline__item:hover {
+    background: var(--timeline-card-hover);
+    border-color: var(--border-hover);
+}
+
+/* 最新一筆 */
+.timeline__item:first-child {
+    border-color: rgb(var(--teal-rgb) / 0.45);
+    box-shadow: 0 0 0 1px rgb(var(--teal-rgb) / 0.15) inset;
+}
+
+.timeline__item:first-child::before {
+    background: var(--teal);
+    box-shadow: 0 0 0 3px rgb(var(--teal-rgb) / 0.15);
+}
+
+.timeline__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    margin-bottom: 0.35rem;
+}
+
+.timeline__date {
+    padding: 0.16rem 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--timeline-date);
+    background: var(--chip-bg);
+    border: 1px solid var(--chip-border);
+    border-radius: 999px;
+}
+
+.timeline__type {
+    padding: 0.13rem 0.45rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: var(--teal-light);
+    background: rgb(var(--teal-rgb) / 0.14);
+    border: 1px solid rgb(var(--teal-rgb) / 0.3);
+    border-radius: 999px;
+}
+
+.timeline__item p {
+    margin: 0;
+    font-size: 0.81rem;
+    line-height: 1.5;
+    color: var(--timeline-text);
+    opacity: 0.9;
+}
+
+@media (max-width: 768px) {
+    .timeline {
+        display: block;
+    }
+
+    /* 貼齊卡片的左右與底部，所以抵銷卡片 1rem 的內距 */
+    .timeline > button {
+        display: block;
+        width: calc(100% + 2rem);
+        margin: 1.75rem -1rem -1rem;
+        padding: 0.95rem 1rem 1rem;
+    }
+
+    .timeline__list {
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+    }
+
+    .timeline__item,
+    .timeline__item:hover,
+    .timeline__item:first-child {
+        margin: 0;
+        padding: 0 0 0 0.75rem;
+        background: none;
+        border: 0;
+        border-left: 2px solid rgb(var(--teal-rgb) / 0.32);
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .timeline__item::before {
+        content: none;
+    }
+
+    .timeline__item + .timeline__item {
+        margin-top: 0.85rem;
+    }
+
+    .timeline:not(.timeline--expanded) .timeline__item:nth-child(n + 4) {
+        display: none;
+    }
+
+    .timeline__meta {
+        justify-content: flex-start;
+        margin-bottom: 0;
+    }
+
+    .timeline__date,
+    .timeline__type {
+        padding: 0;
+        font-size: 0.78rem;
+        font-weight: inherit;
+        letter-spacing: normal;
+        background: none;
+        border: 0;
+    }
+
+    .timeline__date {
+        color: var(--text-3);
+    }
+
+    .timeline__type {
+        color: var(--teal);
+    }
+
+    .timeline__item p {
+        margin-top: 0.25rem;
+        font-size: inherit;
+        line-height: 1.55;
+        color: var(--text-1);
+        opacity: 1;
+    }
+}
