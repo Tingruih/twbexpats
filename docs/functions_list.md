@@ -515,7 +515,7 @@ EV90 等百分位不會被錯誤加權。
 |  | `_statcast_row_qualifies(role, s)` | 有 Statcast 即納入；沒有時，只有 `publishes_constants` 涵蓋且已有計算 wRC+ 的打者列可納入。 |
 |  | `_merge_level_rows(rows, role)` | 合併同 `(year,tier)` 的轉隊列：重加 counting/rates、IP-weighted FIP、以同層固定 `lg_era` 重算 xWPCT，並取回 WAR/expected/saber/wRC+。 |
 |  | `_first_not_none(rows, field)` / `_pooled_year_pitches(logs)` | 同組列第一個實值；`{year: pitches}`，只採計例行賽。 |
-| `views/rows.py` | `timeline(rows)` | 手機翻轉表用：由舊到新、一年一筆，同年多隊或多層級時收進 `details`。 |
+| `views/rows.py` | `timeline(rows)` | 手機翻轉表用：由舊到新、一年一筆。同年有跨層級合計時以合計代表，各層級收進 `details`；沒有合計就各自一筆。 |
 |  | `season_rows(year_groups, current_year)` / `statcast_rows(by_year, current_year, need=None)` / `fielding_rows(entries, current_year)` / `game_rows(logs, year, role)` / `plain_rows(entries)` | 各種表格的 `Row`（扁平 `values`、列的類型、是否本季、明細）；桌機與手機共用。 |
 |  | `pitch_legend(entries)` | 球種表格實際出現的球種 → `[(英文名, 中文), ...]`，由 `views/blocks.py` 放進 `legends`、`tooltip.j2` 輸出成 `data-legend`；沒有可對照的球種回 `None`。 |
 |  | `Row.is_total()` | property；層級欄顯示「合計」。 |

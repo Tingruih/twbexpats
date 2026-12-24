@@ -537,7 +537,7 @@ perceived_velo ≈ start_speed × (聯盟平均 extension / 該投手 extension)
 ### 10.1 投手單場報告
 
 - **逐打席敘事列表**：依打席分組（用 `is_pa_final` 分段），每組列出對戰打者、逐球球種/球速/位置/結果、最終打席結果（`pa_event_desc`）
-- **好球帶疊圖**：用 `px`/`pz` 對照 `strike_zone_top/bottom` 畫出該場所有球的落點（現有 `pitch_movement` 只畫 IVB/HB 散佈圖，沒有畫好球帶落點圖）
+- **好球帶疊圖**：用 `px`/`pz` 對照 `strike_zone_top/bottom` 畫出該場所有球的落點（現有的手機單場面板一次只畫一球的落點，沒有整場疊圖；`pitch_movement` 只畫 IVB/HB 散佈圖）
 - **VAA/HAA 依球種拆分**：驗證投手當天是否維持一致的進場角度（同球種角度飄動可能代表放球點跑掉、體能下滑）
 - **單場版選球紀律指標**：`csw_pct`/`whiff_pct`/`o_swing_pct` 現有公式直接套用在單場的 pitches 子集合即可，不需要新邏輯
 - **責任失分拆解**：用 `runners[].responsible_pitcher_id`/`earned` 重建「這場比賽的失分，哪些是自己造成、哪些是繼承來的」

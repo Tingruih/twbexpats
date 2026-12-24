@@ -9,7 +9,7 @@
 | 需求 | 做法 |
 |---|---|
 | 調整分頁順序，或把區塊移到別的分頁 | 改 `render/tabs.py` 的 `TABS` |
-| 調整區塊在頁面上的欄數、間距，或只在某種裝置改變順序 | 改 `styles/pages.css`，以 `data-panel`、`data-block` 選取 |
+| 調整區塊在頁面上的欄數、間距，或只在某種裝置改變順序 | 桌機改 `styles/pages.css`，手機改 `mobile/pages.css`，以 `data-panel`、`data-block` 選取 |
 | 新增一個表格區塊 | `fields/metrics.py`（新指標）→ `fields/tables.py`（欄位清單）→ `views/blocks.py`（資料）→ `tabs.py` 登記 `Block(table=...)`。不需要寫樣板 |
 | 表格多一欄 | `fields/tables.py` 該表的欄位清單，手機另改 `Matrix` 或 `Rows` |
 | 改某個零件的手機外觀 | `mobile/components/<同名>/<同名>.css`；沒有就新增，不在共用零件裡寫 media query |
@@ -30,7 +30,7 @@
 | `section` | 面板外框 | class：`section`、`section__title`、`section__body`、`section__stack`＋`section__part`（面板內多個小節）。變體寫在 `Block.frame`，只管外觀：`card`、`tinted`、`chart`、`title-on-mobile`（標題只在手機顯示）。手機上 `card` 是有標題列的卡片，其他區塊不加外框 |
 | `button` | 按鈕 | class：`button`、`button--primary`、`button--large`、`button--wide` |
 | `status` | 沒有資料、載入中、載入失敗 | `status(text, variant='')`，variant `inline` 用在小卡片；JS：`createStatus(text, {compact, onRetry})`；超過 `LOADING_DELAY` 才顯示載入中 |
-| `tag` | 小標籤 | `tag(text, variant='')`、`pitch(type, name)` 球種、`value(field, values, compact=false)` 依欄位型別選擇標籤或文字 |
+| `tag` | 小標籤 | `tag(text, variant='')`、`pitch(type, name)` 球種、`value(field, values, compact=false)` 依欄位型別選擇標籤或文字；`compact=true` 時勝敗顯示成中文 |
 | `tooltip` | 表頭說明、公式、對照表 | 元素加 `attrs(field, legend=none)`，外層加 `data-component="tooltip"`；示意圖用 `data-diagram` |
 | `avatar` | 頭像，失敗時換備用圖、再換文字 | `avatar(urls, name, initial, variant='', eager=false)` |
 | `facts` | 名稱與內容的對照清單 | `facts([(名稱, 內容)])` |
@@ -39,7 +39,7 @@
 | `stat-table` | 桌機數據表，含展開明細 | `render(spec, rows, legend=none)`；自己組表格時以 `{% call x.frame(components='', variant='') %}` 包住（捲動容器與 `<table>`），內容用 `th(field)`、`head(spec)`、`cells(spec, row, arrow=false)` |
 | `collapse` | 展開收合 | `data-component="collapse"`，每組 `data-collapse-item`，內含 `data-collapse-trigger` 與 `data-collapse-content`。展開時送出 `collapse-open`；手機的展開高度有動畫 |
 | `filter-bar` | 下拉選單列 | `filter_bar([{name, label, options}])`，選擇改變時送出 `filter-change`（detail `{name}`）；JS：`readFilters(root)`、`setOptions(root, name, options)`（只保留使用者親手選的值，否則選第一個）、`applyFilters(container, {level, side})` |
-| `tabs` | 分頁導覽，桌機在上、手機在底部 | `visibility(tab_keys)` 放在 head，`nav(tabs)`；面板為 `<div data-panel="key">`，排版在 `styles/pages.css` |
+| `tabs` | 分頁導覽，桌機在上、手機在底部 | `visibility(tab_keys)` 放在 head，`nav(tabs)`；面板為 `<div data-panel="key">`，排版在 `styles/pages.css` 與 `mobile/pages.css` |
 
 ## 3. 複合零件 `components/composite/`
 
@@ -53,11 +53,11 @@
 | `next-game` | 下一場比賽 | `next_game(game)` |
 | `pitch-mix` | 桌機的各球數配球比例表 | `as_table(usage, field, legend=none)` |
 | `pitch-log` | 桌機展開比賽時載入逐球紀錄 | 比賽清單加 `data-component="collapse pitch-log"`，每場放 `<div class="pitch-log" data-src="網址">` |
-| `pitch-video` | 查詢逐球影片網址，以及桌機的影片視窗 | JS：`findVideo({video, playId})` 回傳網址，沒有影片時是 `null`；`openVideo({video, playId})` 打開桌機視窗 |
+| `pitch-video` | 查詢逐球影片網址，以及桌機的影片視窗 | JS：`videoAttributes(pitch)` 是播放按鈕的 `data-*` 屬性，沒有影片時是空字串；`findVideo(button.dataset)` 回傳網址，沒有影片時是 `null`；`openVideo(button.dataset)` 打開桌機視窗 |
 | `charts` | 圖表外框與繪製 | `charts(items)`；收到 `charts-update` 時畫圖 |
 | `player-card` | 列表頁卡片、排序與姓名篩選 | `player_card(card, strips, url, order)`、`grid(cards, strips, page_url, empty)`、`sort_buttons()` |
 | `player-search` | 姓名搜尋框 | `{% call search_bar(variant='') %}左側內容{% endcall %}`，輸入時送出 `player-search`（detail `{query}`） |
-| `menu` | 網站選單：桌機是 header 的連結，手機由 header 往下展開（同一份 HTML，開關用瀏覽器的 popover，沒有 JS） | `menu(groups, active, page_url, updated)` |
+| `menu` | 網站選單：桌機是 header 的連結，手機由 header 往下展開（同一份 HTML，開關用瀏覽器的 popover，JS 只在換成桌機版面時關閉它） | `menu(groups, active, page_url, updated)` |
 
 ## 4. 手機 `mobile/`
 
@@ -79,7 +79,6 @@
 | `stat-rows` | 逐筆清單：筆數很多時用（比賽、守備），一列一筆 | `render(spec, rows, sheet=false)`，`spec.mobile` 為 `Rows`；`sheet=true` 時點一列改為打開 `pitch-sheet` |
 | `pitch-sheet` | 單場比賽面板：該場數據、依打席分組的逐球紀錄、進壘位置；影片直接進全螢幕播放（`player.js`） | 由 `stat-rows` 的 `sheet=true` 掛上 |
 | `sheet` | 底部面板的外觀與拖曳關閉 | `data-component="sheet"` 加在 `popover` 元素上；內容可以捲動時，標題列加 `data-sheet-handle`，只有那裡能拖 |
-| `segmented` | 二選一的切換鈕，用於投打切換 | class `segmented`，選取的按鈕為 `aria-pressed="true"` |
 | `pitch-mix` | 各球數配球比例的色條 | `as_bars(usage, label='type')`，從 `mobile/components/pitch-mix/pitch-mix.j2` 引用 |
 
 版面規則：
@@ -119,17 +118,19 @@
 | `dom.js` | `escapeHtml(value)`、`readJson(name, root)` | 轉義文字、讀取內嵌的 JSON |
 | `format.js` | `formatValue(field, value)`、`formatPercent(value, decimals=1)` | 數值轉成顯示文字，缺值一律 `-` |
 | `pitch-types.js` | `pitchName(code)`、`pitchColor(code)`、`pitchInfo(code)`、`pitchClass(code)` | 球種代碼查中英文名稱、顏色與 class，來源是 `constants.py` 的 `PITCH_TYPES` |
+| `pitch-fields.js` | `PITCH_FIELDS`、`pitchField(key)`、`ballCount(pitch)` | 逐球紀錄的欄位定義，來源是 `fields/tables.py` 的 `PITCH_LOG`；投球前的好壞球數 |
 | `pitch-results.js` | `RESULT_ZH` | 每一球結果的中文 |
-| `motion.js` | `slide(el, open)`、`reduceMotion()`、`GLIDE` | 展開收合的高度動畫，與是否要減少動態效果 |
+| `motion.js` | `slide(el, open)`、`reduceMotion()`、`GLIDE` | 展開收合的高度動畫（`el` 本身不可有上下內距），與是否要減少動態效果 |
+| `popover.js` | `closeOnDesktop(popover)` | 換成桌機版面時關閉手機的 popover；裡面的影片在全螢幕播放時不關 |
 
 ## 7. 撰寫規則
 
 - 每個零件一個資料夾，內含同名的 `.j2`、`.css`、`.js`，用不到的不建立。加入資料夾後 build 會自動收集，不必登記。
-- 有行為的零件在元素上加 `data-component`，JS 匯出 `mount(root)`；想在閒置時先準備東西，另外匯出 `preload(root)`。零件不可知道自己在哪一頁，也不可用寫死的 id 找元素。
+- 有行為的零件在元素上加 `data-component`，JS 匯出 `mount(root)`；想在閒置時先準備東西，另外匯出 `preload(root)`。零件不可知道自己在哪一頁，也不可用寫死的 id 找元素（`menu` 的 `site-menu` 是例外：每頁只有一個，瀏覽器的 `popovertarget` 必須用 id）。
 - 零件之間以會冒泡的事件溝通：`collapse-open`、`filter-change`、`player-search`；`block` 對圖表送 `charts-update`（detail `{data, level, field, compact}`）。
 - CSS class 以零件名稱開頭：`零件__部位`、`零件--變體`。每支 CSS 由 `render/assets.py` 依資料夾放進 `@layer`：`tokens`、`base`、`basic`、`composite`、`pages`、`mobile`、`states`，不需要 `!important`。
 - 顏色只寫在 `styles/tokens.css`；手機分界是 768px，與 `core/state.js`、`core/boot.js` 一致。
 - 資料放進 `innerHTML` 前一律經過 `escapeHtml`；內嵌 JSON 一律用 `tojson_safe`。
-- 零件裡面怎麼排，寫在零件；零件之間怎麼排（欄數、順序、間距），寫在 `styles/pages.css`。零件的根元素不設外距，也不假設外層是誰；內容要貼齊面板邊緣時，讀取面板提供的 `--bleed`（面板內距，沒有時當作 0）。
+- 零件裡面怎麼排，寫在零件；零件之間怎麼排（欄數、順序、間距），寫在 `styles/pages.css`，手機寫在 `mobile/pages.css`。零件的根元素不設外距，也不假設外層是誰；內容要貼齊面板邊緣時，讀取面板提供的 `--bleed`（面板內距，沒有時當作 0）。
 - `pages/` 只放樣板，負責組裝頁面內容，不放 CSS 與 JS。
-- 畫面一出現就能操作的零件，要列入該頁樣板的 `preload_components`（`menu` 每頁都有，寫在 `base.j2`），否則剛載入時點了沒反應。只列零件本身；它 `import` 的檔案由 build 找出來一起預載。
+- 畫面一出現就能操作的零件，要列入該頁樣板的 `preload_components`，否則剛載入時點了沒反應。只列零件本身；它 `import` 的檔案由 build 找出來一起預載。

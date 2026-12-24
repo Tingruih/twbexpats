@@ -380,11 +380,9 @@
 | `plate_time` | `pitchData.plateTime` | 出手到進壘的飛行時間（秒） |
 | `type_confidence` | `pitchData.typeConfidence` | 球種自動分類信心值（0–1） |
 | `pfx_x` / `pfx_z` | `pitchData.coordinates.pfxX/pfxZ` | PITCHf/x 位移（吋） |
-| `px` / `pz` | `pitchData.coordinates.pX/pZ` | 進壘位置（呎，本壘板中心為原點） |
 | `spin_dir` | `pitchData.breaks.spinDirection` | 轉軸方向（度） |
 | `break_angle` / `break_length` / `break_y` | `pitchData.breaks.*` | 舊版 PITCHf/x 位移量測 |
 | `break_vertical` | `pitchData.breaks.breakVertical` | 含重力的垂直位移 |
-| `strike_zone_top` / `strike_zone_bottom` | `pitchData.strikeZoneTop/Bottom` | 該打者當下的好球帶上下緣（呎） |
 | `sz_plate_x/y/z` | `pitchData.strikeZoneInfo.plateX/Y/Z` | 新版好球帶模型下，球通過本壘板的座標 |
 | `sz_top` / `sz_bottom` | `strikeZoneInfo.strikeZoneTop/Bottom` | 新版模型的上下緣（與上一列不同建模管線） |
 | `sz_flat` / `sz_rounded` / `sz_corner_radius` | `strikeZoneInfo.*` | 圓角好球帶模型；2020 起才有 |

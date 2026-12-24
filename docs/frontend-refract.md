@@ -471,7 +471,8 @@ Table("season_batting",
 |---|---|---|
 | `block` | 區塊外框：標題、篩選、載入、空狀態（第 5、6 節） | 各分頁重複的年份與層級容器 |
 | `role-switch` | 投打切換按鈕 | `role_toggle.j2`、`role-toggle.js`、`role_alt_views.j2` |
-| `pitch-log` | 逐球紀錄：載入、表格、影片視窗 | `pitch-log.js`、`m-pitch-log.js` |
+| `pitch-log` | 桌機的逐球紀錄：載入、表格 | `pitch-log.js`、`m-pitch-log.js` |
+| `pitch-video` | 查詢逐球影片網址，以及桌機的影片視窗 | 同上 |
 | `pitch-mix` | 各球數配球比例：桌機表格、手機色條 | `usage_by_count_table`、`usage_by_count_cards` |
 | `charts` | 各張圖與共用工具（第 10 節） | `charts.js`、`m-charts.js`、`pitcher-charts.js`、`pitch-plinko.js` |
 | `player-card` | 列表頁球員卡片與排序 | `index.j2`、`retired.j2` 的重複段落、`index-sort.js` |
