@@ -442,8 +442,10 @@ EV90 等百分位不會被錯誤加權。
 |  | `_write_player_page(env, out_dir, player, roles, is_retired, videos_by_game)` | 寫逐球 JSON、逐年內容檔與主頁。 |
 | `render/assets.py` | `collect_assets(src_dir)` | 收集 `src/` 的 CSS、JS、圖片成 `Assets`（不寫檔）；`version` 由內容算出。 |
 |  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色。 |
-|  | `Assets.modules()` / `Assets.core_modules()` | property；全部 JS 模組、每頁都要的 `core/` 模組。 |
+|  | `Assets.modules()` | property；全部 JS 模組。 |
 |  | `Assets.components()` | `{零件名稱: 模組路徑}`，只含與資料夾同名的 JS。 |
+|  | `Assets.preload_modules(components)` | 入口與這些零件需要的所有 JS（含間接引用），供頁面預先下載。 |
+|  | `_static_imports(files)` | 每支 JS 直接引用的其他 JS；引用的檔案不存在時讓 build 失敗。 |
 |  | `write_assets(assets, static_dir)` | 寫檔。 |
 |  | `import_map(assets, page_url, static_path)` | import map 的 dict，讓模組之間的相對引用也帶版本。 |
 |  | `content_version(content)` | 網址 `?v=` 的版本：內容 SHA-256 前 10 碼。靜態檔與逐年檔案共用。 |
@@ -529,7 +531,7 @@ EV90 等百分位不會被錯誤加權。
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `graph/__init__.py` | 無函式 | 圖表 payload 套件標記。 |
-| `graph/movement.py` | `compute_pitch_movement_chart(pitches, max_points=COMPUTE_MAX_POINTS)` | 產生投手逐球 HB/IVB、球種及可用的球速/轉速點位，並按上限降採樣；單層級與跨層級都直接從原始 pitches 計算；球種佔比走 `pitch_type_shares`（分母為降採樣前的點數）。每個點輸出為固定順序的 `[type,hb,ivb,velo,spin]` 陣列（缺 velo/spin 補 `None`）以省 payload，球種中英文名由前端 `charts/kit/pitches.js` 查表。 |
+| `graph/movement.py` | `compute_pitch_movement_chart(pitches, max_points=COMPUTE_MAX_POINTS)` | 產生投手逐球 HB/IVB、球種及可用的球速/轉速點位，並按上限降採樣；單層級與跨層級都直接從原始 pitches 計算；球種佔比走 `pitch_type_shares`（分母為降採樣前的點數）。每個點輸出為固定順序的 `[type,hb,ivb,velo,spin]` 陣列（缺 velo/spin 補 `None`）以省 payload，球種中英文名由前端 `core/pitch-types.js` 查表。 |
 | `graph/plinko.py` | `_empty_plinko_nodes()` | 建立固定 count nodes 的零值 payload。 |
 |  | `_empty_plinko_edges()` | 建立固定 count transitions 的零值 payload。 |
 |  | `compute_pitch_plinko(pitches, *, split_field, split_specs)` | 依打者/投手慣用手 split，先以 `filter_known_pitch_events` 排除未知/非投球事件、並只保留 pre-count 在圖上的球，再累計 count node 與 transition edge，輸出前端 Pitch Plinko 結構；整體與各節點的球種佔比都走 `pitch_type_shares`（節點內同顆數依整體用量排序）。 |

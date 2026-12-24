@@ -1,7 +1,7 @@
 /** 對左右打的球種使用率：以中線為準的左右橫條圖。data 是 {L: [{type, count, pct}], R: [...]}。 */
+import { formatPercent } from "../../../core/format.js";
+import { pitchColor, pitchName } from "../../../core/pitch-types.js";
 import { gridLine, label, ticks } from "./kit/axis.js";
-import { formatPercent } from "./kit/format.js";
-import { pitchColor, pitchName } from "./kit/pitches.js";
 
 const WIDTH = 760;
 const MIN_HEIGHT = 516;

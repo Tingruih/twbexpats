@@ -1,5 +1,5 @@
-/** 球種的名稱與顏色；來源是 site_builder/constants.py 的 PITCH_TYPES。 */
-import { readJson } from "../../../../core/dom.js";
+/** 球種代碼（FF、SL…）查中英文名稱與顏色；來源是 site_builder/constants.py 的 PITCH_TYPES。 */
+import { readJson } from "./dom.js";
 
 const PITCHES = readJson("pitch-types") ?? {};
 

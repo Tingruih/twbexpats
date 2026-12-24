@@ -2,7 +2,7 @@
  * 逐球影片視窗。資料內有 mp4 網址時直接播放；只有 play_id 時，點了才到
  * Baseball Savant 的影片頁查詢 mp4 網址。
  */
-import { fetchOnce } from "../../../core/load-part.js";
+import { fetchOnce } from "../../../core/net.js";
 
 const SAVANT = "https://baseballsavant.mlb.com/sporty-videos?playId=";
 // 影片頁裡的 mp4 網址

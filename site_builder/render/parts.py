@@ -1,6 +1,6 @@
 """依登記表（``tabs.py``）輸出區塊：主頁內的外框與 ``<template>``，以及逐年內容檔。
 
-區塊的內容從哪裡來只在這裡決定；前端由 ``core/load-part.js`` 依外框裡的資訊取得，
+區塊的內容從哪裡來只在這裡決定；前端由 ``components/composite/block/block.js`` 依外框裡的資訊取得，
 不自行組路徑。
 """
 
@@ -89,7 +89,7 @@ class PartRenderer:
         return f"{self.env.globals['page_url'](path)}?v={version}"
 
     def _source(self, block: Block, role: str, year: int, part: YearPart) -> dict:
-        """一個年份的層級選項與各版面網址，前端讀的格式見 ``core/load-part.js``。"""
+        """一個年份的層級選項與各版面網址，前端讀的格式見 ``components/composite/block/block.js``。"""
         source: dict[str, Any] = {"levels": part.levels}
         if part.levels_by_stat:
             source["levelsByStat"] = part.levels_by_stat

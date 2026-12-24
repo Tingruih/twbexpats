@@ -1,17 +1,15 @@
 {# 一場比賽一個 <tbody>：比賽列與它的逐球紀錄一起篩選、一起展開 #}
 {% import 'components/basic/stat-table/stat-table.j2' as table %}
 {% set spec = tables.games_pitching if role == 'pitcher' else tables.games_batting %}
-<div class="stat-table__scroll overlay-scroll">
-    <table class="stat-table" data-component="tooltip collapse pitch-log">
-        {{ table.head(spec) }}
-        {% for row in data %}
-        {% set log = row['values'].pitch_log_url %}
-        <tbody data-level="{{ row['values'].level }}"{% if log %} data-collapse-item{% endif %}>
-            <tr{% if log %} data-collapse-trigger{% endif %}>{{ table.cells(spec, row, arrow=log) }}</tr>
-            {% if log %}
-            <tr data-collapse-content hidden><td class="stat-table__embed" colspan="{{ spec.lead|length + spec.desktop|length }}"><div class="pitch-log overlay-scroll" data-src="{{ log }}"></div></td></tr>
-            {% endif %}
-        </tbody>
-        {% endfor %}
-    </table>
-</div>
+{% call table.frame('collapse pitch-log') %}
+{{ table.head(spec) }}
+{% for row in data %}
+{% set log = row['values'].pitch_log_url %}
+<tbody data-level="{{ row['values'].level }}"{% if log %} data-collapse-item{% endif %}>
+    <tr{% if log %} data-collapse-trigger{% endif %}>{{ table.cells(spec, row, arrow=log) }}</tr>
+    {% if log %}
+    <tr data-collapse-content hidden><td class="stat-table__embed" colspan="{{ spec.lead|length + spec.desktop|length }}"><div class="pitch-log overlay-scroll" data-src="{{ log }}"></div></td></tr>
+    {% endif %}
+</tbody>
+{% endfor %}
+{% endcall %}

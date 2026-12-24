@@ -1,0 +1,51 @@
+/* 零件在頁面上的位置：欄數、順序、零件之間的間距。零件內部的排列與外觀寫在零件自己的檔案。
+   這一層優先於所有零件（render/assets.py 的 CSS_LAYERS），只在單一裝置適用的規則要寫在 media query 內 */
+
+/* 列表頁：搜尋列與卡片 */
+.player-search {
+    margin-bottom: 1.25rem;
+}
+
+/* 球員頁：分頁內的區塊由上往下排 */
+[data-panel] {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-bottom: 1.5rem;
+}
+
+@media (min-width: 769px) {
+    /* 手機的分頁導覽固定在畫面底部，不佔位置 */
+    .tabs {
+        margin-bottom: 1.5rem;
+    }
+
+    [data-panel="bio"] {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+@media (max-width: 768px) {
+    [data-panel] {
+        gap: var(--mobile-gap);
+        margin-top: var(--mobile-gap);
+        padding-bottom: 0;
+    }
+
+    /* 分頁導覽固定在畫面底部，頁尾要留出它的高度才不會被蓋住 */
+    main:has(> .tabs) + .site-footer {
+        padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* 異動紀錄可能很長，排在其他卡片後面 */
+    [data-panel="bio"] > [data-block="transactions"] {
+        order: 1;
+    }
+
+    /* 球種圖表沒有面板外框，與前後內容的間距要大一點才分得開 */
+    [data-panel="plot"] > [data-block] {
+        margin-bottom: 1.5rem;
+    }
+}

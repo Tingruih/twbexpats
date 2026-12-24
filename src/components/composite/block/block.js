@@ -1,16 +1,37 @@
 /**
  * 區塊：依裝置與年份取得內容、掛進外框、套用篩選。區塊不知道自己在哪一頁。
  *
+ * 內容不是在外框裡的 <template data-layout>，就是另一個檔案。檔案的網址寫在外框的設定裡
+ * （render/parts.py 產生），JS 不自行組路徑：
+ *   {years: {"2026": {levels, desktop, mobile} 或 {levels, shared} 或 {levels, data}}}
+ *
  * 換下來的內容留在記憶體（views），切回來時展開狀態與圖表都還在。
  * 圖表區塊的內容是 JSON，以 charts-update 事件交給 charts 零件畫。
  */
 import { applyFilters, readFilters, setOptions } from "../../basic/filter-bar/filter-bar.js";
 import { LOADING_DELAY, createStatus } from "../../basic/status/status.js";
 import { readJson } from "../../../core/dom.js";
-import { STAGE, addIdleTask } from "../../../core/idle.js";
-import { loadPart } from "../../../core/load-part.js";
+import { whenIdle } from "../../../core/idle.js";
 import { mountAll, preload, reloadPage } from "../../../core/mount.js";
+import { fetchJson, fetchOnce } from "../../../core/net.js";
 import { inRole, isActive, onChange, state } from "../../../core/state.js";
+
+/** HTML 片段來自本站 build 的輸出，內容已由 Jinja 轉義。 */
+function fetchTemplate(url) {
+    return fetchOnce(url, async (response) => {
+        const template = document.createElement("template");
+        template.innerHTML = await response.text();
+        return template;
+    });
+}
+
+/** 回傳 {template} 或 {data}。config 是外框的設定，沒有逐年內容時為 null。 */
+async function loadPart(root, config, { layout, year }) {
+    if (!config) return { template: root.querySelector(`template[data-layout="${layout}"]`) };
+    const source = config.years[year];
+    if (source.data) return { data: await fetchJson(source.data) };
+    return { template: await fetchTemplate(source[layout] ?? source.shared) };
+}
 
 export function mount(root) {
     const body = root.querySelector(".section__body");
@@ -18,7 +39,6 @@ export function mount(root) {
     const chartFrame = root.querySelector('template[data-layout="charts"]');
     const config = readJson("config", root);
     const views = new Map();        // 版面與年份 -> {el, data}
-    const preloaded = new Set();
     let shown = null;               // 目前掛在外框裡的 key
 
     const target = () => ({ layout: state.layout, year: readFilters(filterBar).year });
@@ -105,6 +125,19 @@ export function mount(root) {
         if (isCurrent() && shown !== key) await attach(key, view);
     }
 
+    /** 閒置時先下載最新一年與它的零件；點到分頁才掛進頁面。同一個網址只抓一次，可重複呼叫。 */
+    async function warmUp() {
+        if (!config) return;
+        await whenIdle();
+        if (!inRole(root)) return;
+        try {
+            const { template } = await loadPart(root, config, target());
+            await preload((chartFrame ?? template).content);
+        } catch {
+            // 預載失敗不影響使用：真正要顯示時會再抓，並顯示重試按鈕
+        }
+    }
+
     root.addEventListener("filter-change", ({ detail }) => {
         if (detail.name === "year" || detail.name === "stat") updateLevels();
         if (detail.name === "year") show();
@@ -114,24 +147,8 @@ export function mount(root) {
 
     onChange(() => {
         if (isActive(root)) show();
+        warmUp();
     });
     if (isActive(root)) show();
-
-    if (!config) {
-        addIdleTask(STAGE.TEMPLATE, {
-            pending: () => inRole(root) && shown !== keyOf(target()),
-            run: show,
-        });
-        return;
-    }
-    addIdleTask(STAGE.PART, {
-        pending: () => inRole(root) && !preloaded.has(keyOf(target())),
-        // 只下載與解析，點到分頁時才掛進頁面，避免 DOM 變大
-        run: async () => {
-            const wanted = target();
-            const { template } = await loadPart(root, config, wanted);
-            await preload((chartFrame ?? template).content);
-            preloaded.add(keyOf(wanted));
-        },
-    });
+    warmUp();
 }

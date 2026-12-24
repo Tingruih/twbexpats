@@ -1,8 +1,10 @@
-{# 球員摘要；hero 由 render/views/hero.py 提供 #}
+{# 球員頁摘要。hero 由 render/views/hero.py 提供，strips 是 {角色: 欄位} #}
 {% from 'components/basic/avatar/avatar.j2' import avatar %}
 {% from 'components/basic/stat-strip/stat-strip.j2' import strip %}
 {% from 'components/basic/tag/tag.j2' import tag %}
 {% from 'components/composite/role-switch/role-switch.j2' import role_switch %}
+
+{% macro player_hero(hero, strips) -%}
 <section class="player-hero" aria-label="球員摘要">
     {{ avatar(hero.headshots, hero.full_name, hero.initial, 'large', eager=true) }}
     <div class="player-hero__info">
@@ -21,3 +23,4 @@
     <div class="player-hero__stats" data-role="{{ s.role }}">{{ strip(strips[s.role], s['values'], 'boxed', s.year, '賽季數據（本季尚無出賽）') }}</div>
     {% endfor %}
 </section>
+{%- endmacro %}

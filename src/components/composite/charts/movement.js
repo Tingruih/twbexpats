@@ -3,10 +3,10 @@
  * points 是定長陣列 [球種, 水平位移, 誘導垂直位移, 球速, 轉速]，pitch_types 是圖例順序。
  */
 import { escapeHtml } from "../../../core/dom.js";
+import { formatValue } from "../../../core/format.js";
+import { pitchColor, pitchName } from "../../../core/pitch-types.js";
 import { gridLine, label, ticks } from "./kit/axis.js";
-import { formatValue } from "./kit/format.js";
 import { legend } from "./kit/legend.js";
-import { pitchColor, pitchName } from "./kit/pitches.js";
 import { attachTooltip } from "./kit/tooltip.js";
 
 const WIDTH = 760;

@@ -250,7 +250,7 @@ def build_static_site(
     env.globals.update(
         build_time=now.strftime("%Y-%m-%d %H:%M"),
         import_map=import_map(assets, page_url, STATIC_PATH),
-        core_modules=assets.core_modules,
+        preload_modules=assets.preload_modules,
         component_modules={
             name: page_url(STATIC_PATH + path) for name, path in assets.components().items()
         },

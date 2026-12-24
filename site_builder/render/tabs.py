@@ -1,7 +1,7 @@
 """球員頁分頁與區塊的登記表：「哪裡放什麼、從哪裡載入」的唯一來源。
 
 build 依它產生 HTML 與片段檔（``parts.py``），前端依同一份結果載入
-（``components/composite/block``）；閒置預載的順序就是這裡的順序。
+（``components/composite/block``），並在閒置時預載每個逐年區塊的最新一年。
 """
 
 from dataclasses import dataclass
@@ -14,7 +14,7 @@ from .views import blocks as view
 
 class Split(Enum):
     NONE = "none"   # 內容隨主頁
-    YEAR = "year"   # 每年一檔，點到或預載時才抓
+    YEAR = "year"   # 每年一檔，點到或預載時才抓（只預載最新一年）
 
 
 class Filter(Enum):
@@ -40,7 +40,8 @@ class Block:
     per_role: bool = True                       # False：兩個角色共用一份
     empty: Optional[str] = None                 # 沒資料時的文字；None 代表整個區塊不輸出
     counted: bool = False                       # 標題後面顯示筆數
-    frame: str = ""                             # 外框變體（section.css 的 section--*），空白分隔
+    frame: str = ""                             # 外框變體（section.css 的 section--*），空白分隔；
+                                                # 只管外觀，位置寫在 styles/pages.css
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,6 @@ class Tab:
     title: str
     blocks: tuple[Block, ...]
     empty: Optional[str] = None     # 分頁內沒有任何區塊輸出時的文字
-    layout: str = "stack"           # 面板變體（tabs.css 的 tabs__panel--*）
 
 
 CHARTS = {
@@ -73,12 +73,12 @@ CHARTS = {
 }
 
 TABS = (
-    Tab("bio", "球員資料", layout="cards", blocks=(
+    Tab("bio", "球員資料", blocks=(
         Block("profile", "個人資料", view.profile, per_role=False, frame="card"),
         Block("next_game", "下場比賽", view.next_game, per_role=False, frame="card",
               empty="近期尚無可用賽程資料"),
         Block("transactions", "異動紀錄", view.transactions, per_role=False, counted=True,
-              frame="card tinted last-on-mobile"),
+              frame="card tinted"),
         Block("career", "生涯與本季數據", view.career, frame="card title-on-mobile"),
     )),
     Tab("stats", "基礎數據", blocks=(

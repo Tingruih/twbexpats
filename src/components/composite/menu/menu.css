@@ -126,10 +126,3 @@
     width: 2px;
     background: rgb(var(--primary-rgb) / 0.915);
 }
-
-@media (max-width: 768px) {
-    .menu {
-        position: absolute;
-        left: 0;
-    }
-}

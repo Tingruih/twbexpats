@@ -11,7 +11,7 @@
 6. **單一事實來源**：新增函式前先查 `docs/functions_list.md`／搜尋現有程式碼，確認沒有功能重複或相似的 function 已存在；`site_builder/levels.py`（賽事層級）、`site_builder/roster.py`（名冊狀態）、`site_builder/positions.py`（守位 → 投手/打者角色、stat group ↔ 角色、角色欄位命名 `role_field`）是唯一權威表，**不要**在其他檔案裡重新定義或複製一份同樣的對照表
 7. **撰寫或修改與數據公式相關的程式碼前，先查證各大數據網站（FanGraphs、tjstats.ca、Baseball Savant 等）對該數據的定義**，並確認公式會用到的分子分母/變數，語意上是否真的對應到我們程式裡定義的那個變數（例如 `fb` 是否已包含 popup），對不上要在程式碼註解與 `docs/fields.md` 中記錄差異與原因
 8. **前端零件**：新增前端零件、macro 或 JS 函式前，先查 `docs/frontend_components.md`；已有相近的零件時加變體，不另做一個。新增或修改零件時，**同步更新該文件**
-9. **分頁內容只能透過 `render/tabs.py` 的 `Block` 加入**，不可在樣板直接 include，也不可自行 `fetch` 片段。預載順序依登記表，由 `src/core/idle.js` 統一處理，不可在零件內自行排程
+9. **分頁內容只能透過 `render/tabs.py` 的 `Block` 加入**，不可在樣板直接 include，也不可自行 `fetch` 片段。逐年內容的最新一年由 `block` 零件在閒置時預載；閒置一律用 `src/core/idle.js` 的 `whenIdle()`，不另做佇列或排程
 10. **欄位名稱、說明、公式文字只寫在 `render/fields/metrics.py`**
 11. **樣板不做排序、合併、備援值判斷**，寫在 `render/views/`
 12. **裝置、分頁、角色的判斷只能透過 `src/core/state.js`**
@@ -79,10 +79,10 @@ site_builder/
     parts.py           依登記表渲染區塊、寫出逐年內容檔
   util/               不依賴其他模組的工具函式
 src/
-  pages/              頁面樣板(base、list、404、player/)
-  components/         零件(basic 不含棒球知識、composite 棒球功能),樣板/CSS/JS 放在一起
-  core/               全站共用 JS(狀態、掛載、載入、閒置預載)
-  styles/             顏色變數與全站樣式
+  pages/              頁面樣板(base、list、404、player/),只用 Jinja2 組裝內容
+  components/         零件(basic 是一種外觀、composite 是一個功能),樣板/CSS/JS 放在一起
+  core/               全站共用 JS(狀態、掛載、載入、等待閒置)
+  styles/             顏色變數、全站樣式、零件在頁面上的位置(pages.css)
   assets/             圖片與 icon
   data/roster.json    追蹤球員名單
 tests/                pytest,對應 site_builder 各模組

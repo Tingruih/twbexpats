@@ -5,8 +5,8 @@
  *   data-legend   [[英文, 中文], ...] 對照表的 JSON
  *   data-diagram  示意圖名稱，見 DIAGRAMS
  */
-import { loadScript, loadStylesheet } from "../../../core/dom.js";
-import { STAGE, addIdleTask } from "../../../core/idle.js";
+import { whenIdle } from "../../../core/idle.js";
+import { loadScript, loadStylesheet } from "../../../core/net.js";
 import { zoneDiagram } from "./zone-diagram.js";
 
 const KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min";
@@ -15,7 +15,6 @@ const TARGET = "[data-tip], [data-formula]";
 
 let tip = null;
 let active = null;
-let katexScheduled = false;
 
 function element(className, content = "") {
     const el = document.createElement("div");
@@ -80,14 +79,10 @@ export function mount(root) {
     });
 
     // 頁面上有公式才需要 KaTeX；手機的卡片沒有表頭說明，不會下載
-    if (!katexScheduled && root.querySelector("[data-formula]")) {
-        katexScheduled = true;
-        addIdleTask(STAGE.LIBRARY, {
-            pending: () => !window.katex,
-            run: () => Promise.all([
-                loadStylesheet(`${KATEX}.css`),
-                loadScript(`${KATEX}.js`),
-            ]),
-        });
+    if (root.querySelector("[data-formula]")) {
+        whenIdle()
+            .then(() => Promise.all([loadStylesheet(`${KATEX}.css`), loadScript(`${KATEX}.js`)]))
+            .then(() => active && show(active))   // 說明框開著時換成排版後的公式
+            .catch(() => {});   // 載不到時繼續顯示原始公式
     }
 }

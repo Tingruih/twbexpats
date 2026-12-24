@@ -4,7 +4,6 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 0.55rem;
-    margin-bottom: 1.5rem;
     padding: 0.75rem;
     background: linear-gradient(180deg, rgb(var(--surface-rgb) / 0.92) 0%, rgb(var(--bg-rgb) / 0.98) 100%);
     /* 與上方的 player-hero 接成一塊 */
@@ -48,25 +47,12 @@
     box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.15) inset;
 }
 
-/* 自成排版範圍，最後一個區塊的外距才不會與 footer 的外距合併 */
-.tabs__panel {
-    display: flow-root;
-}
-
-.tabs__panel--cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.25rem;
-    padding-bottom: 1.5rem;
-}
-
 @media (max-width: 768px) {
     .tabs {
         position: fixed;
         inset: auto 0 0;
         z-index: 30;
         gap: 0;
-        margin: 0;
         padding: 0.42rem 0.35rem calc(0.42rem + env(safe-area-inset-bottom));
         background: var(--bg);
         border: 0;
@@ -129,13 +115,5 @@
         height: 2px;
         background: var(--text-1);
         border-radius: 0 0 2px 2px;
-    }
-
-    .tabs__panel {
-        display: flex;
-        flex-direction: column;
-        gap: var(--mobile-gap);
-        margin: var(--mobile-gap) 0 0;
-        padding: 0;
     }
 }

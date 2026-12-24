@@ -3,8 +3,8 @@
  * 欄位的名稱、說明、格式來自 render/fields/tables.py 的 PITCH_LOG。
  */
 import { escapeHtml, readJson } from "../../../core/dom.js";
-import { formatValue } from "../charts/kit/format.js";
-import { pitchInfo } from "../charts/kit/pitches.js";
+import { formatValue } from "../../../core/format.js";
+import { pitchInfo } from "../../../core/pitch-types.js";
 import { RESULT_ZH } from "./results.js";
 
 const FIELDS = readJson("pitch-log-fields") ?? [];

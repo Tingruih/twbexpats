@@ -5,24 +5,22 @@
 
 {# 桌機表格。field 是第一欄的欄位定義（球種或分類） #}
 {% macro as_table(usage, field, legend=none) -%}
-<div class="stat-table__scroll overlay-scroll">
-    <table class="stat-table pitch-mix" data-component="tooltip">
-        <thead><tr>
-            {{ table.th(field, legend) }}
-            {% for count in usage.counts %}
-            <th>{{ count.label }}<span class="pitch-mix__counts">{{ count.counts }}</span></th>
-            {% endfor %}
-        </tr></thead>
-        <tbody>
-            {% for type in usage.types %}
-            <tr>
-                <td class="stat-table__text">{{ tags.pitch(type.type, type.name) }}</td>
-                {% for count in usage.counts %}<td>{{ count.shares.get(type.type)|pct_fmt }}</td>{% endfor %}
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+{% call table.frame(variant='pitch-mix') %}
+<thead><tr>
+    {{ table.th(field, legend) }}
+    {% for count in usage.counts %}
+    <th>{{ count.label }}<span class="pitch-mix__counts">{{ count.counts }}</span></th>
+    {% endfor %}
+</tr></thead>
+<tbody>
+    {% for type in usage.types %}
+    <tr>
+        <td class="stat-table__text">{{ tags.pitch(type.type, type.name) }}</td>
+        {% for count in usage.counts %}<td>{{ count.shares.get(type.type)|pct_fmt }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+</tbody>
+{% endcall %}
 {%- endmacro %}
 
 {# 手機色條。label：色條內顯示代碼（type）或名稱（name）；太窄的色條不顯示文字 #}

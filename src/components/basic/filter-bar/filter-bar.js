@@ -7,6 +7,7 @@ const PICKING = "filter-bar__select--picking";
 export function mount(root) {
     root.addEventListener("change", (event) => {
         const name = event.target.dataset.filter;
+        event.target.dataset.picked = event.target.value;
         root.dispatchEvent(new CustomEvent("filter-change", { bubbles: true, detail: { name } }));
     });
 
@@ -29,13 +30,16 @@ export function readFilters(root) {
     return Object.fromEntries(selects.map((select) => [select.dataset.filter, select.value]));
 }
 
-/** 更新一個選單的選項 [[值, 文字]]；原本的選擇還在就保留，否則選第一個。 */
+/**
+ * 更新一個選單的選項 [[值, 文字]]。只保留使用者親手選的值（data-picked），否則選第一個：
+ * 某年只有 AAA 時會自動選到 AAA，若把它當成使用者的選擇，換回其他年份就會少顯示比賽。
+ */
 export function setOptions(root, name, options) {
     const select = root.querySelector(`[data-filter="${name}"]`);
     if (!select) return;
-    const current = select.value;
     select.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
-    if (options.some(([value]) => value === current)) select.value = current;
+    const { picked } = select.dataset;
+    if (options.some(([value]) => value === picked)) select.value = picked;
     select.disabled = options.length === 0;
 }
 

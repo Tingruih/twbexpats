@@ -6,26 +6,16 @@
  * 需要外部套件的圖另外匯出 loadLibrary()。
  */
 import { createStatus } from "../../basic/status/status.js";
-import { STAGE, addIdleTask } from "../../../core/idle.js";
 import { reloadPage } from "../../../core/mount.js";
 
 const loadChart = (name) => import(`./${name}.js`);
 const itemsIn = (root) => [...root.querySelectorAll("[data-chart]")];
 
-/** 閒置時先下載每張圖的模組，並排入外部套件。 */
-export async function preload(root) {
-    for (const { dataset } of itemsIn(root)) {
-        const { loadLibrary } = await loadChart(dataset.chart);
-        if (!loadLibrary) continue;
-        let done = false;
-        addIdleTask(STAGE.LIBRARY, {
-            pending: () => !done,
-            run: async () => {
-                await loadLibrary();
-                done = true;
-            },
-        });
-    }
+/** 先下載每張圖的模組與外部套件。 */
+export function preload(root) {
+    return Promise.all(itemsIn(root).map(async ({ dataset }) => {
+        await (await loadChart(dataset.chart)).loadLibrary?.();
+    }));
 }
 
 export function mount(root) {

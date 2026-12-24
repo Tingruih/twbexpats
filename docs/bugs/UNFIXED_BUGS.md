@@ -306,8 +306,8 @@
 - **#2** `--output` 無條件刪除資料夾：`render/site.py::_check_output_dir()` 拒絕專案根目錄與其上層，也拒絕沒有 `.nojekyll`（前次輸出的標記）的非空資料夾。
 - **#5** 桌機分頁不可鍵盤操作：分頁改為 `<button>`，以 `aria-current` 標示目前分頁（`components/basic/tabs`）。
 - **#6** 球員頁雙重渲染桌機與手機 DOM：兩種版面放在 `<template>` 或逐年檔案，只有目前的裝置會掛進 DOM。
-- **#31** 手機逐球預載依賴 inline style 字串：改用 IntersectionObserver，桌機與手機共用（`components/composite/pitch-log`）。
-- **#36** 球種顏色與名稱在兩個圖表檔重複：唯一來源是 `constants.py`，前端由 `charts/kit/pitches.js` 讀取。
+- **#31** 手機逐球預載依賴 inline style 字串：取消預載，改為按下該場時才抓，桌機與手機共用（`components/composite/pitch-log`）。
+- **#36** 球種顏色與名稱在兩個圖表檔重複：唯一來源是 `constants.py`，前端由 `core/pitch-types.js` 讀取。
 - **#38** CSS 的 `!important`：改用 `@layer` 固定優先順序，已全部移除。
 
 **#24** 逐球資料抓取狀態已改用 `game_logs.pbp_version`，粒度為球員、比賽、角色。`playbyplay_processed` 已停用，初始化也已移除清理此舊表的 SQL。

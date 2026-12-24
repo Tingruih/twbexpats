@@ -2,8 +2,8 @@
  * 賽季走勢圖：每場結束時的累計數據，加上賽季平均虛線。
  * data 是 graph/season_trend.py 的逐場清單，options.field 是選到的數據。
  */
-import { loadScript } from "../../../core/dom.js";
-import { formatValue } from "./kit/format.js";
+import { formatValue } from "../../../core/format.js";
+import { loadScript } from "../../../core/net.js";
 import { legend } from "./kit/legend.js";
 
 const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js";

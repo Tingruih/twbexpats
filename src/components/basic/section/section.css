@@ -1,7 +1,6 @@
 /* 標題＋面板的外框。內容由呼叫端放進 .section__body */
 .section {
     padding: 1.5rem;
-    margin-bottom: 1.5rem;
     background: var(--card-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -70,10 +69,6 @@
 }
 
 /* 並排的小卡 */
-.section--card {
-    margin-bottom: 0;
-}
-
 .section--card .section__title {
     font-size: 0.85rem;
     letter-spacing: 0.5px;
@@ -96,7 +91,6 @@
 @media (max-width: 768px) {
     .section {
         padding: 1rem;
-        margin-bottom: 0;
     }
 
     .section__title {
@@ -130,10 +124,6 @@
         background: rgb(var(--shade-rgb) / 0.18);
         border: 1px solid var(--border);
         border-radius: 10px;
-    }
-
-    .section--chart {
-        margin-bottom: 1.5rem;
     }
 
     .section--chart .section__filters {
@@ -184,8 +174,10 @@
         letter-spacing: 0;
     }
 
+    /* --bleed 給內容抵銷內距用，需要貼齊卡片邊緣的零件（timeline）會讀取 */
     .section--card .section__body {
-        padding: 0.95rem 1rem 1rem;
+        --bleed: 1rem;
+        padding: 0.95rem var(--bleed) var(--bleed);
         border-top: 1px solid var(--border);
     }
 
@@ -208,10 +200,6 @@
     .section--tinted .section__body {
         display: block;
         background: var(--card-bg);
-    }
-
-    .section--last-on-mobile {
-        order: 1;
     }
 
     /* 不要面板，內容直接鋪滿寬度 */

@@ -1,31 +1,14 @@
 /**
  * 逐球紀錄。root 是比賽清單（表格或卡片），每場比賽的 .pitch-log 帶 data-src。
- * 展開時顯示；畫面內的場次閒置時先抓好，按下的瞬間若還沒抓就立刻抓。
+ * 按下的瞬間就開始抓，展開時顯示；不預載，一季上百場而多數人只看幾場。
  */
-import { fetchJson } from "../../../core/load-part.js";
-import { whenIdle } from "../../../core/idle.js";
 import { mountAll } from "../../../core/mount.js";
+import { fetchJson } from "../../../core/net.js";
 import { LOADING_DELAY, createStatus } from "../../basic/status/status.js";
 import { buildTable } from "./table.js";
 import { openVideo } from "./video.js";
 
 const ITEM = "[data-collapse-item]";
-// 預載同時最多幾個請求，不佔滿連線
-const CONCURRENCY = 6;
-
-const queue = [];
-let active = 0;
-
-/** 預載失敗時不處理：展開時會再抓一次，並顯示錯誤。 */
-function runQueue() {
-    while (active < CONCURRENCY && queue.length) {
-        active++;
-        fetchJson(queue.shift()).catch(() => {}).finally(() => {
-            active--;
-            runQueue();
-        });
-    }
-}
 
 function logOf(item) {
     return item?.querySelector(".pitch-log[data-src]");
@@ -56,19 +39,6 @@ async function render(log) {
 }
 
 export function mount(root) {
-    const observer = new IntersectionObserver((entries) => {
-        const logs = entries.filter((entry) => entry.isIntersecting).map((entry) => {
-            observer.unobserve(entry.target);
-            return logOf(entry.target);
-        });
-        if (!logs.length) return;
-        whenIdle().then(() => {
-            queue.push(...logs.map((log) => log.dataset.src));
-            runQueue();
-        });
-    });
-    for (const item of root.querySelectorAll(ITEM)) observer.observe(item);
-
     root.addEventListener("pointerdown", (event) => {
         const log = logOf(event.target.closest(ITEM));
         if (log) fetchJson(log.dataset.src).catch(() => {});

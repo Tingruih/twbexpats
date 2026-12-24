@@ -105,11 +105,11 @@
         display: block;
     }
 
-    /* 貼齊卡片的左右與底部，所以抵銷卡片 1rem 的內距 */
+    /* 貼齊外層的左右與底部；外層沒有提供 --bleed 時就留在內容範圍內 */
     .timeline > button {
         display: block;
-        width: calc(100% + 2rem);
-        margin: 1.75rem -1rem -1rem;
+        width: calc(100% + 2 * var(--bleed, 0px));
+        margin: 1.75rem calc(-1 * var(--bleed, 0px)) calc(-1 * var(--bleed, 0px));
         padding: 0.95rem 1rem 1rem;
     }
 

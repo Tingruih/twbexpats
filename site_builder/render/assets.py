@@ -5,8 +5,11 @@
 """
 
 import hashlib
+import posixpath
+import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable
 
 from ..constants import PITCH_TAG_CSS
 
@@ -17,29 +20,32 @@ CSS_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("base", ("styles/base.css", "styles/layout.css")),
     ("basic", ("components/basic/*/*.css",)),
     ("composite", ("components/composite/*/*.css",)),
+    ("pages", ("styles/pages.css",)),
     ("states", ("styles/states.css",)),
 )
 
 CSS_FILE = "style.css"
 JS_DIR = "js/"
+ENTRY_MODULE = f"{JS_DIR}core/main.js"
+
+# 行首的 import／export ... from "路徑"，可跨行。動態的 import(...) 不算：那是刻意延後下載
+STATIC_IMPORT = re.compile(
+    r"""^(?:import|export)\b(?:[^"'();]*?\bfrom)?\s*["']([^"']+)["']""", re.MULTILINE
+)
 
 
 @dataclass(frozen=True)
 class Assets:
     """``files`` 的 key 是相對 ``static/`` 的路徑；``version`` 由內容算出，內容沒變時
-    重新建置不會讓瀏覽器重新下載。"""
+    重新建置不會讓瀏覽器重新下載。``imports`` 是每支 JS 直接引用的其他 JS。"""
 
     files: dict[str, bytes]
     version: str
+    imports: dict[str, tuple[str, ...]]
 
     @property
     def modules(self) -> list[str]:
         return [path for path in self.files if path.startswith(JS_DIR)]
-
-    @property
-    def core_modules(self) -> list[str]:
-        """每一頁都會用到的模組，預先載入以免依引用關係逐層請求。"""
-        return [path for path in self.modules if path.startswith(f"{JS_DIR}core/")]
 
     def components(self) -> dict[str, str]:
         """``{零件名稱: 模組路徑}``，只含與資料夾同名的 JS（零件入口）。"""
@@ -48,6 +54,17 @@ class Assets:
             parts = Path(path).parts
             if parts[1] == "components" and parts[-1] == f"{parts[-2]}.js":
                 found[parts[-2]] = path
+        return found
+
+    def preload_modules(self, components: Iterable[str]) -> list[str]:
+        """入口與這些零件需要的所有 JS，含間接引用的。
+
+        瀏覽器要下載完一支 JS 才知道它還引用了誰；一次全部列出，才不會逐層請求。
+        """
+        entries = self.components()
+        found = [ENTRY_MODULE, *(entries[name] for name in components)]
+        for path in found:      # 走訪時會繼續加長，直到沒有新的引用
+            found += [target for target in self.imports[path] if target not in found]
         return found
 
 
@@ -67,6 +84,23 @@ def _bundle_css(src_dir: Path) -> str:
     return "\n".join(sections)
 
 
+def _static_imports(files: dict[str, bytes]) -> dict[str, tuple[str, ...]]:
+    """``{JS 路徑: 它直接引用的 JS 路徑}``；引用的檔案不存在時讓 build 失敗。"""
+    imports = {}
+    for path, content in files.items():
+        if not path.startswith(JS_DIR):
+            continue
+        targets = dict.fromkeys(
+            posixpath.normpath(posixpath.join(posixpath.dirname(path), name))
+            for name in STATIC_IMPORT.findall(content.decode("utf-8"))
+        )
+        missing = [target for target in targets if target not in files]
+        if missing:
+            raise ValueError(f"{path} 引用了不存在的檔案：{', '.join(missing)}")
+        imports[path] = tuple(targets)
+    return imports
+
+
 def collect_assets(src_dir: Path) -> Assets:
     """讀取 ``src/`` 並組出所有靜態檔（不寫檔）。"""
     files = {CSS_FILE: _bundle_css(src_dir).encode("utf-8")}
@@ -76,7 +110,7 @@ def collect_assets(src_dir: Path) -> Assets:
         files[image.name] = image.read_bytes()
 
     combined = b"".join(path.encode("utf-8") + b"\0" + content for path, content in files.items())
-    return Assets(files, content_version(combined))
+    return Assets(files, content_version(combined), _static_imports(files))
 
 
 def write_assets(assets: Assets, static_dir: Path) -> None:
