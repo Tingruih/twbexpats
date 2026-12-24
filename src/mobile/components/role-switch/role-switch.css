@@ -1,6 +1,33 @@
-/* 切換鈕本身的外觀在 segmented；球員頁寬度足夠，兩顆按鈕放寬一點比較好按 */
-.role-switch > button {
+.role-switch {
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 10px;
+}
+
+.role-switch::before {
+    border-radius: 8px;
+    box-shadow: none;
+    transition: transform 0.32s var(--glide);
+}
+
+.role-switch button {
     min-width: min(92px, 25vw);
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: var(--text-label);
+    transition: color 0.2s, opacity 0.25s;
+}
+
+/* 觸控範圍補到 44px */
+.role-switch button::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+}
+
+.role-switch button:active {
+    opacity: 0.55;
+    transition-duration: 0s;
 }
 
 .role-switch__hand {

@@ -78,7 +78,7 @@ export function mount(root) {
         if (active && !active.contains(event.relatedTarget)) hide();
     });
 
-    // 頁面上有公式才需要 KaTeX；手機的卡片沒有表頭說明，不會下載
+    // 頁面上有公式才需要 KaTeX；手機的表格零件不輸出 data-formula，不會下載
     if (root.querySelector("[data-formula]")) {
         whenIdle()
             .then(() => Promise.all([loadStylesheet(`${KATEX}.css`), loadScript(`${KATEX}.js`)]))

@@ -2,15 +2,13 @@
  * 球種位移散點圖。data 來自 graph/movement.py：
  * points 是定長陣列 [球種, 水平位移, 誘導垂直位移, 球速, 轉速]，pitch_types 是圖例順序。
  */
-import { escapeHtml, readJson } from "../../../core/dom.js";
+import { escapeHtml } from "../../../core/dom.js";
 import { formatValue } from "../../../core/format.js";
+import { pitchField } from "../../../core/pitch-fields.js";
 import { pitchColor, pitchName } from "../../../core/pitch-types.js";
 import { gridLine, label, ticks } from "./kit/axis.js";
 import { legend } from "./kit/legend.js";
 import { attachTooltip } from "./kit/tooltip.js";
-
-// 每個點是單一顆球，欄位名稱與小數位數和逐球紀錄共用
-const FIELDS = new Map((readJson("pitch-log-fields") ?? []).map((field) => [field.key, field]));
 
 // 圖會縮放到容器寬度，手機的畫布較窄且接近正方形，文字與點縮放後才看得清楚
 const DESKTOP = { WIDTH: 760, HEIGHT: 520, MARGIN: { top: 18, right: 28, bottom: 82, left: 74 } };
@@ -27,8 +25,9 @@ function ranges(points) {
 }
 
 function tooltipHtml([type, hb, ivb, velo, spin]) {
+    // 每個點是單一顆球，欄位名稱與小數位數和逐球紀錄共用
     const rows = [["speed", velo], ["spin", spin], ["hb", hb], ["ivb", ivb]]
-        .map(([key, value]) => [FIELDS.get(key), value]);
+        .map(([key, value]) => [pitchField(key), value]);
     return `<div class="charts__tooltip-title">${escapeHtml(pitchName(type))}</div>`
         + rows.map(([field, value]) => (
             `<div class="charts__tooltip-row"><span>${escapeHtml(field.label)}</span><strong>${formatValue(field, value)}</strong></div>`

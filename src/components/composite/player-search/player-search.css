@@ -1,7 +1,5 @@
 .player-search {
-    /* 收合的元素寬度是 0 但仍佔一道間距，用等量的負外距抵銷，所以間距要是變數 */
     --gap: 1rem;
-    --slide: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
     align-items: flex-end;
     gap: var(--gap);

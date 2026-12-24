@@ -1,5 +1,5 @@
 /**
- * 逐球紀錄。root 是比賽清單（表格或卡片），每場比賽的 .pitch-log 帶 data-src。
+ * 逐球紀錄。root 是桌機的比賽表格，每場比賽的 .pitch-log 帶 data-src。
  * 按下的瞬間就開始抓，展開時顯示；不預載，一季上百場而多數人只看幾場。
  */
 import { mountAll } from "../../../core/mount.js";

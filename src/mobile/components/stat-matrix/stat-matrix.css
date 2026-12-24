@@ -15,8 +15,6 @@
 .stat-matrix__body {
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--value-start) var(--gutter);
     scrollbar-width: none;
 }
 

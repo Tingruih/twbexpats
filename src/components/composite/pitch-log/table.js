@@ -2,12 +2,12 @@
  * 逐球 JSON（render/pitch_log.py）→ 表格 HTML。
  * 欄位的名稱、說明、格式來自 render/fields/tables.py 的 PITCH_LOG。
  */
-import { escapeHtml, readJson } from "../../../core/dom.js";
+import { escapeHtml } from "../../../core/dom.js";
 import { formatValue } from "../../../core/format.js";
+import { PITCH_FIELDS, ballCount } from "../../../core/pitch-fields.js";
 import { RESULT_ZH } from "../../../core/pitch-results.js";
 import { pitchClass, pitchInfo } from "../../../core/pitch-types.js";
-
-const FIELDS = readJson("pitch-log-fields") ?? [];
+import { videoAttributes } from "../pitch-video/pitch-video.js";
 
 /** 該場出現過的值與中文，依次數由多到少（次數相同時依出現順序）。 */
 function legendOf(pitches, toPair) {
@@ -42,19 +42,15 @@ function header(field, pitches) {
     return `<th ${attrs.join(" ")}>${escapeHtml(field.label)}</th>`;
 }
 
-function playButton({ video, play_id: playId }) {
-    if (!video && !playId) return "-";
-    const source = [["video", video], ["play-id", playId]].filter(([, value]) => value)
-        .map(([name, value]) => `data-${name}="${escapeHtml(value)}"`);
-    return `<button type="button" class="pitch-log__play" ${source.join(" ")} title="播放逐球影片">▶</button>`;
+function playButton(pitch) {
+    const source = videoAttributes(pitch);
+    return source ? `<button type="button" class="pitch-log__play" ${source} title="播放逐球影片">▶</button>` : "-";
 }
 
 /** 不是單純取值的欄位；其餘依欄位定義格式化。 */
 const CELLS = {
     number: (pitch, index) => index + 1,
-    balls_strikes: ({ pre_balls: balls, pre_strikes: strikes }) => (
-        balls == null || strikes == null ? "-" : `${escapeHtml(balls)}-${escapeHtml(strikes)}`
-    ),
+    balls_strikes: (pitch) => escapeHtml(ballCount(pitch)),
     pitch_type: ({ pitch_type: type, pitch_name: name }) => (
         `<span class="tag tag--pitch ${pitchClass(type)}">${escapeHtml(name || type || "-")}</span>`
     ),
@@ -67,7 +63,7 @@ const CELLS = {
 export function buildTable(pitches) {
     // 影片只有 MLB 的比賽才有，沒有任何影片時不顯示這一欄
     const hasVideo = pitches.some((pitch) => pitch.video || pitch.play_id);
-    const fields = FIELDS.filter((field) => field.key !== "video" || hasVideo);
+    const fields = PITCH_FIELDS.filter((field) => field.key !== "video" || hasVideo);
     const rows = pitches.map((pitch, index) => {
         const cells = fields.map((field) => {
             const content = CELLS[field.key]?.(pitch, index)

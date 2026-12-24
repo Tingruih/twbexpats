@@ -7,24 +7,28 @@
  *   一球    一行，只放序號、球種、結果、球數、球速
  *   展開    進壘位置、位移、轉速等其餘數據，以及影片
  *
- * 低階聯盟的球場大多沒有追蹤設備，整場沒有球種、球速與落點，只列結果與球數。
+ * 沒有追蹤資料的比賽（hasTracking）只列結果與球數。
  */
-import { escapeHtml, readJson } from "../../../core/dom.js";
+import { escapeHtml } from "../../../core/dom.js";
 import { formatValue } from "../../../core/format.js";
 import { slide } from "../../../core/motion.js";
 import { mountAll } from "../../../core/mount.js";
 import { fetchJson } from "../../../core/net.js";
+import { ballCount, pitchField } from "../../../core/pitch-fields.js";
 import { RESULT_ZH } from "../../../core/pitch-results.js";
 import { pitchClass, pitchInfo, pitchName } from "../../../core/pitch-types.js";
 import { LOADING_DELAY, createStatus } from "../../../components/basic/status/status.js";
+import { videoAttributes } from "../../../components/composite/pitch-video/pitch-video.js";
 import { playVideo, prepareVideo, videoButton } from "./player.js";
 
-const FIELDS = new Map((readJson("pitch-log-fields") ?? []).map((field) => [field.key, field]));
 // 擊球初速與仰角（ev、la）不必展開就看得到
 const DETAIL_KEYS = ["ivb", "hb", "spin", "extension"];
 
-const label = (key) => escapeHtml(FIELDS.get(key).label);
-const value = (key, pitch) => escapeHtml(formatValue(FIELDS.get(key), pitch[key]));
+const label = (key) => escapeHtml(pitchField(key).label);
+const value = (key, pitch) => escapeHtml(formatValue(pitchField(key), pitch[key]));
+
+/** 低階聯盟的球場大多沒有追蹤設備，整場都沒有球種與球速。 */
+const hasTracking = (pitches) => pitches.some((pitch) => pitch.pitch_type || pitch.speed != null);
 
 /** 打席的最後一球帶有 pa_event；比賽中斷時最後一組可能沒有。 */
 function plateAppearances(pitches) {
@@ -72,16 +76,14 @@ function zoneSvg({ location, zone, pitch_type: type }) {
 function detailHtml(pitch) {
     const stats = DETAIL_KEYS.filter((key) => pitch[key] != null)
         .map((key) => `<div><dt>${label(key)}</dt><dd>${value(key, pitch)}</dd></div>`);
-    const source = [["video", pitch.video], ["play-id", pitch.play_id]].filter(([, content]) => content)
-        .map(([name, content]) => `data-${name}="${escapeHtml(content)}"`);
-    const video = videoButton(source.join(" "));
+    const video = videoButton(videoAttributes(pitch));
     const zone = pitch.location ? zoneSvg(pitch) : "";
     const list = stats.length ? `<dl>${stats.join("")}</dl>` : "";
     return zone || list || video ? `${zone}<div>${list}${video}</div>` : "";
 }
 
 function pitchHtml(pitch, order, index, tracked) {
-    const { pitch_type: type, pitch_name: name, pre_balls: balls, pre_strikes: strikes } = pitch;
+    const { pitch_type: type, pitch_name: name } = pitch;
     const canOpen = detailHtml(pitch) !== "";
     const tag = canOpen ? "button" : "div";
     const attributes = canOpen ? ` type="button" aria-expanded="false" data-index="${index}"` : "";
@@ -93,13 +95,12 @@ function pitchHtml(pitch, order, index, tracked) {
     return `<li><${tag} class="pitch-sheet__pitch"${attributes}>`
         + `<i class="${tracked ? pitchClass(type) : ""}">${order}</i>${tracked ? `<b>${escapeHtml(title)}</b>` : ""}`
         + `<span>${escapeHtml(RESULT_ZH[pitch.result] ?? pitch.result ?? "")}${contact ? `<small>${contact}</small>` : ""}</span>`
-        + `<span>${balls == null || strikes == null ? "-" : `${escapeHtml(balls)}-${escapeHtml(strikes)}`}</span>`
+        + `<span>${escapeHtml(ballCount(pitch))}</span>`
         + `${tracked ? `<strong>${value("speed", pitch)}</strong>` : ""}</${tag}></li>`;
 }
 
-function logHtml(pitches) {
+function logHtml(pitches, tracked) {
     let index = 0;
-    const tracked = pitches.some((pitch) => pitch.pitch_type || pitch.speed != null);
     const columns = (tracked ? ["pitch_type", "result", "balls_strikes", "speed"] : ["result", "balls_strikes"])
         .map((key) => `<span>${label(key)}</span>`);
     const groups = plateAppearances(pitches).map((group) => {
@@ -145,8 +146,9 @@ export function mount(root) {
             // 等待期間可能已經改看另一場
             if (!isCurrent()) return;
             pitches = loaded;
-            log.innerHTML = logHtml(pitches);
-            log.classList.toggle("pitch-sheet__log--basic", !log.querySelector("strong"));
+            const tracked = hasTracking(pitches);
+            log.innerHTML = logHtml(pitches, tracked);
+            log.classList.toggle("pitch-sheet__log--basic", !tracked);
         } catch {
             if (isCurrent()) log.replaceChildren(createStatus("逐球資料載入失敗", { onRetry: () => showLog(item, log) }));
         } finally {
@@ -194,7 +196,7 @@ export function mount(root) {
         }
         current = item;
         const lead = item.querySelector(".stat-rows__lead");
-        sheet.querySelector(".pitch-sheet__title").replaceChildren(...lead.cloneNode(true).children);
+        sheet.querySelector(".pitch-sheet__title").replaceChildren(lead.cloneNode(true));
         sheet.setAttribute("aria-label", lead.querySelector("b").textContent.trim());
         const log = document.createElement("div");
         log.className = "pitch-sheet__log";

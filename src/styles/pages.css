@@ -1,5 +1,6 @@
 /* 零件在頁面上的位置：欄數、順序、零件之間的間距。零件內部的排列與外觀寫在零件自己的檔案。
-   這一層優先於所有零件（render/assets.py 的 CSS_LAYERS），只在單一裝置適用的規則要寫在 media query 內 */
+   這一層優先於所有零件（render/assets.py 的 CSS_LAYERS），只在桌機適用的規則要寫在 media query 內；
+   手機的寫在 mobile/pages.css */
 
 /* 列表頁：搜尋列與卡片 */
 .player-search {

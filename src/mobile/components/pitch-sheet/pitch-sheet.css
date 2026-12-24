@@ -20,42 +20,19 @@
     border-bottom: 1px solid var(--line);
 }
 
+/* 內容是清單那一列的 .stat-rows__lead，外觀也由它決定，這裡只放大 */
 .pitch-sheet__title {
     min-width: 0;
 }
 
-.pitch-sheet__title :is(b, small) {
-    display: block;
-    overflow: hidden;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.pitch-sheet__title b {
+.pitch-sheet__title .stat-rows__lead b {
     font-size: var(--text-heading);
+    font-weight: 700;
 }
 
-.pitch-sheet__title i {
-    font-style: normal;
-    font-weight: 400;
-    color: var(--text-3);
-}
-
-.pitch-sheet__title small {
+.pitch-sheet__title .stat-rows__lead small {
+    margin-top: 0;
     font-size: var(--text-label);
-    color: var(--text-2);
-}
-
-.pitch-sheet__title small > span + span {
-    margin-left: 8px;
-}
-
-.pitch-sheet__title .tag {
-    padding: 0;
-    font-size: inherit;
-    background: none;
-    border: 0;
 }
 
 .pitch-sheet__close {

@@ -2,6 +2,7 @@
  * 逐球影片：查詢影片網址（桌機與手機共用），以及桌機的影片視窗。
  * 手機直接進全螢幕，見 mobile/components/pitch-sheet/player.js。
  */
+import { escapeHtml } from "../../../core/dom.js";
 import { fetchOnce } from "../../../core/net.js";
 
 const SAVANT = "https://baseballsavant.mlb.com/sporty-videos?playId=";
@@ -20,13 +21,22 @@ function isTrusted(url) {
     }
 }
 
+/**
+ * 播放按鈕的 data-* 屬性，findVideo 由按鈕的 dataset 讀回。pitch 是逐球資料的一球；
+ * 沒有影片來源時是空字串。
+ */
+export function videoAttributes({ video, play_id: playId }) {
+    return [["video", video], ["play-id", playId]].filter(([, value]) => value)
+        .map(([name, value]) => `data-${name}="${escapeHtml(value)}"`).join(" ");
+}
+
 function close() {
     overlay?.remove();
     overlay = null;
 }
 
 /**
- * 影片網址，沒有影片時是 null，查詢失敗時丟出錯誤。參數是播放按鈕的 dataset：
+ * 影片網址，沒有影片時是 null，查詢失敗時丟出錯誤。參數是播放按鈕的 dataset（videoAttributes）：
  * 資料內有 mp4 網址（video）時直接用，否則以 playId 到 Baseball Savant 的影片頁查詢。
  */
 export async function findVideo({ video, playId }) {

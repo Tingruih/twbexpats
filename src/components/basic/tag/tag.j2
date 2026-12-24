@@ -9,7 +9,8 @@
 <span class="tag tag--pitch pitch-{{ type|lower }}">{{ name }}</span>
 {%- endmacro %}
 
-{# 依欄位型別顯示一個值。compact：手機卡片，勝敗顯示成中文徽章 #}
+{# 依欄位型別顯示一個值。compact：手機的比賽清單，勝敗顯示成中文；
+   桌機的表格維持 W、L #}
 {% macro value(field, values, compact=false) -%}
 {% set kind = field.type.name %}
 {% if kind == 'level' %}{{ tag(values.level) }}
