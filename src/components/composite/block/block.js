@@ -5,15 +5,12 @@
  * 圖表區塊的內容是 JSON，以 charts-update 事件交給 charts 零件畫。
  */
 import { applyFilters, readFilters, setOptions } from "../../basic/filter-bar/filter-bar.js";
-import { createStatus } from "../../basic/status/status.js";
+import { LOADING_DELAY, createStatus } from "../../basic/status/status.js";
 import { readJson } from "../../../core/dom.js";
 import { STAGE, addIdleTask } from "../../../core/idle.js";
 import { loadPart } from "../../../core/load-part.js";
-import { mountAll, preload } from "../../../core/mount.js";
+import { mountAll, preload, reloadPage } from "../../../core/mount.js";
 import { inRole, isActive, onChange, state } from "../../../core/state.js";
-
-// 一般連線下小檔案會在這之前完成，不會看到載入中
-const LOADING_DELAY = 300;
 
 export function mount(root) {
     const body = root.querySelector(".section__body");
@@ -62,8 +59,13 @@ export function mount(root) {
         shown = key;
         // 篩選先套用，未選取的層級不會閃一下；圖表要等 charts 啟動才收得到事件
         if (!chartFrame) applyTo(view);
-        await mountAll(view.el);
-        if (chartFrame && shown === key) applyTo(view);
+        const complete = await mountAll(view.el);
+        if (shown !== key) return;
+        if (chartFrame) applyTo(view);
+        // 內容已經在畫面上，只是少了互動或圖表，所以保留內容、在上方提示
+        if (!complete) {
+            body.prepend(createStatus("部分功能載入失敗", { compact: true, onRetry: reloadPage }));
+        }
     }
 
     function showStatus(el) {
@@ -75,7 +77,11 @@ export function mount(root) {
     async function show() {
         const wanted = target();
         const key = keyOf(wanted);
-        if (shown === key) return;
+        if (shown === key) {
+            // 換了年份又在載入完成前換回來：選單的層級已經變過，要重新套用
+            applyTo(views.get(key));
+            return;
+        }
         const isCurrent = () => keyOf(target()) === key;
 
         let view = views.get(key);
@@ -102,7 +108,8 @@ export function mount(root) {
     root.addEventListener("filter-change", ({ detail }) => {
         if (detail.name === "year" || detail.name === "stat") updateLevels();
         if (detail.name === "year") show();
-        else if (views.has(shown)) applyTo(views.get(shown));
+        // 新年份還在下載時，畫面上是舊年份，不套用新年份的選擇；掛上時會套用
+        else if (shown === keyOf(target())) applyTo(views.get(shown));
     });
 
     onChange(() => {

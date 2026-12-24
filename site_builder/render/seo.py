@@ -13,6 +13,10 @@ SITE_SAME_AS = [
 ]
 
 
+def player_short_name(player) -> str:
+    return player.name_tw or player.name_en
+
+
 def player_display_name(player) -> str:
     if player.name_tw:
         return f"{player.name_tw} {player.name_en}"
@@ -92,7 +96,7 @@ def player_structured_data(absolute_url, player, is_retired: bool = False):
         {
             "@context": "https://schema.org",
             "@type": "Person",
-            "name": player.name_tw or player.name_en,
+            "name": player_short_name(player),
             "alternateName": player.name_en,
             "url": canonical_url,
             "image": headshot_cdn_urls(player.mlb_id, player.latest_level_is_mlb)[0],

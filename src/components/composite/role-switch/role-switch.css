@@ -1,9 +1,3 @@
-/* 不屬於目前角色的內容 */
-html[data-role="pitcher"] body [data-role="batter"],
-html[data-role="batter"] body [data-role="pitcher"] {
-    display: none;
-}
-
 .role-switch {
     position: relative;
     isolation: isolate;

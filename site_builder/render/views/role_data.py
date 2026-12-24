@@ -165,7 +165,7 @@ def group_logs_by_year(logs) -> dict[int, list]:
     return by_year
 
 
-def _latest_rows(stats, year: Optional[int]) -> list:
+def latest_rows(stats, year: Optional[int]) -> list:
     """``year`` 有出賽的成績列，層級高到低。"""
     rows = [s for s in stats if s.year == year and has_appearance(s)]
     return sorted(rows, key=lambda s: s.level_order)
@@ -188,11 +188,11 @@ def build_role_data(stats, logs, role: str, player, year: int, fielding: list,
     stats = annotate_computed_stats(stats, role)
     year_groups = compute_year_groups(stats, role)
 
-    current = _latest_rows(stats, year)
+    current = latest_rows(stats, year)
     hero_stat, hero_year = pick_display_stat(current, player), None
     if hero_stat is None and hero_fallback:
         hero_year = max((s.year for s in stats if has_appearance(s)), default=None)
-        hero_stat = pick_display_stat(_latest_rows(stats, hero_year), player)
+        hero_stat = pick_display_stat(latest_rows(stats, hero_year), player)
 
     # 本季合計直接取成績表的年度合計列，不另外重算（見 compute_year_groups）
     season = next((g["summary"] for g in year_groups if current and g["year"] == year), None)

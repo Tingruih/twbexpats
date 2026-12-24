@@ -1,6 +1,7 @@
 """球員群組：列表頁與選單的文案、SEO。目前只有台灣。
 
-選單與列表頁都依 ``GROUPS`` 產生，新增一個國家只需要加一筆。
+只有選單依 ``GROUPS`` 產生。加入第二個國家時，``site.py`` 的列表頁與 sitemap、``seo.py`` 的
+名稱、名冊路徑都還是台灣專用，要一起改（``docs/frontend_components.md`` 第 1 節）。
 """
 
 from dataclasses import dataclass

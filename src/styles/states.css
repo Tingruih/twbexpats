@@ -2,3 +2,9 @@
 [hidden] {
     display: none;
 }
+
+/* 不屬於目前角色的內容；JS 用 core/state.js 的 inRole 判斷 */
+html[data-role="pitcher"] body [data-role="batter"],
+html[data-role="batter"] body [data-role="pitcher"] {
+    display: none;
+}

@@ -214,15 +214,20 @@
         order: 1;
     }
 
-    /* 不顯示標題與面板，篩選列自成一塊，內容直接排在下面 */
-    .section--split-on-mobile {
-        display: flex;
-        flex-direction: column;
-        gap: var(--mobile-gap);
+    /* 不要面板，內容直接鋪滿寬度 */
+    .section--split-on-mobile,
+    .section--bare-on-mobile {
         padding: 0;
         background: none;
         border: 0;
         box-shadow: none;
+    }
+
+    /* 不顯示標題，篩選列自成一塊，內容直接排在下面 */
+    .section--split-on-mobile {
+        display: flex;
+        flex-direction: column;
+        gap: var(--mobile-gap);
     }
 
     .section--split-on-mobile > .section__title {
@@ -234,13 +239,5 @@
         padding: 0.8rem 0.9rem;
         background: var(--card-bg);
         border-radius: var(--radius);
-    }
-
-    /* 不要面板，圖表直接鋪滿寬度 */
-    .section--bare-on-mobile {
-        padding: 0;
-        background: none;
-        border: 0;
-        box-shadow: none;
     }
 }

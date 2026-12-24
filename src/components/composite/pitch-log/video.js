@@ -12,8 +12,12 @@ let overlay = null;
 
 /** 只播放 MLB 網域的影片（/content 端點給的網址分散在好幾個 mlb.com 子網域）。 */
 function isTrusted(url) {
-    const { protocol, hostname } = new URL(url);
-    return protocol === "https:" && hostname.endsWith(".mlb.com");
+    try {
+        const { protocol, hostname } = new URL(url);
+        return protocol === "https:" && hostname.endsWith(".mlb.com");
+    } catch {
+        return false;   // 不是完整網址
+    }
 }
 
 function close() {
@@ -21,7 +25,8 @@ function close() {
     overlay = null;
 }
 
-function findMp4(playId) {
+async function findMp4(playId) {
+    if (!playId) throw new Error("沒有 play_id，無法查詢");
     return fetchOnce(SAVANT + encodeURIComponent(playId), async (response) => {
         const html = await response.text();
         // 網址可能寫在 JSON 字串或屬性裡，先還原轉義的斜線與 &
@@ -63,7 +68,7 @@ function open(content) {
     return overlay;
 }
 
-/** 參數是播放按鈕的 dataset：video（mp4 網址）或 playId。 */
+/** 參數是播放按鈕的 dataset：video（mp4 網址）與 playId；video 不能用時以 playId 查詢。 */
 export async function openVideo({ video, playId }) {
     if (video && isTrusted(video)) {
         open(createVideo(video));

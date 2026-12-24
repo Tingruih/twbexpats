@@ -11,6 +11,7 @@ from jinja2 import Environment
 from ..constants import (
     DEFAULT_ROSTER_FILE,
     PITCH_TYPE_DISPLAY,
+    PROJECT_ROOT,
     SEASON_YEAR,
     SITE_URL,
     SRC_DIR,
@@ -51,6 +52,22 @@ from .views.role_data import (
 )
 
 logger = logging.getLogger(__name__)
+
+# GitHub Pages 看到這個檔案就不用 Jekyll 處理；也用來辨認資料夾是不是本程式產生的
+OUTPUT_MARKER = ".nojekyll"
+
+
+def _check_output_dir(out_dir: Path) -> None:
+    """輸出資料夾會整個刪除重建，不是前次輸出時結束程式，避免 ``--output .`` 刪掉專案。"""
+    if PROJECT_ROOT.is_relative_to(out_dir):
+        raise SystemExit(f"Error: refusing to delete '{out_dir}': it contains the project.")
+    if not out_dir.exists() or (out_dir / OUTPUT_MARKER).is_file():
+        return
+    if not out_dir.is_dir() or any(out_dir.iterdir()):
+        raise SystemExit(
+            f"Error: refusing to delete '{out_dir}': it was not created by a previous build. "
+            "Choose another --output, or remove it yourself."
+        )
 
 
 def _open_database(db_path: str) -> sqlite3.Connection:
@@ -205,7 +222,7 @@ def build_static_site(
     ``base_url`` 是站內連結前綴（本機預覽用 ``/``）；``site_url`` 是對外正式網址，
     只用於 canonical/og:url/sitemap/robots/JSON-LD，本機 build 也指向正式站。
 
-    會刪除並重建 ``output_dir``。
+    會刪除並重建 ``output_dir``；不是前次輸出的資料夾會拒絕（``_check_output_dir``）。
     """
     roster_ids = {
         p["mlb_id"] for p in parse_roster_from_file(roster_file or str(DEFAULT_ROSTER_FILE))
@@ -213,9 +230,10 @@ def build_static_site(
     # 「當季」與 sync 端同一個定義（constants.SEASON_YEAR）
     year = SEASON_YEAR
 
-    # 以下兩步必須在刪除 out_dir 之前：DB 不可用或登記表有錯時保留上一次的 dist/
-    conn = _open_database(db_path)
+    # 以下檢查必須在刪除 out_dir 之前：DB 不可用或登記表有錯時保留上一次的 dist/
     out_dir = Path(output_dir).resolve()
+    _check_output_dir(out_dir)
+    conn = _open_database(db_path)
     assets = collect_assets(SRC_DIR)
     env = create_jinja_env(base_url=base_url, site_url=site_url, asset_version=assets.version)
     validate_tabs(PartRenderer(env, out_dir, owner=None))
@@ -223,6 +241,8 @@ def build_static_site(
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    # 最先寫入：中途失敗時，下次 build 仍認得這是自己的輸出
+    (out_dir / OUTPUT_MARKER).write_text("", encoding="utf-8")
     write_assets(assets, out_dir / STATIC_PATH)
 
     page_url, absolute_url = env.globals["page_url"], env.globals["absolute_url"]
@@ -278,8 +298,5 @@ def build_static_site(
     ]
     write_sitemap(out_dir, sitemap_urls)
     write_robots(out_dir, absolute_url("sitemap.xml"))
-
-    # GitHub Pages 不要用 Jekyll 處理
-    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     logger.info("Built %d player pages + index to %s", len(bundles), out_dir)

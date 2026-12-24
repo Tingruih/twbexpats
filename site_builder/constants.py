@@ -425,8 +425,8 @@ PITCH_TYPE_DISPLAY: dict[str, dict] = {
 
 
 def _build_pitch_tag_css() -> str:
-    """Generate the ``.pitch-{code}`` / ``.pitch-{group}`` CSS rules that used
-    color the pitch tags. One rule per distinct colour (codes
+    """Generate the ``.pitch-{code}`` / ``.pitch-{group}`` CSS rules that color
+    the pitch tags. One rule per distinct colour (codes
     sharing a colour — FF/FA, CU/CB — share a selector) plus one per
     super-category group."""
     by_color: dict[tuple[str, str], list[str]] = {}

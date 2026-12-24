@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from ...levels import ALL_LEVELS, level_display, level_label
-from ...positions import PITCHER
+from ...positions import BATTER, PITCHER
 from ...util.units import height_to_cm, lbs_to_kg
 from .role_data import RoleData
 from .rows import (
@@ -162,7 +162,12 @@ def _batter_side(split: dict) -> Optional[dict]:
     return {"types": plain_rows(types), "groups": plain_rows(groups), "usage": usage}
 
 
-SIDES = ("all", "L", "R")
+# 對戰左右側的選單：投手看打者的打擊側，打者看投手的慣用手
+SIDE_FILTER = {
+    PITCHER: ("對戰打者", [("all", "全部"), ("L", "左打"), ("R", "右打")]),
+    BATTER: ("對戰投手", [("all", "全部"), ("L", "左投"), ("R", "右投")]),
+}
+SIDES = tuple(value for value, _ in SIDE_FILTER[PITCHER][1])     # 兩個角色的值相同
 
 
 def arsenal(d: RoleData) -> Optional[dict[int, YearPart]]:

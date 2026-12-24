@@ -3,19 +3,15 @@
  * 檔案的網址寫在外框的設定裡（render/parts.py 產生），JS 不自行組路徑：
  *   {years: {"2026": {levels, desktop, mobile} 或 {levels, shared} 或 {levels, data}}}
  */
-const cache = new Map();
+import { once } from "./dom.js";
 
-/** 抓一個檔案，同一個網址只抓一次；失敗時移除快取，下次可以重試。 */
+/** 抓一個檔案，同一個網址只抓一次；失敗後下次可以重試。 */
 export function fetchOnce(url, parse) {
-    if (!cache.has(url)) {
-        const request = fetch(url).then((response) => {
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return parse(response);
-        });
-        request.catch(() => cache.delete(url));
-        cache.set(url, request);
-    }
-    return cache.get(url);
+    return once(url, async () => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return parse(response);
+    });
 }
 
 export function fetchJson(url) {

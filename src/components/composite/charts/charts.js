@@ -7,6 +7,7 @@
  */
 import { createStatus } from "../../basic/status/status.js";
 import { STAGE, addIdleTask } from "../../../core/idle.js";
+import { reloadPage } from "../../../core/mount.js";
 
 const loadChart = (name) => import(`./${name}.js`);
 const itemsIn = (root) => [...root.querySelectorAll("[data-chart]")];
@@ -52,8 +53,11 @@ export function mount(root) {
             showStatus(createStatus(empty));
             return;
         }
+        let retry = reloadPage;
         try {
             const module = await loadChart(name);
+            // 模組已經有了：之後失敗的是外部套件，重畫就會再下載
+            retry = () => draw(item, detail);
             await module.loadLibrary?.();
             // 等待期間又換了篩選，由後面那次來畫
             if (detail !== latest) return;
@@ -64,9 +68,10 @@ export function mount(root) {
                 compact: detail.compact,
                 field: detail.field,
             }));
-        } catch {
+        } catch (error) {
             if (detail !== latest) return;
-            showStatus(createStatus("圖表載入失敗", { onRetry: () => draw(item, detail) }));
+            console.error(`圖表 ${name} 載入失敗`, error);
+            showStatus(createStatus("圖表載入失敗", { onRetry: retry }));
         }
     }
 

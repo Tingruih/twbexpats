@@ -5,10 +5,10 @@ from typing import Optional
 from ...levels import level_display, level_rank
 from ...positions import primary_role
 from ...stats.core.career import compute_career
-from ...stats.core.selectors import has_appearance, highest_level_row
-from ..seo import player_display_name
+from ...stats.core.selectors import highest_level_row
+from ..seo import player_display_name, player_short_name
 from ..urls import headshot_cdn_urls, player_page_path
-from .role_data import pick_display_stat
+from .role_data import latest_rows, pick_display_stat
 from .rows import with_record
 
 
@@ -22,7 +22,7 @@ def _card(player, *, is_retired: bool, level: Optional[str], subtitle: str,
     return {
         "path": player_page_path(player.mlb_id, is_retired),
         "full_name": player_display_name(player),
-        "name": player.name_tw or player.name_en,
+        "name": player_short_name(player),
         "initial": player.name_en[:1],
         "headshots": headshot_cdn_urls(player.mlb_id, player.latest_level_is_mlb),
         "level": level,
@@ -39,16 +39,12 @@ def active_cards(bundles, year: int) -> list[dict]:
     """現役球員：顯示本季成績，依目前層級排序。"""
     cards = []
     for player, stats, logs in sorted(bundles, key=lambda b: level_rank(b[0].level)):
-        current = sorted(
-            (s for s in stats if s.year == year and has_appearance(s)),
-            key=lambda s: s.level_order,
-        )
         cards.append(_card(
             player,
             is_retired=False,
             level=level_display(player.level, player.level_year),
             subtitle=player.position,
-            stat=pick_display_stat(current, player),
+            stat=pick_display_stat(latest_rows(stats, year), player),
             empty=f"{year} 尚無出賽紀錄",
             last_game=last_game_date(logs),
         ))

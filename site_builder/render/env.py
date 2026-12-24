@@ -16,7 +16,6 @@ from .urls import STATIC_PATH, make_absolute_url, make_url_helpers, normalize_ba
 
 
 def create_jinja_env(
-    template_dir=None,
     base_url="/",
     site_url=SITE_URL,
     asset_version="",
@@ -27,7 +26,7 @@ def create_jinja_env(
     site_root, absolute_url = make_absolute_url(site_url)
 
     env = Environment(
-        loader=FileSystemLoader(template_dir or str(SRC_DIR)),
+        loader=FileSystemLoader(str(SRC_DIR)),
         autoescape=select_autoescape(["html", "j2"]),
         trim_blocks=True,
         lstrip_blocks=True,

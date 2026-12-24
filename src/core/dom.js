@@ -12,27 +12,33 @@ export function readJson(name, root = document) {
     return script ? JSON.parse(script.textContent) : null;
 }
 
-const loading = new Map();
+const requests = new Map();
 
-function loadOnce(url, create) {
-    if (!loading.has(url)) {
-        loading.set(url, new Promise((resolve, reject) => {
-            const el = create();
-            el.addEventListener("load", resolve);
-            el.addEventListener("error", () => {
-                el.remove();
-                loading.delete(url);
-                reject(new Error(`無法載入 ${url}`));
-            });
-            document.head.append(el);
-        }));
+/** 同一個網址只執行一次 start()，之後共用同一個 Promise；失敗時移除，下次可以重試。 */
+export function once(url, start) {
+    if (!requests.has(url)) {
+        const request = start();
+        request.catch(() => requests.delete(url));
+        requests.set(url, request);
     }
-    return loading.get(url);
+    return requests.get(url);
+}
+
+function loadElement(url, create) {
+    return once(url, () => new Promise((resolve, reject) => {
+        const el = create();
+        el.addEventListener("load", resolve);
+        el.addEventListener("error", () => {
+            el.remove();
+            reject(new Error(`無法載入 ${url}`));
+        });
+        document.head.append(el);
+    }));
 }
 
 /** 載入外部套件的 script，同一個網址只載入一次。integrity 為 SRI 雜湊。 */
 export function loadScript(src, integrity) {
-    return loadOnce(src, () => {
+    return loadElement(src, () => {
         const script = Object.assign(document.createElement("script"), { src });
         if (integrity) Object.assign(script, { integrity, crossOrigin: "anonymous" });
         return script;
@@ -40,7 +46,7 @@ export function loadScript(src, integrity) {
 }
 
 export function loadStylesheet(href, integrity) {
-    return loadOnce(href, () => {
+    return loadElement(href, () => {
         const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href });
         if (integrity) Object.assign(link, { integrity, crossOrigin: "anonymous" });
         return link;

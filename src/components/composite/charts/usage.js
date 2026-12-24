@@ -1,5 +1,4 @@
 /** 對左右打的球種使用率：以中線為準的左右橫條圖。data 是 {L: [{type, count, pct}], R: [...]}。 */
-import { escapeHtml } from "../../../core/dom.js";
 import { gridLine, label, ticks } from "./kit/axis.js";
 import { formatPercent } from "./kit/format.js";
 import { pitchColor, pitchName } from "./kit/pitches.js";
@@ -45,7 +44,7 @@ export function render(el, { L: left, R: right }) {
     };
     const rows = types.map((type, index) => {
         const y = MARGIN.top + index * rowStep + rowStep / 2;
-        return label(MARGIN.left - 18, y, escapeHtml(pitchName(type)), "row")
+        return label(MARGIN.left - 18, y, pitchName(type), "row")
             + bar(leftRows.get(type), y, -1) + bar(rightRows.get(type), y, 1);
     });
 

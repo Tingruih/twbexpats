@@ -432,7 +432,8 @@ EV90 等百分位不會被錯誤加權。
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `render/__init__.py` | 無新函式 | Re-export `build_static_site`。 |
-| `render/site.py` | `build_static_site(db_path, output_dir, base_url="/", roster_file=None, update_constants=False, site_url=SITE_URL)` | 唯一全站入口。先確認 DB 可用、登記表合法，才刪除並重建 output；接著寫靜態檔、標注 wRC+、投影角色、切現役/退役、寫列表頁、球員頁、404、sitemap/robots/`.nojekyll`。 |
+| `render/site.py` | `_check_output_dir(out_dir)` | 刪除輸出資料夾前的檢查，不安全時結束程式。 |
+|  | `build_static_site(db_path, output_dir, base_url="/", roster_file=None, update_constants=False, site_url=SITE_URL)` | 唯一全站入口。先確認 DB 可用、登記表合法，才刪除並重建 output；接著寫靜態檔、標注 wRC+、投影角色、切現役/退役、寫列表頁、球員頁、404、sitemap/robots/`.nojekyll`。 |
 |  | `_open_database(db_path)` | 開 DB；檔案不存在或沒有球員時 `SystemExit`，不動到既有輸出。 |
 |  | `_load_bundles(conn, roster_ids)` | 名冊球員的 `(player, stats, logs)`；名冊為空時載入全部。 |
 |  | `_write_page(out_dir, path, html)` | 寫成 `<path>index.html`。 |
@@ -444,8 +445,9 @@ EV90 等百分位不會被錯誤加權。
 |  | `Assets.modules()` / `Assets.core_modules()` | property；全部 JS 模組、每頁都要的 `core/` 模組。 |
 |  | `Assets.components()` | `{零件名稱: 模組路徑}`，只含與資料夾同名的 JS。 |
 |  | `write_assets(assets, static_dir)` | 寫檔。 |
-|  | `import_map(assets, page_url, static_path)` | import map JSON，讓模組之間的相對引用也帶版本。 |
-| `render/env.py` | `create_jinja_env(template_dir=None, base_url="/", site_url=SITE_URL, asset_version="")` | 建立 Jinja environment（樣板根目錄 `src/`、`StrictUndefined`），註冊 filters 與 URL helper。 |
+|  | `import_map(assets, page_url, static_path)` | import map 的 dict，讓模組之間的相對引用也帶版本。 |
+|  | `content_version(content)` | 網址 `?v=` 的版本：內容 SHA-256 前 10 碼。靜態檔與逐年檔案共用。 |
+| `render/env.py` | `create_jinja_env(base_url="/", site_url=SITE_URL, asset_version="")` | 建立 Jinja environment（樣板根目錄 `src/`、`StrictUndefined`），註冊 filters 與 URL helper。 |
 | `render/parts.py` | `PartRenderer(env, out_dir, owner, template_dir)` | 把一位擁有者（球員）的區塊渲染出來並寫入逐年檔案。其他頁面要用區塊時，傳入自己的 owner 與樣板資料夾。 |
 |  | `PartRenderer.block(block, data)` | 區塊外框 HTML；沒有資料又沒有設定空狀態文字時回 `None`。 |
 |  | `PartRenderer.layouts(block)` | 依樣板檔案是否存在決定桌機/手機分開或共用；登記不合法時 `ValueError`。 |
@@ -456,13 +458,13 @@ EV90 等百分位不會被錯誤加權。
 |  | `render_panels(renderer, roles)` | 球員頁所有分頁的 `Panel`；`roles[0]` 是主要角色。 |
 |  | `validate_tabs(renderer, tabs=TABS)` | 檢查登記表，不合法時 build 失敗。 |
 
-`build_static_site()` 會刪除並重建指定 `output_dir`；呼叫端必須傳入明確且安全的輸出路徑。
+`build_static_site()` 會刪除並重建指定 `output_dir`；不是前次輸出（沒有 `.nojekyll`）的非空資料夾、專案根目錄與其上層都會拒絕。
 
 ### 5.2 欄位定義、filters 與 URL
 
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
-| `render/groups.py` | `Group.pages()` | property；群組的現役頁與退役頁（沒有退役頁時只有一個）。 |
+| `render/groups.py` | `Group.pages()` | property；群組的現役頁與退役頁，固定兩個。 |
 | `render/fields/types.py` | `_raw(value)` / `_rate(digits)` | 欄位型別的格式函式。型別決定格式、對齊與用哪個零件顯示。 |
 | `render/fields/metrics.py` | 無函式 | `METRICS`：**每個數據的名稱、說明、公式的唯一來源**。 |
 | `render/fields/tables.py` | `resolve(ref)` / `fields(*refs)` | 指標代號或 `Col` → `Field`；代號未定義時 `KeyError`。 |
@@ -486,13 +488,14 @@ EV90 等百分位不會被錯誤加權。
 
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
-| `render/seo.py` | `player_display_name(player)` | 組合中文/英文顯示名稱。 |
+| `render/seo.py` | `player_short_name(player)` | 中文名，沒有時用英文名。 |
+|  | `player_display_name(player)` | 組合中文/英文顯示名稱。 |
 |  | `player_description(player)` | 依球員、位置、球隊/層級產生 meta description。 |
 |  | `list_structured_data(absolute_url, page, players)` | 列表頁的 WebSite + ItemList JSON-LD。 |
 |  | `player_structured_data(absolute_url, player, is_retired=False)` | 球員 Person + BreadcrumbList JSON-LD。 |
 |  | `write_robots(out_dir, sitemap_url)` / `write_sitemap(out_dir, urls)` | 寫 `robots.txt`、XML sitemap。 |
 | `render/pitch_log.py` | `summarize_pitch_for_display(p, video_map=None, include_video=False)` | 將完整 pitch dict 投影成前端需要的精簡欄位；可按 `play_id` 附 mp4。 |
-|  | `write_pitch_log_files(logs_by_year, out_dir, normalized_base_url, mlb_id, videos_by_game=None, role_dir=None)` | 每場輸出獨立延遲載入 JSON，並在 log 附 `pitch_data_url`/`pitch_count`；`role_dir` 給雙角色球員的次要角色，檔案放 `data/pitchlogs/{mlb_id}/{role}/`，避免同一場又投又打時互相覆寫。 |
+|  | `write_pitch_log_files(logs_by_year, out_dir, normalized_base_url, mlb_id, videos_by_game=None, role_dir=None)` | 每場輸出獨立延遲載入 JSON，並在 log 附 `pitch_data_url`；`role_dir` 給雙角色球員的次要角色，檔案放 `data/pitchlogs/{mlb_id}/{role}/`，避免同一場又投又打時互相覆寫。 |
 
 ### 5.4 `render/views/` — 資料整理
 
@@ -505,7 +508,7 @@ EV90 等百分位不會被錯誤加權。
 |  | `_row_in_role(row, role)` | 投影前的原始列是否列在該角色：先看 `appeared_roles`，都沒有時看該角色自己的出賽數，兩角色都沒出賽才兩邊都列。 |
 |  | `logs_in_role(logs_by_role, role)` | 雙角色球員某角色要列的逐場紀錄；closure `.in_role(game_id)` 把兩個角色的 split 合成一列交給 `_row_in_role`，排除 API 另回的 0 PA hitting split。 |
 |  | `fielding_in_role(fielding, role)` | 守備列依守位 `primary_role(position)` 分流。 |
-|  | `collect_fielding(stats)` / `group_logs_by_year(logs)` / `_latest_rows(stats, year)` | 攤平守備列、逐場紀錄依年份分組、某年有出賽的列（層級高到低）。 |
+|  | `collect_fielding(stats)` / `group_logs_by_year(logs)` / `latest_rows(stats, year)` | 攤平守備列、逐場紀錄依年份分組、某年有出賽的列（層級高到低）。 |
 | `views/statcast.py` | `build_statcast_entries(role, stats, logs)` | 建 `{year: entries}`；同層轉隊去重，多層級球季把原始 pitches 合併後以 `compute_statcast(role, ...)` 完整重算 `_combined`。 |
 |  | `_statcast_row_qualifies(role, s)` | 有 Statcast 即納入；沒有時，只有 `publishes_constants` 涵蓋且已有計算 wRC+ 的打者列可納入。 |
 |  | `_merge_level_rows(rows, role)` | 合併同 `(year,tier)` 的轉隊列：重加 counting/rates、IP-weighted FIP、以同層固定 `lg_era` 重算 xWPCT，並取回 WAR/expected/saber/wRC+。 |

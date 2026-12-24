@@ -50,8 +50,9 @@ function pitchClass(type) {
 
 function playButton({ video, play_id: playId }) {
     if (!video && !playId) return "-";
-    const source = video ? `data-video="${escapeHtml(video)}"` : `data-play-id="${escapeHtml(playId)}"`;
-    return `<button type="button" class="pitch-log__play" ${source} title="播放逐球影片">▶</button>`;
+    const source = [["video", video], ["play-id", playId]].filter(([, value]) => value)
+        .map(([name, value]) => `data-${name}="${escapeHtml(value)}"`);
+    return `<button type="button" class="pitch-log__play" ${source.join(" ")} title="播放逐球影片">▶</button>`;
 }
 
 /** 不是單純取值的欄位；其餘依欄位定義格式化。 */

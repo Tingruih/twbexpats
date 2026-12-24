@@ -43,7 +43,7 @@
     <script type="application/ld+json">{{ structured_data|jsonld }}</script>
     {% endif %}
     {# import map 必須在任何模組載入之前 #}
-    <script type="importmap">{{ import_map|default('{}')|safe }}</script>
+    <script type="importmap">{{ import_map|default({})|tojson_safe }}</script>
     {% for path in core_modules|default([]) %}
     <link rel="modulepreload" href="{{ static_url(path) }}">
     {% endfor %}

@@ -5,7 +5,6 @@
 """
 
 import hashlib
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,6 +51,11 @@ class Assets:
         return found
 
 
+def content_version(content: bytes) -> str:
+    """網址上的 ``?v=``：內容的 SHA-256 前 10 碼，內容沒變就沿用瀏覽器快取。"""
+    return hashlib.sha256(content).hexdigest()[:10]
+
+
 def _bundle_css(src_dir: Path) -> str:
     sections = [f"@layer {', '.join(name for name, _ in CSS_LAYERS)};"]
     for layer, patterns in CSS_LAYERS:
@@ -71,10 +75,8 @@ def collect_assets(src_dir: Path) -> Assets:
     for image in sorted((src_dir / "assets").glob("*.*")):
         files[image.name] = image.read_bytes()
 
-    digest = hashlib.sha256()
-    for path, content in files.items():
-        digest.update(path.encode("utf-8") + b"\0" + content)
-    return Assets(files, digest.hexdigest()[:10])
+    combined = b"".join(path.encode("utf-8") + b"\0" + content for path, content in files.items())
+    return Assets(files, content_version(combined))
 
 
 def write_assets(assets: Assets, static_dir: Path) -> None:
@@ -84,11 +86,11 @@ def write_assets(assets: Assets, static_dir: Path) -> None:
         target.write_bytes(content)
 
 
-def import_map(assets: Assets, page_url, static_path: str) -> str:
+def import_map(assets: Assets, page_url, static_path: str) -> dict:
     """讓模組之間的相對引用也帶上版本。
 
     瀏覽器先把 ``../../core/state.js`` 解析成網址再查表，所以 key 用不含版本的網址；
     不支援 import map 的瀏覽器仍會載入同一個檔案，只是沒有版本。
     """
     urls = [page_url(static_path + path) for path in assets.modules]
-    return json.dumps({"imports": {url: f"{url}?v={assets.version}" for url in urls}})
+    return {"imports": {url: f"{url}?v={assets.version}" for url in urls}}

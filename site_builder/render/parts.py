@@ -4,7 +4,6 @@
 不自行組路徑。
 """
 
-import hashlib
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -14,21 +13,15 @@ from typing import Any, Optional
 from jinja2 import Environment
 from markupsafe import Markup
 
-from ..positions import BATTER, PITCHER
 from ..util.json import dumps_json
+from .assets import content_version
 from .fields.tables import CAREER_STRIP, TABLES, TREND, client_field
 from .tabs import CHARTS, TABS, Block, ByRole, Filter, Split, Tab
 from .urls import part_path
-from .views.blocks import YearPart
+from .views.blocks import SIDE_FILTER, YearPart
 from .views.role_data import RoleData
 
 DEVICES = ("desktop", "mobile")
-
-# 對戰左右側：投手看打者的打擊側，打者看投手的慣用手；值對應 views/blocks.py 的 SIDES
-SIDE_FILTER = {
-    PITCHER: ("對戰打者", [("all", "全部"), ("L", "左打"), ("R", "右打")]),
-    BATTER: ("對戰投手", [("all", "全部"), ("L", "左投"), ("R", "右投")]),
-}
 
 
 def _for_role(value, role: str):
@@ -66,17 +59,18 @@ class PartRenderer:
 
     def layouts(self, block: Block) -> tuple[str, ...]:
         """區塊的版面：``("shared",)`` 或 ``DEVICES``。登記不合法時丟 ``ValueError``。"""
-        shared = self._exists(f"{block.key}.j2")
-        devices = [d for d in DEVICES if self._exists(f"{block.key}.{d}.j2")]
-        sources = [bool(block.charts), bool(block.table), shared, bool(devices)]
+        custom = [d for d in DEVICES if self._exists(f"{block.key}.{d}.j2")]
+        # table 可以只用專屬樣板取代其中一種裝置，兩者算同一種來源
+        sources = [bool(block.charts), self._exists(f"{block.key}.j2"),
+                   bool(block.table or custom)]
         if sum(sources) != 1:
             raise ValueError(f"區塊 {block.key} 必須剛好有一種內容來源（charts／table／樣板）")
-        if devices and len(devices) != len(DEVICES):
-            raise ValueError(f"區塊 {block.key} 只有 {devices[0]} 樣板，缺另一種裝置")
-        return DEVICES if block.table or devices else ("shared",)
+        if custom and not block.table and len(custom) != len(DEVICES):
+            raise ValueError(f"區塊 {block.key} 只有 {custom[0]} 樣板，缺另一種裝置")
+        return DEVICES if block.table or custom else ("shared",)
 
     def _content(self, block: Block, layout: str, data, role: str) -> Markup:
-        if block.table:
+        if block.table and not self._exists(f"{block.key}.{layout}.j2"):
             spec = TABLES[_for_role(block.table, role)]
             name = "stat-table" if layout == "desktop" else "stat-cards"
             module = self.env.get_template(f"components/basic/{name}/{name}.j2").module
@@ -91,7 +85,7 @@ class PartRenderer:
         target = self.out_dir / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
-        version = hashlib.sha256(content.encode("utf-8")).hexdigest()[:10]
+        version = content_version(content.encode("utf-8"))
         return f"{self.env.globals['page_url'](path)}?v={version}"
 
     def _source(self, block: Block, role: str, year: int, part: YearPart) -> dict:
@@ -201,6 +195,12 @@ def validate_tabs(renderer: PartRenderer, tabs: tuple[Tab, ...] = TABS) -> None:
         repeated = [key for key, count in Counter(keys).items() if count > 1]
         if repeated:
             raise ValueError(f"{kind} key 重複：{repeated}")
+    files = _template_names(renderer.env)
+    needed = [f"assets/icons/tab-{tab.key}.svg" for tab in tabs]
+    needed += [f"components/composite/charts/{c}.js" for b in blocks for c in b.charts]
+    missing = [name for name in needed if name not in files]
+    if missing:
+        raise ValueError(f"缺少分頁 icon 或圖表模組：{missing}")
     for block in blocks:
         renderer.layouts(block)
         tables: ByRole = block.table if isinstance(block.table, dict) else {"": block.table or ""}

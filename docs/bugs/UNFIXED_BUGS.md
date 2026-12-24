@@ -9,12 +9,7 @@
 
 ## P0 / P1 — 優先修
 
-### 2. `build_static_site()` 仍會無 guard 刪除輸出目錄
-
-- 目前位置：`site_builder/render/site.py`
-- 證據：`out_dir = Path(output_dir).resolve()` 後，若存在即 `shutil.rmtree(out_dir)`。
-- 影響：誤傳 `--output .`、專案根目錄、家目錄等可能造成大量資料刪除。
-- 建議修法：限制 `out_dir` 必須在專案根目錄內，且不可等於專案根目錄；不安全時直接 raise。
+### 2. （已修，見附錄 A）
 
 ### 3. `season_stats` UNIQUE key 仍缺 `sport_level`
 
@@ -308,6 +303,7 @@
 
 **2026-12-24 前端重構**（設計見 `docs/frontend-refract.md`）：
 
+- **#2** `--output` 無條件刪除資料夾：`render/site.py::_check_output_dir()` 拒絕專案根目錄與其上層，也拒絕沒有 `.nojekyll`（前次輸出的標記）的非空資料夾。
 - **#5** 桌機分頁不可鍵盤操作：分頁改為 `<button>`，以 `aria-current` 標示目前分頁（`components/basic/tabs`）。
 - **#6** 球員頁雙重渲染桌機與手機 DOM：兩種版面放在 `<template>` 或逐年檔案，只有目前的裝置會掛進 DOM。
 - **#31** 手機逐球預載依賴 inline style 字串：改用 IntersectionObserver，桌機與手機共用（`components/composite/pitch-log`）。

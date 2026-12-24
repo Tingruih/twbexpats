@@ -13,8 +13,9 @@
 | 新增需要專屬版面的區塊 | 加 `pages/player/blocks/<key>.j2`（共用）或 `<key>.desktop.j2` ＋ `<key>.mobile.j2` |
 | 內容很多、想每年另外載入 | `Block(split=Split.YEAR)`，view 回傳 `{年份: YearPart}` |
 | 新增圖表 | `tabs.py` 的 `CHARTS` 加一筆，`components/composite/charts/<名稱>.js` 匯出 `render`，見第 4 節 |
-| 在其他頁面使用區塊 | 在該頁自己的登記表使用 `Block`，以 `PartRenderer(env, out_dir, owner, template_dir)` 渲染 |
-| 新增球員群組 | `render/groups.py` 加一個 `Group` |
+| 在其他頁面使用區塊 | 在該頁自己的登記表使用 `Block`，以 `PartRenderer(env, out_dir, owner, template_dir)` 渲染。目前逐年內容的篩選列依投手／打者角色產生，其他頁面只能用不分檔的區塊 |
+| 只客製某張表格的一種裝置 | 保留 `table`，加 `pages/player/blocks/<key>.mobile.j2`（或 `.desktop.j2`），另一種裝置照用表格 |
+| 新增其他國家的球員 | `render/groups.py` 加一個 `Group`（選單會自動出現），但 `site.py` 的列表頁、sitemap 與 `seo.py` 的名稱仍是台灣專用，名冊也只有一份，要一起改 |
 
 ## 2. 基礎零件 `components/basic/`
 
@@ -24,7 +25,7 @@
 |---|---|---|
 | `section` | 面板外框 | class：`section`、`section__title`、`section__body`、`section__stack`＋`section__part`（面板內多個小節）。變體寫在 `Block.frame`：`card`、`tinted`、`chart`、`title-on-mobile`、`last-on-mobile`、`split-on-mobile`、`inline-title-on-mobile`、`bare-on-mobile` |
 | `button` | 按鈕 | class：`button`、`button--primary`、`button--large`、`button--wide` |
-| `status` | 沒有資料、載入中、載入失敗 | `status(text, variant='')`，variant `inline` 用在小卡片；JS：`createStatus(text, {compact, onRetry})` |
+| `status` | 沒有資料、載入中、載入失敗 | `status(text, variant='')`，variant `inline` 用在小卡片；JS：`createStatus(text, {compact, onRetry})`；超過 `LOADING_DELAY` 才顯示載入中 |
 | `tag` | 小標籤 | `tag(text, variant='')`、`pitch(type, name)` 球種、`value(field, values, compact=false)` 依欄位型別選擇標籤或文字 |
 | `tooltip` | 表頭說明、公式、對照表 | 元素加 `attrs(field, legend=none)`，外層加 `data-component="tooltip"`；示意圖用 `data-diagram` |
 | `avatar` | 頭像，失敗時換備用圖、再換文字 | `avatar(urls, name, initial, variant='', eager=false)` |
@@ -68,7 +69,7 @@
 | `format.js` | `formatValue(field, value)`、`formatPercent(value, decimals=1)`：缺值一律 `-` |
 | `tooltip.js` | `attachTooltip(root, selector, content)`：跟著游標的提示框 |
 | `legend.js` | `legend(items, {upper})`：圖例 HTML |
-| `axis.js` | `ticks(min, max, step)`、`gridLine(...)`、`label(x, y, text, kind)`：SVG 座標軸 |
+| `axis.js` | `ticks(min, max, step)`、`gridLine(...)`、`label(x, y, text, kind)`：SVG 座標軸，`label` 會轉義文字 |
 
 ## 5. `core/` 函式
 
@@ -76,10 +77,10 @@
 |---|---|---|
 | `state.js` | `state.tab`／`.role`／`.layout`、`setTab(tab)`、`setRole(role)`、`onChange(listener)`、`isActive(el)`、`inRole(el)` | 分頁、角色、裝置的唯一來源；只有它讀寫網址與判斷螢幕寬度 |
 | `boot.js` | 無匯出 | 內嵌在 head，繪製前設定初始狀態 |
-| `mount.js` | `mountAll(container)`、`preload(container)` | 啟動 `data-component` 的零件；動態插入內容後要呼叫 `mountAll` |
-| `idle.js` | `addIdleTask(STAGE.*, {pending, run})`、`refreshIdle()`、`whenIdle()` | 閒置預載的佇列，零件不可自行排程 |
+| `mount.js` | `mountAll(container)`、`preload(container)`、`reloadPage()` | 啟動 `data-component` 的零件；動態插入內容後要呼叫 `mountAll`，回傳是否全部成功。模組下載失敗時，重試只能用 `reloadPage`（瀏覽器會記住失敗的模組） |
+| `idle.js` | `addIdleTask(STAGE.*, {pending, run})`、`refreshIdle()`、`whenIdle()` | 閒置預載的佇列，零件不可自行排程。唯一例外是 `pitch-log`：只預載捲進畫面的場次，限量並行 |
 | `load-part.js` | `loadPart(block, config, {layout, year})`、`fetchJson(url)`、`fetchOnce(url, parse)` | 下載內容，同一網址只抓一次 |
-| `dom.js` | `escapeHtml(value)`、`readJson(name, root)`、`loadScript(src, integrity)`、`loadStylesheet(href, integrity)` | 其他 DOM 工具 |
+| `dom.js` | `escapeHtml(value)`、`readJson(name, root)`、`once(url, start)`、`loadScript(src, integrity)`、`loadStylesheet(href, integrity)` | DOM 與下載工具；`once` 讓同一網址只下載一次、失敗可重試 |
 
 ## 6. 撰寫規則
 

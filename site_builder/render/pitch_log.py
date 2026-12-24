@@ -47,7 +47,7 @@ def write_pitch_log_files(logs_by_year: dict, out_dir: Path,
 
     Summarised pitch logs are lazy-loaded by the browser when a game row is
     expanded. This keeps player HTML small.  Mutates each log Obj, setting
-    ``pitch_data_url`` and ``pitch_count``.
+    ``pitch_data_url``.
 
     ``role_dir`` 給雙角色球員的次要角色用：又投又打的同一場比賽兩個角色各有
     一份逐球，以 game_id 命名會互相覆寫，所以次要角色另放子目錄；主要角色
@@ -78,10 +78,7 @@ def write_pitch_log_files(logs_by_year: dict, out_dir: Path,
                         dumps_json(pitch_display), encoding="utf-8"
                     )
                     log.pitch_data_url = f"{pitchlog_url_base}/{pitchlog_filename}"
-                    log.pitch_count = len(pitch_display)
                 else:
                     log.pitch_data_url = ""
-                    log.pitch_count = 0
             else:
                 log.pitch_data_url = ""
-                log.pitch_count = 0

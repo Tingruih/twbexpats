@@ -381,7 +381,7 @@ TREND = {
 def client_field(field: Field) -> dict:
     """前端 JS 需要的欄位定義；省略空值以縮小頁面。"""
     data = {
-        "key": field.key, "label": field.label, "type": field.type.name, "tip": field.tip,
+        "key": field.key, "label": field.label, "tip": field.tip,
         "numeric": field.type.numeric, "decimals": field.type.decimals,
         "percent": field.type.percent, "unit": field.unit,
     }

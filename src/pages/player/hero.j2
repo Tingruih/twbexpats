@@ -4,7 +4,7 @@
 {% from 'components/basic/tag/tag.j2' import tag %}
 {% from 'components/composite/role-switch/role-switch.j2' import role_switch %}
 <section class="player-hero" aria-label="球員摘要">
-    {{ avatar(hero.headshots, hero.name ~ ' ' ~ hero.name_en if hero.name != hero.name_en else hero.name, hero.name_en[:1], 'large', eager=true) }}
+    {{ avatar(hero.headshots, hero.full_name, hero.initial, 'large', eager=true) }}
     <div class="player-hero__info">
         <h1>{{ hero.name }} <span class="player-hero__name-en">{{ hero.name_en }}</span></h1>
         <div class="player-hero__meta">

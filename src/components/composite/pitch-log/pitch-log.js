@@ -5,7 +5,7 @@
 import { fetchJson } from "../../../core/load-part.js";
 import { whenIdle } from "../../../core/idle.js";
 import { mountAll } from "../../../core/mount.js";
-import { createStatus } from "../../basic/status/status.js";
+import { LOADING_DELAY, createStatus } from "../../basic/status/status.js";
 import { buildTable } from "./table.js";
 import { openVideo } from "./video.js";
 
@@ -38,7 +38,7 @@ async function render(log) {
     // 已預載完成時這個計時器會先被取消，不會閃過載入中
     const timer = setTimeout(() => {
         log.replaceChildren(createStatus("載入逐球資料中", { compact: true }));
-    }, 100);
+    }, LOADING_DELAY);
     try {
         const pitches = await request;
         log.innerHTML = buildTable(pitches);

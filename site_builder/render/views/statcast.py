@@ -141,8 +141,7 @@ def build_statcast_entries(role: str, stats, logs) -> dict[int, list]:
 
     Each entry is ``{sport_level, team_name, sc, stat}``.  Level rows are
     deduplicated by (year, tier) — mid-season trades inside one level would
-    otherwise print the same season aggregate once per club (and emit duplicate
-    DOM ids) — and merged by :func:`_merge_level_rows`.
+    otherwise print the same season aggregate once per club — and merged by :func:`_merge_level_rows`.
 
     A year spanning 2+ levels also gets a ``_combined`` entry whose ``sc`` is
     that year's raw pitches pooled across every level, run through the *same*

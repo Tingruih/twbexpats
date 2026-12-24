@@ -2,6 +2,7 @@
 
 from ...levels import level_display
 from ...positions import BATTER, PITCHER
+from ..seo import player_display_name, player_short_name
 from ..urls import headshot_cdn_urls
 from .role_data import RoleData
 from .rows import with_record
@@ -21,8 +22,10 @@ def hero(player, roles: list[RoleData]) -> dict:
     primary = roles[0].role
     two_way = len(roles) > 1
     return {
-        "name": player.name_tw or player.name_en,
+        "name": player_short_name(player),
         "name_en": player.name_en,
+        "full_name": player_display_name(player),
+        "initial": player.name_en[:1],
         "headshots": headshot_cdn_urls(player.mlb_id, player.latest_level_is_mlb),
         "level": level_display(player.level, player.level_year),
         "team": player.team,
