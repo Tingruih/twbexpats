@@ -38,7 +38,7 @@ CI 的兩個值都直接讀 GitHub Pages 設定（`.github/workflows/pages.yml` 
 
 ### 站外服務
 
-8. Cloudflare Web Analytics（`src/templates/base.j2` 的 beacon）：到後台確認新網域的流量有被統計。
+8. Cloudflare Web Analytics（`src/pages/base.j2` 的 beacon）：到後台確認新網域的流量有被統計。
 9. Google Search Console 等搜尋引擎工具：新增新網域資源，重新提交 `sitemap.xml`。
 10. 對外連結：GitHub repo About 的 Website 欄位、Threads 個人檔案、YouTube Demo 影片說明。
 

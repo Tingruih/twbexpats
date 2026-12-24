@@ -11,7 +11,7 @@
 
 ### 2. `build_static_site()` 仍會無 guard 刪除輸出目錄
 
-- 目前位置：`site_builder/render/pages.py`
+- 目前位置：`site_builder/render/site.py`
 - 證據：`out_dir = Path(output_dir).resolve()` 後，若存在即 `shutil.rmtree(out_dir)`。
 - 影響：誤傳 `--output .`、專案根目錄、家目錄等可能造成大量資料刪除。
 - 建議修法：限制 `out_dir` 必須在專案根目錄內，且不可等於專案根目錄；不安全時直接 raise。
@@ -25,19 +25,9 @@
 
 ### 4. （已修，見附錄 A）
 
-### 5. 桌機版 tabs 仍是不可鍵盤操作的 `<label>`
+### 5. （已修，見附錄 A）
 
-- 目前位置：`src/templates/player_detail.j2`、`src/static/js/tabs.js`
-- 證據：tab nav 使用 `<label data-tab=...>`；JS 只綁 `click`，沒有 `role="tab"`、`aria-selected`、`keydown`。
-- 影響：鍵盤和輔助科技無法正確操作桌機版分頁。
-- 建議修法：改為 `<button role="tab">` + `role="tablist"` / `aria-controls` / `aria-selected`，並補 ArrowLeft/ArrowRight 鍵盤切換。
-
-### 6. 球員頁仍雙重渲染桌機與手機 DOM
-
-- 目前位置：`src/templates/player_detail.j2`
-- 證據：同頁同時 include `tabs/*.j2` 與 `mobile/m_player_detail.j2`，再靠 CSS 顯示/隱藏。
-- 影響：HTML/DOM 幾乎翻倍；hidden panels 仍會被下載與解析，桌機/手機也重複維護同一組欄位。
-- 建議修法：短期先去重內嵌 JSON；中期抽共用 macro；長期收斂成單一 responsive markup。
+### 6. （已修，見附錄 A）
 
 ## P2 — 數據正確性 / 安全健壯性
 
@@ -140,60 +130,45 @@
 
 ## P3 — 低優先 / 邊界 / 維護性但仍是未解問題
 
-### 29. 首頁 `data-level-order` 仍用 `loop.index`
+### 29. 首頁 `data-order` 仍用 `loop.index`
 
-- 目前位置：`src/templates/index.j2`
-- 證據：`data-level-order="{{ loop.index }}"`。
+- 目前位置：`src/components/composite/player-card/player-card.j2`（`grid`）
+- 證據：`data-order` 的值是 `loop.index`。
 - 影響：目前依賴上游已按 level 排序；若 builder 改排序，前端「層級」排序會靜默錯。
 - 建議修法：builder 預先放 `item.level_order = level_rank(player.level)`，模板輸出該值。
 
 ### 30. （已修，見附錄 A）
 
-### 31. Mobile pitch-log 預載仍用 inline style 字串 selector
-
-- 目前位置：`src/static/js/mobile/m-pitch-log.js`
-- 證據：`querySelector('.m-gamelog-year[style="display: flex;"], ...')`。
-- 影響：顯示邏輯若改 class 或 inline style 多一個屬性，預載會失效。
-- 建議修法：用 `.is-active` class，或用 JS 判斷 `el.style.display !== "none"`。
+### 31. （已修，見附錄 A）
 
 ### 32. （已修，見附錄 A）
 
 ### 33. Chart.js 仍依賴第三方 CDN
 
-- 目前位置：`src/templates/player_detail.j2`
+- 目前位置：`src/components/composite/charts/trend.js`
 - 證據：仍載入 `https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js`。
 - 影響：雖已 pin 版本且有 SRI，但仍有第三方 request、離線/網路失敗風險；`CODE_REVIEW_FIX_PLAN.md` 的最終驗收要求 `cdn.jsdelivr.net` 為 0。
-- 建議修法：vendor 到 `src/static/vendor/chart.umd.min.js` 或建立受控資產流程。
+- 建議修法：vendor 到 `src/assets/` 或建立受控資產流程。
 
 ### 34. 全站仍每頁載入同一份 bundled CSS
 
-- 目前位置：`src/templates/base.j2`、`site_builder/render/pages.py`
+- 目前位置：`src/pages/base.j2`、`site_builder/render/assets.py`
 - 證據：所有頁面都 `<link rel="stylesheet" href=".../css/style.css">`；build 時雖已 bundle 消除 `@import` 瀑布，但沒有 per-page CSS。
 - 影響：首頁/退役頁仍下載球員頁 tab、gamelog、advanced、chart、mobile 等樣式。
 - 建議修法：拆 `common.css` + page-specific CSS，或 build 時產生不同 entry bundles。
 
 ### 35. Cloudflare Insights beacon 仍每頁載入
 
-- 目前位置：`src/templates/base.j2`
+- 目前位置：`src/pages/base.j2`
 - 證據：base template 無條件載入 `https://static.cloudflareinsights.com/beacon.min.js`。
 - 影響：每頁都有第三方 JS/privacy overhead；本地 build 也會輸出該 script。
 - 建議修法：只在 production deploy 注入，或用 build flag 控制。
 
-### 36. 球種顏色/名稱 JS 常數仍在兩個圖表檔重複
-
-- 目前位置：`src/static/js/pitcher-charts.js`、`src/static/js/pitch-plinko.js`
-- 證據：兩檔都定義 `PITCH_COLORS` / `PITCH_NAMES`。
-- 影響：新增或修正球種名稱/顏色需改兩處，容易漂移。
-- 建議修法：抽 `pitch-meta.js` 或掛在 `window.TW` 的單一來源，兩個圖表共用。
+### 36. （已修，見附錄 A）
 
 ### 37. （已修，見附錄 A）
 
-### 38. CSS 仍有多處 `!important`
-
-- 目前位置：`src/static/css/gamelogs.css`、`src/static/css/stats.css`、`src/static/css/charts.css`
-- 證據：仍可搜尋到多處 `!important`。
-- 影響：後續狀態樣式容易演變成 specificity 戰爭。
-- 建議修法：把需要覆蓋 hover/繼承的 selector 寫得更明確，逐步移除 `!important`。
+### 38. （已修，見附錄 A）
 
 ### 39. `build.py` 仍重複宣告 `--roster`
 
@@ -261,7 +236,7 @@
 
 ### 49. Statcast 球種表的「全部」在 DB 裡存兩份（頂層欄位與 splits["all"]）
 
-- 目前位置：`site_builder/stats/pitcher_statcast.py`、`site_builder/stats/batter_statcast.py`、`site_builder/render/pages.py::_COMBINED_EMPTY_DEFAULTS`、`src/templates/tabs/tab_advanced.j2`、`src/templates/mobile/sections/m_advanced.j2`
+- 目前位置：`site_builder/stats/pitcher_statcast.py`、`site_builder/stats/batter_statcast.py`、`site_builder/render/views/statcast.py::_COMBINED_EMPTY_DEFAULTS`、`site_builder/render/views/blocks.py`
 - 背景：2026-09-24 已修掉「打者球種表算兩次」——`compute_batter_statcast()` 原本頂層 `vs_pitch_types` / `vs_pitch_groups` / `pitch_group_usage_by_count` 各自重算一次，`compute_batter_pitch_hand_splits()` 的 `"all"` 又算一次；現在與投手端一致，只算一次分組，頂層欄位直接指向 `"all"` 那份物件（`tests/test_stats_tables.py::test_top_level_tables_reuse_all_split` 用 `assertIs` 鎖住）。**計算只剩一次，但儲存仍是兩份**。
 - 證據：`season_stats.stat_json.statcast` 以 `util/json.py::dumps_json()`（`json.dumps`）序列化。JSON 沒有「引用」的概念，同一個 Python 物件被兩個 key 指到，就會被完整寫出兩次；讀回來後也變成兩個互不相干的 list/dict。重複的 key：
   - 投手：`pitch_arsenal`、`pitch_outcomes`、`pitch_usage_by_count` ＝ `pitcher_bat_side_splits["all"]` 的同名欄位
@@ -269,12 +244,12 @@
 - 規模（2026-09-24 本機 DB 實測）：644 列有 statcast，`stat_json` 合計約 5.81 MB，其中頂層這六個重複欄位約 0.53 MB（約 9.1%；投手 0.35 MB、打者 0.18 MB）。
 - 影響：
   1. DB 與 build 時讀取的 JSON 多約一成體積（DB 放在 Google Drive、每天由 GitHub Action 下載上傳）。
-  2. 對新資料來說頂層那份**畫面用不到**：樣板優先讀 `*_splits["all"]`，只有 splits 不存在時才退回頂層欄位（相容舊資料）。有人只改頂層欄位的讀取端時，畫面不會有任何變化，容易誤判。
+  2. 對新資料來說頂層那份**畫面用不到**：render 優先讀 `*_splits["all"]`，只有 splits 不存在時才退回頂層欄位（相容舊資料）。有人只改頂層欄位的讀取端時，畫面不會有任何變化，容易誤判。
   3. 以後若有人在 sync 之後單獨改寫其中一份（例如手動修補 DB、或新增只更新頂層的程式），兩份「全部」會不一致，而且沒有檢查會攔下來。
 - 為什麼這次沒一起修：要真正只存一份，必須拿掉頂層六個 key，連帶牽動：
   1. 投手與打者兩個 `compute_*_statcast()` 的回傳結構（`docs/functions_list.md` §3.8、`docs/db_schema.md` 的 `statcast` 說明要同步改）。
-  2. `tab_advanced.j2` / `m_advanced.j2` 的「splits 不存在時退回頂層」分支要刪，改成只讀 splits；`src/templates/partials/chart_data.j2` 也要一併確認。
-  3. `render/pages.py::_COMBINED_EMPTY_DEFAULTS` 的對應項目要刪。
+  2. `views/blocks.py` 的「splits 不存在時退回頂層」分支要刪，改成只讀 splits。
+  3. `render/views/statcast.py::_COMBINED_EMPTY_DEFAULTS` 的對應項目要刪。
   4. 舊 DB 列：沒有 splits、只有頂層欄位的舊資料（splits 出現前寫入的列）會在樣板改完後變成空表。必須先確認全庫每一列 statcast 都已有 splits，或跑一次 `python build.py statcast` 全量重算後再改樣板。依 CLAUDE.md 規則 2，不在 `site_builder` 內寫回補代碼。
   5. 其他讀頂層 key 的地方（例如未來的 API/匯出）要先全庫搜尋確認沒有。
 - 建議修法：
@@ -330,6 +305,14 @@
 - 優先度：低。數量極少（8 場）且兩種做法各有依據；主要是確認決定、以及有新資料時不要出現別的差異原因。
 
 ## 附錄 A — 已確認已修 / 不再列入未修 bug
+
+**2026-12-24 前端重構**（設計見 `docs/frontend-refract.md`）：
+
+- **#5** 桌機分頁不可鍵盤操作：分頁改為 `<button>`，以 `aria-current` 標示目前分頁（`components/basic/tabs`）。
+- **#6** 球員頁雙重渲染桌機與手機 DOM：兩種版面放在 `<template>` 或逐年檔案，只有目前的裝置會掛進 DOM。
+- **#31** 手機逐球預載依賴 inline style 字串：改用 IntersectionObserver，桌機與手機共用（`components/composite/pitch-log`）。
+- **#36** 球種顏色與名稱在兩個圖表檔重複：唯一來源是 `constants.py`，前端由 `charts/kit/pitches.js` 讀取。
+- **#38** CSS 的 `!important`：改用 `@layer` 固定優先順序，已全部移除。
 
 **#24** 逐球資料抓取狀態已改用 `game_logs.pbp_version`，粒度為球員、比賽、角色。`playbyplay_processed` 已停用，初始化也已移除清理此舊表的 SQL。
 

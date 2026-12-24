@@ -336,7 +336,7 @@ SQLite 沒有宣告 FOREIGN KEY，以下關聯純靠程式邏輯維持一致：
 - `season_stats.(year, sport_level, league_name)` 與 `league_fip_constants.(year, sport_level, league_name)`、
   `season_stats.(year, sport_level)` 與 `tjstats_park_factors.(year, level)` /
   `tjstats_league_constants.(year, level_code, league)`：不是 DB 層 JOIN，
-  是 `sync/statcast.py` 和 `render/pages.py` 在 Python 端用 dict lookup 配對。
+  是 `sync/statcast.py` 和 `league_constant/` 在 Python 端用 dict lookup 配對。
   `season_stats`/`game_logs`/`league_fip_constants`/`tjstats_park_factors` 的層級欄位
   都是 tier key，直接字串相等即可；只有 `tjstats_league_constants.level_code` 是
   TJStats 拼法，轉換規則見 `api/tjstats.py` 的 `PF_LEVEL_PARAM`/`LC_LEVEL_CODE`

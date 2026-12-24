@@ -1,10 +1,12 @@
 # 數據欄位總表（前端視角，桌機版）
 
-以頁面上看得到的欄位為主軸，往回追到模板變數與資料來源。手機版（`mobile/`）顯示同一批資料，不另列。
+以頁面上看得到的欄位為主軸，往回追到變數與資料來源。手機版顯示同一批資料，不另列。
+
+名稱、說明、公式文字與顯示格式的唯一來源是 `render/fields/metrics.py`；每張表顯示哪些欄位、順序與手機卡片的排列在 `render/fields/tables.py`。本文件記錄的是數據本身的定義與來源。
 
 ## 0. 讀法
 
-每個欄位：**顯示名稱 → 模板變數 → 來源**。來源只有三種：
+每個欄位：**顯示名稱 → 變數 → 來源**。來源只有三種：
 
 - `API: <路徑>`：MLB Stats API 原值，只做改名（對照見 `sync/field_maps.py`）
 - `calc`：本地計算，一律附公式；`API→calc` 表示 API 有值用 API，沒值才本地算（`stats/core/annotate.py` 的規則：永不覆寫 API 值）
@@ -18,29 +20,29 @@
 - **OPS 採 MLB API 慣例：捨入後 OBP + 捨入後 SLG**，不是精確值相加（API 的 `ops` / `p_ops` 全部等於 `obp + slg`；精確值相加約兩成的列會差 .001）。
 - FIP 存未捨入值（MLB 為 API 的五位小數），模板顯示時才捨入到兩位；xWPCT 與同層級轉隊合併都用未捨入值。
 
-**打擊/投球角色拆分**（`positions.py`）：同一列 `season_stats` 同時存打擊與投球兩組數據，兩組同名的概念一律拆開、沒有例外：打擊存概念名、投球存 `p_<概念名>`（key 名由 `positions.role_field()` 產生，名字必須登記在 `positions.ROLE_SPLIT_FIELDS`）。拆開的有出賽與外部整包（`gp`、`statcast`、`expected`、`saber`、`war`）、yearByYear 計數與比率（`ab` `hits` `hr` `bb` `so` `hbp` `pitches` `runs` `avg` `obp` `babip` `go_ao`…）、seasonAdvanced 的 `gidpo` / `pitches_per_pa`，以及 render 自算的 `k_pct` / `bb_pct`。例：打者三振 `so`、投手三振 `p_so`（2026-09-26 以前分別叫 `h_so` / `so`，遷移見 `docs/db_schema.md` §8）。球員頁預設顯示主要角色（`players.position` 為 `P` 顯示投手），render 載入後以 `positions.project_role()` 把主要角色的值放到不帶前綴的 key，所以下表的變數名一律是概念名、不帶前綴：投手頁的 `so` 就是 DB 的 `p_so`。投影後的合併、生涯加總與衍生數據（`aggregate_stats` / `annotate_row` / `compute_career`）都帶 `role` 參數，只讀、只算該角色的欄位。投打兩個角色都有出賽紀錄的球員（`render/pages.py::_page_roles`），頁面另有投手/打者切換：次要角色用投影前的原始列複本投影到該角色、game_logs 讀該角色的列，各分頁以同一組變數另外渲染一份（`partials/role_alt_views.j2`、`role-toggle.js`）。兩個檢視都只列該角色的列（`_row_in_role`：先看 `appeared_roles`，沒有 PA/BF/IP 的列看該角色自己的 `gp`/`p_gp`，都沒有才兩邊都列），所以投手檢視不會多出只打擊年度的空白列。逐場紀錄以同一規則逐場判斷（`_logs_in_role`）：gameLog API 在球員有投球的每一場都另回一筆 `gamesPlayed` 1、PA 0 的 hitting split，這些列只列在投手檢視（它們沒有打席，所以也沒有逐球資料）；當場沒投球的 0 PA 列（代守、代跑）仍列在打者檢視。守備分頁依守位分流（`_fielding_in_role`）：`P` 列在投手檢視，其餘（含 `DH`）列在打者檢視；單一角色球員頁照舊列出全部守位。投手檢視時是**無條件**覆寫：該列沒有投球（只打擊）時 `gp` 等為空、顯示 `-`，不會拿到打擊的值。衍生數據（WAR、wRC+、FIP、Statcast、xwOBA）不看守位，只要該列在該角色有出賽紀錄（打擊 `PA > 0`、投球 `BF > 0` 或 `IP > 0`，`selectors.appeared_roles()`）就計算並存進 DB。
+**打擊/投球角色拆分**（`positions.py`）：同一列 `season_stats` 同時存打擊與投球兩組數據，兩組同名的概念一律拆開、沒有例外：打擊存概念名、投球存 `p_<概念名>`（key 名由 `positions.role_field()` 產生，名字必須登記在 `positions.ROLE_SPLIT_FIELDS`）。拆開的有出賽與外部整包（`gp`、`statcast`、`expected`、`saber`、`war`）、yearByYear 計數與比率（`ab` `hits` `hr` `bb` `so` `hbp` `pitches` `runs` `avg` `obp` `babip` `go_ao`…）、seasonAdvanced 的 `gidpo` / `pitches_per_pa`，以及 render 自算的 `k_pct` / `bb_pct`。例：打者三振 `so`、投手三振 `p_so`（2026-09-26 以前分別叫 `h_so` / `so`，遷移見 `docs/db_schema.md` §8）。球員頁預設顯示主要角色（`players.position` 為 `P` 顯示投手），render 載入後以 `positions.project_role()` 把主要角色的值放到不帶前綴的 key，所以下表的變數名一律是概念名、不帶前綴：投手頁的 `so` 就是 DB 的 `p_so`。投影後的合併、生涯加總與衍生數據（`aggregate_stats` / `annotate_row` / `compute_career`）都帶 `role` 參數，只讀、只算該角色的欄位。投打兩個角色都有出賽紀錄的球員（`render/views/role_data.py::_page_roles`），頁面另有投手/打者切換：次要角色用投影前的原始列複本投影到該角色、game_logs 讀該角色的列，各分頁以同一組欄位另外輸出一份（`role-switch` 零件切換）。兩個檢視都只列該角色的列（`_row_in_role`：先看 `appeared_roles`，沒有 PA/BF/IP 的列看該角色自己的 `gp`/`p_gp`，都沒有才兩邊都列），所以投手檢視不會多出只打擊年度的空白列。逐場紀錄以同一規則逐場判斷（`logs_in_role`）：gameLog API 在球員有投球的每一場都另回一筆 `gamesPlayed` 1、PA 0 的 hitting split，這些列只列在投手檢視（它們沒有打席，所以也沒有逐球資料）；當場沒投球的 0 PA 列（代守、代跑）仍列在打者檢視。守備分頁依守位分流（`fielding_in_role`）：`P` 列在投手檢視，其餘（含 `DH`）列在打者檢視；單一角色球員頁照舊列出全部守位。投手檢視時是**無條件**覆寫：該列沒有投球（只打擊）時 `gp` 等為空、顯示 `-`，不會拿到打擊的值。衍生數據（WAR、wRC+、FIP、Statcast、xwOBA）不看守位，只要該列在該角色有出賽紀錄（打擊 `PA > 0`、投球 `BF > 0` 或 `IP > 0`，`selectors.appeared_roles()`）就計算並存進 DB。
 
-**季度彙總列一律重算**：`tab_stats` / `tab_advanced` 的年度彙總列（`grp.summary`）是 `aggregate_stats()` 把計數欄位加總後重算比率，即使該年只有一隊也一樣。API 提供的比率值（AVG、ERA…）只出現在多隊年份展開後的明細列。
+**季度彙總列一律重算**：基礎數據與進階數據的年度彙總列（`grp.summary`）是 `aggregate_stats()` 把計數欄位加總後重算比率，即使該年只有一隊也一樣。API 提供的比率值（AVG、ERA…）只出現在多隊年份展開後的明細列。
 
 ---
 
-## 1. 首頁 / 退役頁卡片（`index.j2` / `retired.j2`）
+## 1. 首頁 / 退役頁卡片（`pages/list.j2`、`render/views/listing.py`）
 
-| 顯示 | 模板變數 | 來源 |
+| 顯示 | 變數 | 來源 |
 |---|---|---|
 | 頭像 | `headshot_cdn_urls(mlb_id, player.latest_level_is_mlb)` | calc：最近一個有出賽的季度列是否為 MLB |
 | 中文名 / 英文名 | `player.name_tw` / `player.name_en` | `src/data/roster.json` / API: `people[0].fullName` |
 | 層級徽章（首頁） | `level_display(player.level, player.level_year)` | API: `currentTeam.id` → `/teams/{id}.sport.id`（`level_year` = 目標球季），僅限現役球員（`roster.is_active_player`）；非現役或無 currentTeam 時對 `season_stats` 最新年度呼叫 `highest_level_row()`，優先有出賽的列（`level_year` = 該季）。個人頁 hero 徽章同此欄位，退役頁卡片則是生涯最高層級（`highest_level_row(整個生涯)`），兩者定義不同。DB 存 tier key，舊制名稱（`A(Adv)` 等）由 `level_display` 依 `level_year` 產生 |
-| 層級徽章（退役頁） | `level_display(item.badge_level, item.badge_year)` | calc：生涯有出賽的最高層級（`highest_level_row`），年份取該列的 `year` |
+| 層級徽章（退役頁） | `card.level` | calc：生涯有出賽的最高層級（`highest_level_row`），年份取該列的 `year` |
 | 守位 | `player.position` | API: `primaryPosition.abbreviation` |
 | 生涯年份（退役頁） | `stat.years_range` | calc：`min(year)–max(year)` |
 | 投手 ERA / WHIP / K / W-L | `stat.era` `.whip` `.so` `.wins` `.losses` | 見下方「卡片數據列」 |
 | 打者 AVG / HR / OPS / SB | `stat.avg` `.hr` `.ops` `.sb` | 同上 |
-| 排序：層級 | `data-level-order` | calc：`level_rank(player.level)` |
-| 排序：最近出賽 | `item.last_game_date` | `game_logs` 最新一場 `date` |
+| 排序：層級 | `data-order` | calc：建置時依 `level_rank(player.level)` 排好的順序 |
+| 排序：最近出賽 | `card.last_game` | `game_logs` 最新一場 `date` |
 
 **卡片數據列**
-- 首頁：當年度 `season_stats` 列（API 原值），挑選順序：隊名 = `player.team` → 層級 = `player.level` → 當年最高層級（`render/pages.py::_pick_display_stat`）。
+- 首頁：當年度 `season_stats` 列（API 原值），挑選順序：隊名 = `player.team` → 層級 = `player.level` → 當年最高層級（`render/views/role_data.py::pick_display_stat`）。
 - 退役頁：生涯合計 `compute_career()`，計數加總後重算：
   - `AVG = H / AB`
   - `OPS = OBP + SLG`（兩者先各自捨入到三位，見 §0），`OBP = (H + BB + HBP) / (AB + BB + HBP + SF)`，`SLG = TB / AB`
@@ -49,24 +51,26 @@
 
 ---
 
-## 2. 球員頁 Hero（`player_detail.j2`）
+## 2. 球員頁 Hero（`pages/player/hero.j2`、`render/views/hero.py`）
 
-| 顯示 | 模板變數 | 來源 |
+| 顯示 | 變數 | 來源 |
 |---|---|---|
 | 層級徽章 | `level_display(player.level, player.level_year)` | 同 §1 |
 | 球隊 | `player.team` | API: `currentTeam.name`；缺值時同 §1 退回邏輯 |
 | 投打 | `player.pitch_hand` / `player.bat_side` | API: `pitchHand.description` / `batSide.description`（取首字） |
-| 數據條 | `latest_team_stat.*` | 當年度單一球隊列，挑選邏輯同首頁；投手另加 `IP`，打者另加 `RBI` |
-| 投手/打者切換 | `page_roles`（`partials/role_toggle.j2`） | 只在投打兩個角色都有出賽的球員頁出現，取代「投打 · 守位」文字；按鈕上的投打習慣同上一列（取首字）。預設 `page_roles[0]`（主要角色），切換狀態寫進網址 `?role=` |
-| 數據條年份標記 | `latest_team_stat_year` | 次要角色當季沒有出賽、且主要角色數據條有當季數據時，數據條改顯示次要角色最近一個有出賽球季的列（挑選邏輯同上），並標出該年份（`render/pages.py::_build_role_view` 的 `hero_fallback`）；主要角色數據條本身為空（如已退役）時次要角色也留空 |
+| 數據條 | `RoleData.hero_stat` | 當年度單一球隊列，挑選邏輯同首頁；投手另加 `IP`，打者另加 `RBI` |
+| 投手/打者切換 | `page_roles`（`role-switch` 零件） | 只在投打兩個角色都有出賽的球員頁出現，取代「投打 · 守位」文字；按鈕上的投打習慣同上一列（取首字）。預設 `page_roles[0]`（主要角色），切換狀態寫進網址 `?role=` |
+| 數據條年份標記 | `RoleData.hero_year` | 次要角色當季沒有出賽、且主要角色數據條有當季數據時，數據條改顯示次要角色最近一個有出賽球季的列（挑選邏輯同上），並標出該年份（`render/views/role_data.py::build_role_data` 的 `hero_fallback`）；主要角色數據條本身為空（如已退役）時次要角色也留空 |
 
 ---
 
 ## 3. 球員頁分頁
 
-### 3.1 球員資料（`tab_bio.j2`）
+分頁與區塊的登記表在 `render/tabs.py`，各區塊的資料由 `render/views/blocks.py` 的同名函式整理。
 
-| 顯示 | 模板變數 | 來源 |
+### 3.1 球員資料（`bio`）
+
+| 顯示 | 變數 | 來源 |
 |---|---|---|
 | 出生日期 | `player.birth_date` | API: `birthDate` |
 | 年齡 | `player.age` | calc：`今天年份 − 出生年 − (今天月日 < 生日月日 ? 1 : 0)` |
@@ -76,10 +80,10 @@
 | 狀態 | `player.status_display` / `status_category` | API: `rosterEntries[0].status`；分類見 `roster.py::categorize_roster_status` |
 | 下場比賽 | `next_game.opponent` `.is_home` `.game_time` `.venue` | API: `/schedule`（7 天窗口）；時間轉 UTC+8 |
 | 異動紀錄 | `transactions[].date` `.type` `.description` | API: `transactions[]`（`effectiveDate`、`typeDesc`、`description`） |
-| 生涯累計 | `total_career.*` | calc：`compute_career()`，公式同 §1 退役頁 |
-| 當季合計 | `season_combined.*` | calc：`compute_year_groups()` 當年那一組的 `summary`（與成績表年度列同一物件），當年度所有隊加總重算並經 `annotate_row` |
+| 生涯累計 | `RoleData.career` | calc：`compute_career()`，公式同 §1 退役頁 |
+| 當季合計 | `RoleData.season` | calc：`compute_year_groups()` 當年那一組的 `summary`（與成績表年度列同一物件），當年度所有隊加總重算並經 `annotate_row` |
 
-### 3.2 基礎數據（`tab_stats.j2`）
+### 3.2 基礎數據（`stats`）
 
 明細列為 `season_stats.stat_json` 的 API 原值；彙總列規則見 §0。
 
@@ -99,12 +103,12 @@
 
 | 顯示 | 變數 | 來源 |
 |---|---|---|
-| W/L / GS / SV / HLD / BF | `wins` `losses` `gs` `sv` `hld` `bf` | API: pitching 同名欄位 |
+| W-L / GS / SV / HLD / BF | `wins` `losses` `gs` `sv` `hld` `bf` | API: pitching 同名欄位 |
 | IP | `ip` | API: `inningsPitched`；彙總列 = `Σouts` 轉回記法 |
 | H / ER / HR / BB / HBP / SO | `hits` `earned_runs` `hr` `bb` `hbp` `so` | API: pitching `hits` `earnedRuns` `homeRuns` `baseOnBalls` `hitByPitch` `strikeOuts` |
 | ERA | `era` | API→calc：`ER × 9 / IP` |
 
-### 3.3 比賽紀錄（`tab_gamelogs.j2`）
+### 3.3 比賽紀錄（`gamelogs`）
 
 全部為 `game_logs.stats_json` 的 API 原值（`/people/{id}/stats?stats=gameLog`），不做本地計算。
 
@@ -133,7 +137,7 @@
 | 投球前球數 | `pre_balls` / `pre_strikes` | `preCount`；缺則由前一球 `count` 推算 |
 | 影片 | `video` | cache: `play_videos`（`/game/{pk}/content`，僅 MLB） |
 
-### 3.4 進階數據（`tab_advanced.j2`）
+### 3.4 進階數據（`advanced`）
 
 #### 3.4.1 歷年進階數據（`season_stats` 衍生）
 
@@ -271,7 +275,7 @@
 
 **各球數配球比例**（`pitch_usage_by_count` / `pitch_group_usage_by_count`）：`某球數區間內該球種球數 / 該區間總球數`，區間定義見 `constants.COUNT_USAGE_BUCKETS`，依投球**前**球數分組。
 
-### 3.5 守備數據（`tab_fielding.j2`）
+### 3.5 守備數據（`fielding`）
 
 全部為 API 原值（`season_stats.fielding_json`，來自 yearByYear `fielding` group），無本地計算。
 
@@ -283,7 +287,7 @@
 | DP / TP / TE | `dp` `tp` `throwing_errors` | `doublePlays` `triplePlays` `throwingErrors` |
 | RF/G / RF/9 | `range_factor_game` / `range_factor_9` | `rangeFactorPerGame` / `rangeFactorPer9Inn` |
 
-### 3.6 數據圖表（`tab_plot.j2`）
+### 3.6 數據圖表（`plot`）
 
 **賽季走勢圖**（`graph/season_trend.py`，排除季後賽）：每場為「季初至該場」的累積值；「All Levels」跨層級連續累加（不用 API 的逐層級累積值）。每場的逐球彙整與計數併入總帳後，直接呼叫下表的 `stats/` 函式計算，走勢圖本身不寫公式，因此最後一點與同範圍的球季值相同（wOBA 的最後一位例外，見下表）。
 
@@ -294,9 +298,9 @@
 | K% / BB%（投） | `ΣSO / ΣBF`、`ΣBB / ΣBF` |
 | K% / BB%（打） | `ΣSO / ΣPA`、`ΣBB / ΣPA` |
 | wOBA（打） | 同 §3.4.2 逐球版；分子分母為逐場 `compute_pa_outcome_totals` 小計相加，浮點相加順序與球季一次計算不同，最後一位可能不同（顯示至小數第三位不受影響） |
-| Exit Velocity | `ΣEV / BBE_ev`（對季初至今的 `bbe_ev` 呼叫 `compute_avg_ev`，與球季值同一個函式） |
-| HardHit% / Barrel% | `HardHit / BBE_ev`、`Barrels / BBE_ev` |
-| SweetSpot%（打） | 同 SwSp% |
+| Avg EV | `ΣEV / BBE_ev`（對季初至今的 `bbe_ev` 呼叫 `compute_avg_ev`，與球季值同一個函式） |
+| Hard-Hit% / Barrel% | `HardHit / BBE_ev`、`Barrels / BBE_ev` |
+| SwSp%（打） | 同 §3.4.2 |
 | Whiff% / CSW% / SwStr% / Chase% / Z-Contact% | 同 §3.4.3 |
 
 以上計數來自 `game_logs.stats_json`（ER、outs、H、AB、SO、BB、BF、PA）與 `pitches_json`（其餘）。
@@ -413,7 +417,6 @@ WP / LI / drama 在逐球層級也有同名節點，但實測恆為 0，所以�
 **其他**
 
 - `players.next_game_json.date` / `.status`：模板只用 opponent、is_home、game_time、venue
-- 傳入模板但桌機版沒用到的 context：`milb_career` `mlb_career` `all_stats` `game_logs` `years`
 
 ---
 

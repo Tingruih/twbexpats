@@ -1,9 +1,9 @@
 # Taiwan MLB Tracker 函式索引
 
-> 最後核對：2026-09-23
+> 最後核對：2026-12-24
 >
-> 範圍：`site_builder/` 全部 120 個 Python 檔案，以及 CLI `build.py`。
-> 第 1～8 章共盤點 261 個 function/method，包含公開函式、底線開頭的內部 helper、
+> 範圍：`site_builder/` 全部 139 個 Python 檔案，以及 CLI `build.py`。
+> 第 1～8 章共盤點 406 個 function/method，包含公開函式、底線開頭的內部 helper、
 > class method 與函式內 closure。清單以目前原始碼 AST 為準。
 
 這份文件是實作時的「先去哪個檔案、該呼叫哪個函式」導覽。每個表格都同時回答：
@@ -45,10 +45,10 @@ build.py
 │                                   → league_constant.pitching
 │                                   → stats.advanced
 └─ build
-   └─ render.pages → db.bundles
+   └─ render.site → db.bundles
                    → league_constant.batting
-                   → stats.* + graph.season_trend
-                   → Jinja2 templates + static assets
+                   → render.views → stats.* + graph.season_trend
+                   → render.parts（依 render.tabs 的登記表）→ src/ 樣板與靜態檔
 ```
 
 分層邊界：
@@ -123,7 +123,7 @@ build.py
 |  | `get_incomplete_history_ids(cur)` | 回傳 `history_synced = 0`（上次全歷史抓取有請求失敗）的 MLB ID set；`_run_pipeline` 把它們當首次同步再抓一次全歷史。 |
 | `db/game_logs.py` | `load_all_pitches_for_player(cur, mlb_id, role)` | 合併玩家該角色（`game_logs.role`，必填）所有 `pitches_json` 成 `{(year, sport_level): pitches}`；二刀流的投球與打擊逐球資料不會混在一起；只取例行賽（`game_type = REGULAR_SEASON_GAME_TYPE`），因為結果會併入只含例行賽數字的 season_stats；`sport_level` 為空的列不納入（對不到 season_stats 列，寫入端會記 warning）。 |
 | `db/bundles.py` | `load_player_bundle(cur, player_row)` | build 的主要讀取入口；建立 `(player, stats, logs)` 三元組，解析 JSON/date、計算年齡/status/headshot 層級、排序球季列，只讀主要角色（`primary_role(player.position)`）的 game_logs 列（經 `load_role_game_logs`）。 |
-|  | `load_role_game_logs(cur, mlb_id, role)` | 讀某球員某角色（`game_logs.role`）的 game_logs，日期新到舊，每筆 log 附 `game_type`/`is_postseason`（`game_type != REGULAR_SEASON_GAME_TYPE`）；`load_player_bundle` 讀主要角色、`render/pages.py` 另讀雙角色球員的次要角色。 |
+|  | `load_role_game_logs(cur, mlb_id, role)` | 讀某球員某角色（`game_logs.role`）的 game_logs，日期新到舊，每筆 log 附 `game_type`/`is_postseason`（`game_type != REGULAR_SEASON_GAME_TYPE`）；`load_player_bundle` 讀主要角色、`render/site.py` 另讀雙角色球員的次要角色。 |
 | `db/play_videos.py` | `save_play_videos(cur, game_pk, videos)` | 將一場比賽的 play-level mp4 URL upsert 到 `play_videos`；不自行 commit。 |
 |  | `mark_content_processed(cur, game_pk, videos_found)` | 記錄 `/content` 已處理及影片數；不自行 commit。 |
 |  | `content_fetch_candidates(cur, roster_ids, retry_cutoff_date)` | 回傳需要初抓或近期零影片重試的 MLB game PK。 |
@@ -316,7 +316,7 @@ wRC+ 所需的聯盟環境皆由 `league_constant/` 解析後以參數傳入。
 ### 3.7 `stats/tables/` — 球種與 split 表
 
 現在沒有 `combine_*` 或 `weighted.py`。跨層級顯示由
-`render.pages._build_statcast_entries()` 合併同年度原始 pitches，再重新呼叫
+`render.views.statcast.build_statcast_entries()` 合併同年度原始 pitches，再重新呼叫
 `role_statcast.compute_statcast(role, ...)`；因此不同欄位的分母與
 EV90 等百分位不會被錯誤加權。
 
@@ -417,65 +417,107 @@ EV90 等百分位不會被錯誤加權。
 
 ## 5. render/ — 靜態網站渲染
 
-### 5.1 Jinja 環境、filters 與 URL
+資料流：`site.py` 讀 DB → `views/` 把資料整理成純資料 → `parts.py` 依 `tabs.py` 的登記表渲染區塊 → `src/` 的樣板。
+前端零件與 JS 函式見 `docs/frontend_components.md`。
+
+| 檔案 | 內容 |
+|---|---|
+| `render/tabs.py` | **登記表**：每個分頁有哪些區塊、資料函式、是否逐年分檔、篩選、圖表、空狀態文字。只有 dataclass／enum（`Split`、`Filter`、`Block`、`Chart`、`Tab`）與常數 `CHARTS`、`TABS`，無函式。 |
+| `render/groups.py` | 球員群組（目前只有台灣）的列表頁文案、SEO 與選單。 |
+| `render/fields/` | 欄位定義：型別、指標、每張表的欄位。 |
+| `render/views/` | 資料整理；輸出不含 HTML。 |
+
+### 5.1 全站輸出與靜態檔
 
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `render/__init__.py` | 無新函式 | Re-export `build_static_site`。 |
-| `render/env.py` | `create_jinja_env(template_dir=None, base_url="/", site_url=SITE_URL)` | 建立 Jinja environment，註冊顯示 filters、level helper（`level_display`/`level_label` filter、`is_mlb`/`COMBINED_LEVEL` global、角色值 `PITCHER`/`BATTER` global）、站內連結（以 `base_url` 為前綴：`page_url`/`player_url`/`retired_player_url`/`static_url`、`RETIRED_INDEX_PATH`）與對外絕對 URL（以 `site_url` 為前綴：`absolute_url`/`site_url`）、headshot，以及後端生成的球種顯示資料、標籤 CSS 與「分類」欄 tooltip 文字（`pitch_group_tooltip`）等 globals。 |
-| `render/filters.py` | `pitch_legend(rows)` | 將表格實際出現的球種依既有列序整理成中英對照 JSON；略過無中文對照與重複名稱，空結果回 `None`，供 tooltip 的 `data-legend`。 |
-|  | `floatformat(value, digits=2)` | 固定位數格式，經 `round_half_up` 四捨五入；`None`、Jinja `Undefined`、無法解析（`.---`、`-.--`、`""`）顯示 `-`。也接受 API 數字字串（`".250"` → `0.250`），所以舊 DB 列與 `game_logs.stats_json` 的比率都走它。 |
-|  | `default_if_none(value, fallback="-")` | 只在 `None` 時套 fallback，不把合法的 0 當空。 |
-|  | `num_dash(value)` | 數值直接顯示，`None`/空字串顯示 `-`。 |
-|  | `_json_html_safe(s)` | 轉義 `</`，避免 JSON 提前關閉 `<script>`。 |
-|  | `tojson_safe(value)` | JSON serialize + HTML-safe `Markup`，供一般 script payload。 |
-|  | `jsonld(value)` | 緊湊 JSON-LD serialize + HTML-safe `Markup`。 |
-|  | `pct_fmt(value, digits=1)` | decimal fraction 以十進位乘 100 後經 `round_half_up` 轉百分比字串。 |
-| `render/urls.py` | `headshot_cdn_urls(mlb_id, latest_level_is_mlb)` | 依最近實際出賽層級決定 MLB/MiLB CDN 主備 URL 順序。 |
-|  | `player_page_path(mlb_id, is_retired=False)` | **球員頁路徑的唯一定義**（相對網站根目錄，如 `player/123/`、`retired/player/123/`）；連結、canonical/sitemap/JSON-LD、寫檔位置（`out_dir / path`）都由它推導。常數 `RETIRED_INDEX_PATH = "retired/"` 是退役列表頁路徑的唯一定義。 |
-|  | `normalize_base_url(base_url)` | 站內連結前綴統一成 `/…/`；空字串（configure-pages 自訂網域時的 `base_path`）視為 `/`。 |
-|  | `make_url_helpers(base_url)` | 回傳 `(page_url, player_url, retired_player_url, static_url)` 四個已綁 base URL 的 closure，供 Jinja globals。 |
-|  | `make_url_helpers.page_url(path="")` | closure；任意站內路徑（如 `RETIRED_INDEX_PATH`）加上 base URL 前綴。 |
-|  | `make_url_helpers.player_url(mlb_id)` | closure；`page_url(player_page_path(mlb_id))`。 |
-|  | `make_url_helpers.retired_player_url(mlb_id)` | closure；`page_url(player_page_path(mlb_id, is_retired=True))`。 |
-|  | `make_url_helpers.static_url(path)` | closure；產生靜態資產相對 URL。 |
-|  | `make_absolute_url(site_url)` | 以對外正式網址建立絕對 URL closure，回 `(site_root, absolute_url)`；與站內 `base_url` 無關，本機 build 的 canonical 也指向正式站。 |
-|  | `make_absolute_url.absolute_url(path="")` | closure；`site_url` + 相對路徑的 canonical 絕對 URL。 |
+| `render/site.py` | `build_static_site(db_path, output_dir, base_url="/", roster_file=None, update_constants=False, site_url=SITE_URL)` | 唯一全站入口。先確認 DB 可用、登記表合法，才刪除並重建 output；接著寫靜態檔、標注 wRC+、投影角色、切現役/退役、寫列表頁、球員頁、404、sitemap/robots/`.nojekyll`。 |
+|  | `_open_database(db_path)` | 開 DB；檔案不存在或沒有球員時 `SystemExit`，不動到既有輸出。 |
+|  | `_load_bundles(conn, roster_ids)` | 名冊球員的 `(player, stats, logs)`；名冊為空時載入全部。 |
+|  | `_write_page(out_dir, path, html)` | 寫成 `<path>index.html`。 |
+|  | `_write_list_page(env, out_dir, page, cards, structured_data=None)` | 渲染一個列表頁。 |
+|  | `_load_roles(cur, player, stats, logs, stats_by_role, year)` | 球員頁的 `RoleData` 清單，主要角色在前；雙角色球員把逐場紀錄與守備分到各角色。 |
+|  | `_write_player_page(env, out_dir, player, roles, is_retired, videos_by_game)` | 寫逐球 JSON、逐年內容檔與主頁。 |
+| `render/assets.py` | `collect_assets(src_dir)` | 收集 `src/` 的 CSS、JS、圖片成 `Assets`（不寫檔）；`version` 由內容算出。 |
+|  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色。 |
+|  | `Assets.modules()` / `Assets.core_modules()` | property；全部 JS 模組、每頁都要的 `core/` 模組。 |
+|  | `Assets.components()` | `{零件名稱: 模組路徑}`，只含與資料夾同名的 JS。 |
+|  | `write_assets(assets, static_dir)` | 寫檔。 |
+|  | `import_map(assets, page_url, static_path)` | import map JSON，讓模組之間的相對引用也帶版本。 |
+| `render/env.py` | `create_jinja_env(template_dir=None, base_url="/", site_url=SITE_URL, asset_version="")` | 建立 Jinja environment（樣板根目錄 `src/`、`StrictUndefined`），註冊 filters 與 URL helper。 |
+| `render/parts.py` | `PartRenderer(env, out_dir, owner, template_dir)` | 把一位擁有者（球員）的區塊渲染出來並寫入逐年檔案。其他頁面要用區塊時，傳入自己的 owner 與樣板資料夾。 |
+|  | `PartRenderer.block(block, data)` | 區塊外框 HTML；沒有資料又沒有設定空狀態文字時回 `None`。 |
+|  | `PartRenderer.layouts(block)` | 依樣板檔案是否存在決定桌機/手機分開或共用；登記不合法時 `ValueError`。 |
+|  | `PartRenderer._exists(name)` / `_render(name, data, role)` / `_content(block, layout, data, role)` | 樣板是否存在、渲染樣板、渲染一個版面的內容（沒有專屬樣板的表格直接用共用零件）。 |
+|  | `PartRenderer._write(block, role, year, suffix, content)` / `_source(block, role, year, part)` | 寫一個逐年檔案並回帶版本的網址；一個年份的層級選項與各版面網址。 |
+|  | `PartRenderer._filters(block, role, years)` | 篩選列的選項。 |
+|  | `_for_role(value, role)` / `_compact(html)` / `_template_names(env)` | 取角色對應的值、去掉換行縮排、快取樣板清單。 |
+|  | `render_panels(renderer, roles)` | 球員頁所有分頁的 `Panel`；`roles[0]` 是主要角色。 |
+|  | `validate_tabs(renderer, tabs=TABS)` | 檢查登記表，不合法時 build 失敗。 |
 
-### 5.2 SEO 與 pitch-log 輸出
+`build_static_site()` 會刪除並重建指定 `output_dir`；呼叫端必須傳入明確且安全的輸出路徑。
+
+### 5.2 欄位定義、filters 與 URL
+
+| 檔案 | 所有函式 | 功能與定位 |
+|---|---|---|
+| `render/groups.py` | `Group.pages()` | property；群組的現役頁與退役頁（沒有退役頁時只有一個）。 |
+| `render/fields/types.py` | `_raw(value)` / `_rate(digits)` | 欄位型別的格式函式。型別決定格式、對齊與用哪個零件顯示。 |
+| `render/fields/metrics.py` | 無函式 | `METRICS`：**每個數據的名稱、說明、公式的唯一來源**。 |
+| `render/fields/tables.py` | `resolve(ref)` / `fields(*refs)` | 指標代號或 `Col` → `Field`；代號未定義時 `KeyError`。 |
+|  | `Field.text(values)` | 依型別格式化一列資料中的這個欄位。 |
+|  | `client_field(field)` | 前端 JS 需要的欄位定義（逐球紀錄、走勢圖）。 |
+|  | `_scoped(scope, *names)` / `_discipline_cards(*extra)` / `_batted_ball_cards(*extra)` / `_game(code, key, tip, **overrides)` / `_pick(group, *names)` | 組出 `TABLES` 的小工具，避免投手與打者各列一次相同欄位。 |
+| `render/filters.py` | `pitch_legend(rows)` | 球種表格實際出現的球種 → 中英對照 JSON，供 tooltip 的 `data-legend`；空結果回 `None`。 |
+|  | `floatformat(value, digits=2)` | 固定位數格式，經 `round_half_up`；`None`、Jinja `Undefined`、無法解析（`.---`、`-.--`、`""`）顯示 `-`。也接受 API 數字字串（`".250"` → `0.250`）。 |
+|  | `num_dash(value)` | 數值直接顯示，`None`/空字串顯示 `-`。 |
+|  | `pct_fmt(value, digits=1)` | decimal fraction 乘 100 後經 `round_half_up` 轉百分比字串。 |
+|  | `_json_html_safe(s)` | 把所有 `<` 寫成 `\u003c`，內嵌的 JSON 不可能提前關閉 `<script>`。 |
+|  | `tojson_safe(value)` / `jsonld(value)` | JSON／JSON-LD serialize + HTML-safe `Markup`。 |
+| `render/urls.py` | `headshot_cdn_urls(mlb_id, latest_level_is_mlb)` | 依最近實際出賽層級決定 MLB/MiLB CDN 主備 URL 順序。 |
+|  | `player_page_path(mlb_id, is_retired=False)` | **球員頁路徑的唯一定義**（相對網站根目錄）；連結、canonical/sitemap/JSON-LD、寫檔位置都由它推導。常數 `RETIRED_INDEX_PATH`、`STATIC_PATH` 也在此檔。 |
+|  | `part_path(owner, role, block, year, suffix)` | 逐年內容檔的路徑 `data/parts/{owner}/{role}/{block}-{year}.{suffix}`。 |
+|  | `normalize_base_url(base_url)` | 站內連結前綴統一成 `/…/`；空字串視為 `/`。 |
+|  | `make_url_helpers(base_url, asset_version="")` | 回 `(page_url, static_url)`。closure：`.page_url(path="")` 任意站內路徑、`.static_url(path)` 帶版本的靜態檔。 |
+|  | `make_absolute_url(site_url)` | 回 `(site_root, absolute_url)`；closure `.absolute_url(path="")` 為 canonical 絕對 URL，與 `base_url` 無關。 |
+
+### 5.3 SEO 與 pitch-log 輸出
 
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `render/seo.py` | `player_display_name(player)` | 組合中文/英文顯示名稱。 |
 |  | `player_description(player)` | 依球員、位置、球隊/層級產生 meta description。 |
-|  | `index_structured_data(absolute_url, player_data)` | 建立首頁 WebSite + ItemList JSON-LD。 |
-|  | `player_structured_data(absolute_url, player, is_retired=False)` | 建立球員 Person + BreadcrumbList JSON-LD。 |
-|  | `write_robots(out_dir, sitemap_url)` | 寫 `robots.txt`。 |
-|  | `write_sitemap(out_dir, urls)` | 寫 XML sitemap。 |
+|  | `list_structured_data(absolute_url, page, players)` | 列表頁的 WebSite + ItemList JSON-LD。 |
+|  | `player_structured_data(absolute_url, player, is_retired=False)` | 球員 Person + BreadcrumbList JSON-LD。 |
+|  | `write_robots(out_dir, sitemap_url)` / `write_sitemap(out_dir, urls)` | 寫 `robots.txt`、XML sitemap。 |
 | `render/pitch_log.py` | `summarize_pitch_for_display(p, video_map=None, include_video=False)` | 將完整 pitch dict 投影成前端需要的精簡欄位；可按 `play_id` 附 mp4。 |
-|  | `write_pitch_log_files(logs_by_year, out_dir, normalized_base_url, mlb_id, videos_by_game=None, role_dir=None)` | 每場輸出獨立延遲載入 JSON，並在 log 摘要附 `pitch_data_url`/`pitch_count`；`role_dir` 給雙角色球員的次要角色，檔案放 `data/pitchlogs/{mlb_id}/{role}/`，避免同一場又投又打時以 game_id 命名互相覆寫。 |
+|  | `write_pitch_log_files(logs_by_year, out_dir, normalized_base_url, mlb_id, videos_by_game=None, role_dir=None)` | 每場輸出獨立延遲載入 JSON，並在 log 附 `pitch_data_url`/`pitch_count`；`role_dir` 給雙角色球員的次要角色，檔案放 `data/pitchlogs/{mlb_id}/{role}/`，避免同一場又投又打時互相覆寫。 |
 
-### 5.3 `render/pages.py` — payload 塑形與全站輸出
+### 5.4 `render/views/` — 資料整理
 
-| 函式 | 功能與定位 |
-|---|---|
-| `_pick_display_stat(stats_current, player)` | 首頁/hero 代表列優先序：同隊 → 同目前層級 → 最高已出賽層級。 |
-| `_statcast_row_qualifies(role, s)` | 有 Statcast 即納入；沒有 Statcast 時，只有 `publishes_constants(level,year)` 涵蓋且已有計算 wRC+ 的打者列可納入 advanced 區。 |
-| `_first_not_none(rows, field)` | 找同組列第一個實值，供只寫在其中一列的整季欄位。 |
-| `_merge_level_rows(rows, role)` | 合併同 `(year,tier)` 的轉隊列（已投影到 `role`）：以 `aggregate_stats(rows, role)` / `annotate_row(merged, role)` 重加 counting/rates、IP-weighted FIP，取同層固定的 `lg_era` 重算 xWPCT，並取回 WAR/expected/saber/wRC+。 |
-| `_pooled_year_pitches(logs)` | 從已解析 game logs 建 `{year: pitches}`，只採計例行賽 log（排除 `is_postseason`），跨層級合計時不重讀 DB。 |
-| `_build_statcast_entries(role, stats, logs)` | 建 `{year: entries}`；同層轉隊去重，多層級球季把原始 pitches pooling 後以 `compute_statcast(role, ...)` 完整重算 `_combined`。`role` 是該檢視的角色（雙角色球員的次要角色也走這裡），不是守位。 |
-| `_page_roles(player, stats)` | 球員頁提供的角色檢視（主要角色在前）；只有投打兩個角色都有出賽（`appeared_roles`）才回傳兩個角色、頁面出現投手/打者切換。 |
-| `_row_in_role(row, role)` | 某列（投影前原始列）是否列在該角色檢視：先看 `appeared_roles`，都沒有時看該角色自己的出賽數（`gp`/`p_gp`，如只代守沒打席），兩角色都沒出賽才兩邊都列。 |
-| `_logs_in_role(logs_by_role, role)` | 雙角色球員某角色檢視要列的逐場紀錄：每場把兩個角色的 gameLog split 合成一列（PA/BF/IP/`gamesPlayed`）交給 `_row_in_role`；排除 gameLog API 在有投球的比賽另回的 0 PA hitting split，代守/代跑（當場沒投球）仍留在打者檢視。 |
-| `_fielding_in_role(fielding, role)` | 雙角色球員某角色檢視要列的守備列：依守位 `primary_role(position)` 分流（`P` 歸投手，其餘含 `DH` 歸打者）。 |
-| `_build_role_view(stats, logs, role, player, year, fielding, hero_fallback=False)` | 一個角色檢視的樣板變數（成績表年度分組、生涯、hero 代表列、本季合計、逐場、守備、走勢圖、Statcast）；`logs`／`fielding` 由呼叫端先篩成該角色（`_logs_in_role`／`_fielding_in_role`）；`hero_fallback` 讓次要角色在當季沒出賽時 hero 改顯示最近一季（`latest_team_stat_year`）。 |
-| `_inline_css_imports(css_path, seen=None)` | 遞迴展開 CSS `@import`，用 `seen` 防循環且維持 cascade 順序。 |
-| `_bundle_css(static_out_dir)` | build 時把 `style.css` import graph 壓成單檔，減少瀏覽器 request waterfall。 |
-| `build_static_site(db_path, output_dir, base_url="/", roster_file=None, update_constants=False, site_url=SITE_URL)` | 唯一全站入口：重建 output、複製/壓平 static、初始化 Jinja/DB、載入 roster bundles、以 `BattingConstants.for_level` 標注 wRC+，再對每列 season_stats 呼叫 `positions.project_role(row, primary_role(position))`（之後一律讀不帶前綴的 key；雙角色球員投影前先深拷貝原始列給次要角色檢視用），切現役/退役、組球員/圖表/pitch-log payload、渲染所有 HTML、寫 sitemap/robots/`.nojekyll`。 |
-
-`build_static_site()` 會刪除並重建指定 `output_dir`；呼叫端必須傳入明確且安全的輸出
-路徑。純資料塑形應優先放進上面的 `_merge_*` / `_build_*` helper，避免讓主入口繼續膨脹。
+| 檔案 | 所有函式 | 功能與定位 |
+|---|---|---|
+| `views/role_data.py` | `build_role_data(stats, logs, role, player, year, fielding, next_game=None, hero_fallback=False)` | 組出 `RoleData`（一位球員、一個角色的所有資料），是所有區塊函式的輸入；`logs`／`fielding` 必須已只含該角色。`hero_fallback` 讓次要角色在當季沒出賽時 hero 改顯示最近一季。 |
+|  | `pick_display_stat(stats_current, player)` | 首頁/hero 代表列優先序：同隊 → 同目前層級 → 最高已出賽層級。 |
+|  | `prepare_role_stats(player, stats)` | 先用原始出賽紀錄分組，再投影各角色的成績列；回 `{role: rows}`，主要角色在前。 |
+|  | `_page_roles(player, stats)` | 頁面提供的角色；投打都有出賽（`appeared_roles`）才有兩個。 |
+|  | `_row_in_role(row, role)` | 投影前的原始列是否列在該角色：先看 `appeared_roles`，都沒有時看該角色自己的出賽數，兩角色都沒出賽才兩邊都列。 |
+|  | `logs_in_role(logs_by_role, role)` | 雙角色球員某角色要列的逐場紀錄；closure `.in_role(game_id)` 把兩個角色的 split 合成一列交給 `_row_in_role`，排除 API 另回的 0 PA hitting split。 |
+|  | `fielding_in_role(fielding, role)` | 守備列依守位 `primary_role(position)` 分流。 |
+|  | `collect_fielding(stats)` / `group_logs_by_year(logs)` / `_latest_rows(stats, year)` | 攤平守備列、逐場紀錄依年份分組、某年有出賽的列（層級高到低）。 |
+| `views/statcast.py` | `build_statcast_entries(role, stats, logs)` | 建 `{year: entries}`；同層轉隊去重，多層級球季把原始 pitches 合併後以 `compute_statcast(role, ...)` 完整重算 `_combined`。 |
+|  | `_statcast_row_qualifies(role, s)` | 有 Statcast 即納入；沒有時，只有 `publishes_constants` 涵蓋且已有計算 wRC+ 的打者列可納入。 |
+|  | `_merge_level_rows(rows, role)` | 合併同 `(year,tier)` 的轉隊列：重加 counting/rates、IP-weighted FIP、以同層固定 `lg_era` 重算 xWPCT，並取回 WAR/expected/saber/wRC+。 |
+|  | `_first_not_none(rows, field)` / `_pooled_year_pitches(logs)` | 同組列第一個實值；`{year: pitches}`，只採計例行賽。 |
+| `views/rows.py` | `season_rows(year_groups, current_year)` / `statcast_rows(by_year, current_year, need=None)` / `fielding_rows(entries, current_year)` / `game_rows(logs, year, role)` / `plain_rows(entries)` | 各種表格的 `Row`（扁平 `values`、列的類型、是否本季、明細）；桌機與手機共用。 |
+|  | `Row.is_total()` | property；層級欄顯示「合計」。 |
+|  | `with_record(stat)` / `_team_values(stat)` / `_statcast_values(entry, year)` | 附上 `W-L`、層級與球隊、攤平一個層級的 Statcast。 |
+| `views/blocks.py` | `profile` `next_game` `transactions` `career` `seasons` `statcast` `batted_ball` `fielding` `game_logs` `arsenal` `pitch_charts` `season_trend`（皆為 `(d: RoleData)`） | 登記表引用的區塊函式。逐年分檔的回 `{年份: YearPart}`；沒有資料回空值，顯示登記表的空狀態文字。 |
+|  | `_entry_levels(entries, year)` / `_usage(usage)` / `_pitcher_side(split)` / `_batter_side(split)` | 球種分析的層級選項、各球數配球比例、一個左右側的資料。 |
+|  | `_if_any(chart, key)` / `_usage_by_side(splits)` / `_trend_part(levels)` | 圖表資料；沒有任何一球時為 `None`。closure `_trend_part.options(keys)` 為層級選項。 |
+| `views/hero.py` | `hero(player, roles)` / `_hand(player, role)` | 球員頁摘要；兩個角色時附切換按鈕的資料。 |
+| `views/listing.py` | `active_cards(bundles, year)` / `retired_cards(bundles)` / `_card(player, *, ...)` / `last_game_date(logs)` | 列表頁卡片資料與排序。 |
 
 ---
 
@@ -484,13 +526,13 @@ EV90 等百分位不會被錯誤加權。
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `graph/__init__.py` | 無函式 | 圖表 payload 套件標記。 |
-| `graph/movement.py` | `compute_pitch_movement_chart(pitches, max_points=COMPUTE_MAX_POINTS)` | 產生投手逐球 HB/IVB、球種及可用的球速/轉速點位，並按上限降採樣；單層級與跨層級都直接從原始 pitches 計算；球種佔比走 `pitch_type_shares`（分母為降採樣前的點數）。每個點輸出為固定順序的 `[type,hb,ivb,velo,spin]` 陣列（缺 velo/spin 補 `None`）以省 payload，球種中英文名改由前端 `pitch_type_display` global 查表。 |
+| `graph/movement.py` | `compute_pitch_movement_chart(pitches, max_points=COMPUTE_MAX_POINTS)` | 產生投手逐球 HB/IVB、球種及可用的球速/轉速點位，並按上限降採樣；單層級與跨層級都直接從原始 pitches 計算；球種佔比走 `pitch_type_shares`（分母為降採樣前的點數）。每個點輸出為固定順序的 `[type,hb,ivb,velo,spin]` 陣列（缺 velo/spin 補 `None`）以省 payload，球種中英文名由前端 `charts/kit/pitches.js` 查表。 |
 | `graph/plinko.py` | `_empty_plinko_nodes()` | 建立固定 count nodes 的零值 payload。 |
 |  | `_empty_plinko_edges()` | 建立固定 count transitions 的零值 payload。 |
 |  | `compute_pitch_plinko(pitches, *, split_field, split_specs)` | 依打者/投手慣用手 split，先以 `filter_known_pitch_events` 排除未知/非投球事件、並只保留 pre-count 在圖上的球，再累計 count node 與 transition edge，輸出前端 Pitch Plinko 結構；整體與各節點的球種佔比都走 `pitch_type_shares`（節點內同顆數依整體用量排序）。 |
 | `graph/season_trend.py` | `_merge(acc, part)` | 逐場合併：數字相加、清單串接到 *acc* 的清單；其他型別丟 `TypeError`，強迫新欄位明確決定合併方式。 |
 |  | `_Totals.empty()` / `_Totals.of_game(log)` / `_Totals.add(other)` | 逐場累積總帳（dataclass），分 `box`（gameLog 計數）、`agg`（`aggregate_pitches`）、`pa`（`compute_pa_outcome_totals`）三本帳；`of_game` 每場只彙整自己的球，`add` 只併進 `empty()` 建出的總帳，不改動被併入的單場。 |
-|  | `TrendMetric(key, label, compute)` | 走勢圖指標定義（frozen dataclass）；`compute(totals)` 只把總帳交給 `stats/` 的 compute_*，不寫公式。`PITCHER_TREND_METRICS` / `BATTER_TREND_METRICS` 為公式表，`*_TREND_STAT_OPTIONS` 由它產生。 |
+|  | `TrendMetric(key, compute)` | 走勢圖指標定義（frozen dataclass）；`compute(totals)` 只把總帳交給 `stats/` 的 compute_*，不寫公式。`PITCHER_TREND_METRICS` / `BATTER_TREND_METRICS` 為公式表；名稱與格式在 `render/fields/tables.py` 的 `TREND`。 |
 |  | `_cumulative_points(games, metrics, badge_year=None)` | 依序把 `(log, _Totals)` 併進總帳，每場對總帳算一次全部指標；`badge_year` 有值時每點附層級（All Levels 用）。 |
 |  | `_build_year_entry(year_logs, year, metrics)` | 一季：每場彙整一次，依層級分組建立各層級序列；多層級時再以同一批單場總帳建立不中斷的 `_all` 序列。 |
 |  | `_build_trend_by_year(logs_by_year, metrics)` | 逐年呼叫 `_build_year_entry`；只採計有日期的例行賽 game log（`not log.is_postseason`）。 |
@@ -638,16 +680,16 @@ method 和 closure 也計入。第 1～8 章目前應有：
 
 | 章節 | Python 檔案 | 函式 / method |
 |---|---:|---:|
-| `api/` | 9 | 24 |
-| `db/` | 8 | 18 |
+| `api/` | 9 | 25 |
+| `db/` | 8 | 19 |
 | `league_constant/` | 4 | 21 |
-| `stats/` | 74 | 120 |
-| `sync/` | 6 | 34 |
-| `render/` | 7 | 36 |
+| `stats/` | 74 | 123 |
+| `sync/` | 6 | 37 |
+| `render/` | 22 | 115 |
 | `graph/` | 4 | 13 |
 | `util/` | 7 | 26 |
-| 頂層 `__init__/constants/levels/positions/roster` | 5 | 20 |
-| **合計** | **124** | **312** |
+| 頂層 `__init__/constants/levels/positions/roster` | 5 | 27 |
+| **合計** | **139** | **406** |
 
 修改程式後可用下列唯讀檢查快速找出漏列：
 
@@ -671,8 +713,10 @@ rg -n '^(async )?def |^ +((async )?def )' site_builder
 | 新逐球分類 | `stats/core/pitches.py` 或專責 stats 模組 | pitcher/batter Statcast 入口及相關 table |
 | 新打擊紀律率 | `stats/discipline/` | `discipline_metrics()` 或只掛球種表，依統計層級決定 |
 | 新球種表 | `stats/tables/` | pitcher/batter Statcast 入口、split 組裝與模板 |
-| 新圖表 | `graph/` | `render/pages.py` payload 與前端模板/JS |
-| 新頁面輸出 | `render/pages.py` 或拆出的 render helper | SEO、URL helper、sitemap 與模板 |
+| 新圖表 | `graph/` | `render/tabs.py` 的 `CHARTS`、`render/views/blocks.py`、`src/components/composite/charts/<名稱>.js` |
+| 新的分頁內容 | `render/views/blocks.py` | `render/tabs.py` 登記一個 `Block`；需要專屬版面才加 `src/pages/player/blocks/` 樣板 |
+| 新的顯示欄位 | `render/fields/metrics.py` | `render/fields/tables.py` 該表格的欄位清單、`docs/fields.md` |
+| 新頁面輸出 | `render/site.py` 與 `src/pages/` | SEO、URL helper、sitemap 與模板 |
 | 新 API 欄位 | `sync/field_maps.py` 或 `sync/extract.py` | DB JSON schema 消費端與本文件 |
 
 最重要的資料正確性原則：跨球隊/層級合併率或百分位時，優先合併原始 counting
