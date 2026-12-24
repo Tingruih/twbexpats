@@ -73,24 +73,24 @@ def _collect(page: Page, selectors: dict[str, str]) -> dict[str, Box]:
 # 因此**每一張球員頁底片上的 y 座標都相同** —— 鏡頭可以停在同一個鏡位，只把
 # 底片換成另一個分頁，看起來就是「按下去，內容換了」，完全不需要轉場特效。
 TAB_SELECTORS = {
-    "tab_nav": ".page-desktop .tab-nav",
-    "tab_gamelogs": '.page-desktop .tab-label[data-tab="gamelogs"]',
-    "tab_advanced": '.page-desktop .tab-label[data-tab="advanced"]',
-    "tab_plot": '.page-desktop .tab-label[data-tab="plot"]',
+    "tab_nav": "nav.tabs",
+    "tab_gamelogs": '.tabs__button[data-tab="gamelogs"]',
+    "tab_advanced": '.tabs__button[data-tab="advanced"]',
+    "tab_plot": '.tabs__button[data-tab="plot"]',
 }
 
 
 # ── §1 首頁 ────────────────────────────────────────────────────
 
 HOME_SELECTORS = {
-    "sort_bar": "#sort-bar",
-    "btn_recent": "#btn-recent",
-    "btn_level": "#btn-level",
-    "grid": "#player-grid",
-    "card_1": "#player-grid .player-card:nth-child(1)",
-    "card_2": "#player-grid .player-card:nth-child(2)",
-    "card_3": "#player-grid .player-card:nth-child(3)",
-    "row_1": "#player-grid",
+    "sort_bar": ".player-card__sort",
+    "btn_recent": '[data-sort="recent"]',
+    "btn_level": '[data-sort="level"]',
+    "grid": ".player-card__grid",
+    "card_1": ".player-card__grid .player-card:nth-child(1)",
+    "card_2": ".player-card__grid .player-card:nth-child(2)",
+    "card_3": ".player-card__grid .player-card:nth-child(3)",
+    "row_1": ".player-card__grid",
 }
 
 
@@ -105,17 +105,16 @@ def capture_home(page: Page) -> Plate:
 
 
 # 在瀏覽器內補上 FLIP 重排動畫。
-# 網站的 sortCards() 是直接 appendChild，卡片會瞬間跳位；宣傳片需要看得見的位移過程，
+# 網站排序時直接重排 DOM，卡片會瞬間跳位；宣傳片需要看得見的位移過程，
 # 所以先記錄舊位置，重排後用 transform 把卡片推回原位，再由 Python 逐幀播放。
 _FLIP_JS = """
 () => {
-    const grid = document.getElementById('player-grid');
-    const cards = Array.from(grid.querySelectorAll('.player-card'));
-    const btnLevel = document.getElementById('btn-level');
-    const btnRecent = document.getElementById('btn-recent');
+    const cards = Array.from(document.querySelectorAll('.player-card'));
+    const btnLevel = document.querySelector('[data-sort="level"]');
+    const btnRecent = document.querySelector('[data-sort="recent"]');
     const before = cards.map(c => c.getBoundingClientRect());
 
-    window.sortCards('recent');
+    btnRecent.click();
 
     const after = cards.map(c => c.getBoundingClientRect());
     const deltas = cards.map((c, i) => ({
@@ -131,11 +130,11 @@ _FLIP_JS = """
             if (t >= 1) { d.el.style.transform = ''; d.el.style.willChange = ''; }
             else { d.el.style.transform = `translate(${d.dx * k}px, ${d.dy * k}px)`; }
         }
-        // sortCards() 會立刻把選中態切到「最近出賽」，但動畫的第 0 幀代表的是
+        // 按下後網站會立刻把選中態切到「最近出賽」，但動畫的第 0 幀代表的是
         // 「游標尚未按下」的時刻 —— 此時按鈕必須仍停在「層級」，否則會出現
         // 還沒點擊按鈕就先亮起的穿幫。
-        btnLevel.classList.toggle('sort-btn-active', t <= 0);
-        btnRecent.classList.toggle('sort-btn-active', t > 0);
+        btnLevel.setAttribute('aria-pressed', String(t <= 0));
+        btnRecent.setAttribute('aria-pressed', String(t > 0));
     };
     window.__flip(0);
     return deltas.filter(d => d.dx || d.dy).length;
@@ -169,7 +168,7 @@ def capture_home_flip(page: Page, frames: int) -> Sequence:
     # 重排底定後，補上鄧愷威（宣傳片主角）卡片的最終位置，供後續鏡頭推近點擊。
     # 用 href 選取而非 nth-child，才不受排序結果影響。
     feature_box = browser.element_box(
-        page, f'#player-grid .player-card[href="/{player_page_path(config.FEATURE_PLAYER)}"]'
+        page, f'.player-card[href="/{player_page_path(config.FEATURE_PLAYER)}"]'
     )
     if feature_box:
         boxes = boxes | {"card_feature": feature_box}
@@ -181,10 +180,10 @@ def capture_home_flip(page: Page, frames: int) -> Sequence:
 # ── §2 球員資料頁 ──────────────────────────────────────────────
 
 BIO_SELECTORS = {
-    "hero": ".profile-hero",
-    "avatar": ".hero-avatar",
-    "hero_stats": ".hero-stats-strip",
-    "bio_grid": "#panel-bio .bio-grid",
+    "hero": ".player-hero",
+    "avatar": ".player-hero .avatar",
+    "hero_stats": ".player-hero .stat-strip",
+    "bio_grid": '[data-panel="bio"]',
 }
 
 
@@ -200,14 +199,14 @@ def capture_profile(page: Page) -> Plate:
 # ── §3 進階數據與球種分析 ──────────────────────────────────────
 
 ADVANCED_SELECTORS = {
-    "yearly": "#stats-table-adv",
-    "statcast": "#stats-table-sc",
-    "discipline": "#stats-table-pd",
-    "batted_ball": "#stats-table-bb",
-    "arsenal_pitch": "#panel-advanced .arsenal-subsection:nth-of-type(1)",
-    "arsenal_result": "#panel-advanced .arsenal-subsection:nth-of-type(2)",
-    "arsenal_count": "#panel-advanced .arsenal-subsection:nth-of-type(3)",
-    "arsenal_all": "#panel-advanced .arsenal-table-stack",
+    "yearly": '[data-block="season_advanced"] .stat-table',
+    "statcast": '[data-block="statcast"] .stat-table',
+    "discipline": '[data-block="discipline"] .stat-table',
+    "batted_ball": '[data-block="batted_ball"] .stat-table',
+    "arsenal_pitch": '[data-block="arsenal"] .section__part:nth-child(1)',
+    "arsenal_result": '[data-block="arsenal"] .section__part:nth-child(2)',
+    "arsenal_count": '[data-block="arsenal"] .section__part:nth-child(3)',
+    "arsenal_all": '[data-block="arsenal"] .section__stack',
 }
 
 
@@ -219,7 +218,7 @@ def capture_advanced(page: Page) -> Plate:
     卡頓。段末快速上滑回分頁列時，鏡頭走的仍是同一張底片。
     """
     browser.goto(page, config.PLAYER_URL)
-    page.click('.page-desktop .tab-label[data-tab="advanced"]')
+    page.click('.tabs__button[data-tab="advanced"]')
     page.wait_for_timeout(1600)
     path = config.PLATE_DIR / "advanced.png"
     browser.shoot(page, path, full_page=True)
@@ -230,28 +229,26 @@ def capture_advanced(page: Page) -> Plate:
 # ── §6 逐球紀錄 ────────────────────────────────────────────────
 
 GAMELOG_SELECTORS = {
-    "table": "#panel-gamelogs .data-table",
-    "first_row": "#panel-gamelogs .game-row-expandable",
-    "arrow": "#panel-gamelogs .game-row-expandable .toggle-arrow",
-    "filter_bar": "#panel-gamelogs .log-filter-bar",
+    "table": '[data-block="gamelogs"] .stat-table',
+    "first_row": '[data-block="gamelogs"] [data-collapse-trigger]',
+    "arrow": '[data-block="gamelogs"] .collapse__arrow',
+    "filter_bar": '[data-block="gamelogs"] .filter-bar',
 }
 
-# 展開逐球區塊時，網站是直接 display='' 瞬間出現。這裡改成可由 Python 逐幀
+# 展開逐球區塊時，網站是瞬間出現。這裡改成可由 Python 逐幀
 # 驅動的高度揭露，下方的比賽列會被自然推開，箭頭同步旋轉。
 _EXPAND_JS = """
 async () => {
-    const row = document.querySelector('#panel-gamelogs .game-row-expandable');
-    const arrow = row.querySelector('.toggle-arrow');
-    const logRow = row.nextElementSibling;
-    const content = logRow.querySelector('.pitch-log-scroll');
+    const item = document.querySelector('[data-block="gamelogs"] [data-collapse-item]');
+    const arrow = item.querySelector('.collapse__arrow');
+    const content = item.querySelector('.pitch-log');
 
     // 先讓資料載入並渲染完成，才能量到正確的全高
-    logRow.style.display = '';
-    const src = logRow.dataset.src;
-    const res = await fetch(src);
-    const data = await res.json();
-    content.innerHTML = _buildPitchTable(data);
-    content.dataset.rendered = '1';
+    item.querySelector('[data-collapse-trigger]').click();
+    for (let i = 0; i < 100 && !content.querySelector('table'); i++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    if (!content.querySelector('table')) return 0;
 
     const full = content.scrollHeight;
     content.style.overflow = 'hidden';
@@ -287,7 +284,7 @@ def capture_gamelogs_expand(page: Page, frames: int) -> tuple[Plate, Sequence, P
     只把底片從進階數據換成這一張，切換就成立了。
     """
     browser.goto(page, config.PLAYER_URL)
-    page.click('.page-desktop .tab-label[data-tab="gamelogs"]')
+    page.click('.tabs__button[data-tab="gamelogs"]')
     page.wait_for_timeout(1200)
     page.evaluate("() => window.scrollTo(0, 0)")
 
@@ -326,10 +323,10 @@ def capture_gamelogs_expand(page: Page, frames: int) -> tuple[Plate, Sequence, P
     browser.shoot(page, expanded_path, full_page=True)
     w, h = _size(expanded_path)
     boxes = _collect(page, GAMELOG_SELECTORS | TAB_SELECTORS | {
-        "pitch_table": "#panel-gamelogs .pitch-log-table",
-        "pitch_head": "#panel-gamelogs .pitch-log-table thead",
-        "video_col": "#panel-gamelogs .pitch-log-table tbody tr:nth-child(1) td:last-child",
-        "pitch_rows": "#panel-gamelogs .pitch-log-table tbody",
+        "pitch_table": ".pitch-log table",
+        "pitch_head": ".pitch-log table thead",
+        "video_col": ".pitch-log table tbody tr:nth-child(1) td:last-child",
+        "pitch_rows": ".pitch-log table tbody",
     })
     plate = Plate("gamelog_expanded", expanded_path, w, h, boxes)
     return collapsed, seq, plate
@@ -346,14 +343,14 @@ VIDEO_ROW = 3
 # 反而讓「彈窗永遠置中於畫面」這件事自動成立。
 _OPEN_VIDEO_JS = """
 async (row) => {
-    const table = document.querySelector('#panel-gamelogs .pitch-log-table');
+    const table = document.querySelector('.pitch-log table');
     // 讓逐球表頂端落在畫面上緣下方一點，表頭與前十餘列同時在鏡頭可及範圍內
     const top = table.getBoundingClientRect().top + window.scrollY;
     window.scrollTo(0, Math.max(0, Math.round(top - 150)));
     await new Promise(r => setTimeout(r, 120));
 
     const btn = document.querySelector(
-        `#panel-gamelogs .pitch-log-table tbody tr:nth-child(${row}) .pitch-video-btn`);
+        `.pitch-log tbody tr:nth-child(${row}) .pitch-log__play`);
     if (!btn) return null;
     btn.click();
     return {scrollY: window.scrollY};
@@ -362,9 +359,9 @@ async (row) => {
 
 _VIDEO_READY_JS = """
 () => {
-    const box = document.querySelector('.pitch-video-box');
+    const box = document.querySelector('.pitch-log__player');
     if (!box) return {state: 'no-box'};
-    const msg = box.querySelector('.pitch-video-message');
+    const msg = box.querySelector('.pitch-log__message');
     if (msg) return {state: 'message', text: msg.textContent};
     const v = box.querySelector('video');
     if (!v) return {state: 'no-video'};
@@ -376,7 +373,7 @@ _VIDEO_READY_JS = """
 # 畫面只剩乾淨的影像與彈窗本身的關閉鈕，仍然讀得出這是一個播放視窗。
 _VIDEO_PREPARE_JS = """
 () => {
-    const v = document.querySelector('.pitch-video-box video');
+    const v = document.querySelector('.pitch-log__player video');
     v.pause();
     v.removeAttribute('controls');
     v.muted = true;
@@ -386,7 +383,7 @@ _VIDEO_PREPARE_JS = """
 
 _VIDEO_SEEK_JS = """
 async (t) => {
-    const v = document.querySelector('.pitch-video-box video');
+    const v = document.querySelector('.pitch-log__player video');
     if (Math.abs(v.currentTime - t) < 1e-3) return v.currentTime;
     await new Promise(resolve => {
         v.addEventListener('seeked', resolve, {once: true});
@@ -443,13 +440,13 @@ def capture_pitch_video(page: Page, frames: int, start_at: float = 0.15) -> Sequ
     boxes = {
         k: (b[0], b[1] - origin_y, b[2], b[3])
         for k, b in _collect(page, {
-            "video_box": ".pitch-video-box",
+            "video_box": ".pitch-log__player",
             # 看完這一球後，游標按這顆 × 把彈窗關掉，才接得上「上滑回分頁列」
-            "video_close": ".pitch-video-close",
+            "video_close": ".pitch-log__close",
             "video_btn":
-                f"#panel-gamelogs .pitch-log-table tbody tr:nth-child({VIDEO_ROW}) .pitch-video-btn",
-            "pitch_table": "#panel-gamelogs .pitch-log-table",
-            "video_col": "#panel-gamelogs .pitch-log-table tbody tr:nth-child(1) td:last-child",
+                f".pitch-log tbody tr:nth-child({VIDEO_ROW}) .pitch-log__play",
+            "pitch_table": ".pitch-log table",
+            "video_col": ".pitch-log table tbody tr:nth-child(1) td:last-child",
         }).items()
     }
 
@@ -459,21 +456,36 @@ def capture_pitch_video(page: Page, frames: int, start_at: float = 0.15) -> Sequ
 
 # ── §5 數據圖表 ────────────────────────────────────────────────
 
+TREND_STAT_SELECT = '[data-block="season_trend"] [data-filter="stat"]'
+
 PLOT_SELECTORS = {
-    "trend": "#panel-plot .pitcher-trend-wrap",
-    "trend_canvas": "#performanceChart",
-    "trend_stat": "#trend-stat-select",
-    "charts_panel": "#panel-plot .pitch-plinko-wrap",
-    # 「對左右打球種使用率」與「球種位移」兩張圖並排在這個 grid 裡，
-    # 宣傳片把它們當成同一件事介紹，因此取景直接框住整個 grid。
-    "chart_grid": "#panel-plot .pitch-chart-grid",
-    "usage": "#panel-plot .pitch-usage-hand-root",
-    "movement": "#panel-plot .pitch-movement-root",
-    "plinko": "#panel-plot .pitch-plinko-root",
+    "trend": '[data-block="season_trend"]',
+    "trend_canvas": '[data-chart="trend"] canvas',
+    "trend_stat": TREND_STAT_SELECT,
+    "charts_panel": '[data-block="pitch_charts"]',
+    "usage": '[data-chart="usage"]',
+    "movement": '[data-chart="movement"]',
+    "plinko": '[data-chart="plinko"]',
 }
 
 # 賽季走勢圖預設顯示 ERA；游標按下「數據」下拉後換成這一項。
 TREND_ALT_STAT = "k_pct"
+
+
+def _plot_boxes(page: Page) -> dict[str, Box]:
+    """圖表分頁的區域。
+
+    「對左右打球種使用率」與「球種位移」兩張圖並排，宣傳片把它們當成同一件事介紹，
+    因此另外以 ``chart_grid`` 框住兩張圖。
+    """
+    boxes = _collect(page, PLOT_SELECTORS | TAB_SELECTORS)
+    pair = [boxes[key] for key in ("usage", "movement") if key in boxes]
+    if pair:
+        x, y = min(b[0] for b in pair), min(b[1] for b in pair)
+        boxes["chart_grid"] = (
+            x, y, max(b[0] + b[2] for b in pair) - x, max(b[1] + b[3] for b in pair) - y
+        )
+    return boxes
 
 
 def capture_plot(page: Page) -> tuple[Plate, Plate]:
@@ -485,20 +497,20 @@ def capture_plot(page: Page) -> tuple[Plate, Plate]:
     「按一下，圖表換成另一項數據」。
     """
     browser.goto(page, config.PLAYER_URL)
-    page.click('.page-desktop .tab-label[data-tab="plot"]')
+    page.click('.tabs__button[data-tab="plot"]')
     page.wait_for_timeout(2200)   # Chart.js 與自繪 SVG 都要時間畫完
     path = config.PLATE_DIR / "plot.png"
     browser.shoot(page, path, full_page=True)
     w, h = _size(path)
-    before = Plate("plot", path, w, h, _collect(page, PLOT_SELECTORS | TAB_SELECTORS))
+    before = Plate("plot", path, w, h, _plot_boxes(page))
 
     # select_option 會觸發 change 事件，charts.js 隨即銷毀舊圖表並重畫
-    page.select_option("#trend-stat-select", TREND_ALT_STAT)
+    page.select_option(TREND_STAT_SELECT, TREND_ALT_STAT)
     page.wait_for_timeout(1600)
     alt_path = config.PLATE_DIR / "plot_alt.png"
     browser.shoot(page, alt_path, full_page=True)
     aw, ah = _size(alt_path)
-    after = Plate("plot_alt", alt_path, aw, ah, _collect(page, PLOT_SELECTORS | TAB_SELECTORS))
+    after = Plate("plot_alt", alt_path, aw, ah, _plot_boxes(page))
 
     if (aw, ah) != (w, h):
         raise RuntimeError(

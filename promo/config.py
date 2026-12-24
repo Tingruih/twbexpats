@@ -37,7 +37,7 @@ PLATE_W: int
 PLATE_H: int
 UI_SCALE: float
 
-# ── 色彩（取自網站 src/static/css/base.css）────────────────────
+# ── 色彩（取自網站 src/styles/tokens.css）────────────────────
 BLACK = (0, 0, 0)
 TEXT_PRIMARY = (245, 245, 245)
 TEXT_SECONDARY = (138, 143, 152)

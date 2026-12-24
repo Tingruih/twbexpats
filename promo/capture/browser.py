@@ -133,7 +133,7 @@ def goto(page: Page, url: str, settle: float = 2.5) -> None:
 def _load_lazy_images(page: Page) -> None:
     """觸發分批 lazy-load 的頭像。
 
-    avatar-fallback.js 依可視範圍分批載入，不先捲過整頁的話，
+    頭像以 loading="lazy" 載入，不先捲過整頁的話，
     底片下半部的球員頭像會是空的。
     """
     page.evaluate(
