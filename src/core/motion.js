@@ -12,6 +12,7 @@ export function reduceMotion() {
 
 /**
  * 顯示或隱藏 el，高度平順變化；動畫途中再次呼叫會從當下的高度接續。
+ * el 本身不可有上下內距，否則高度縮不到 0，開始與結束時會跳一下；內距放在裡面一層。
  * 表格列的高度無法做動畫，直接切換。
  */
 export function slide(el, open) {

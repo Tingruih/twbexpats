@@ -43,9 +43,10 @@ export function mount(root) {
     input.addEventListener("input", search);
     // 舊版 Safari 按清除鈕時只送出 search 事件
     input.addEventListener("search", search);
-    // 按「搜尋」時收起螢幕鍵盤，才看得到完整的結果
+    // 按「搜尋」時收起螢幕鍵盤，才看得到完整的結果。中文輸入法用 Enter 確認選字，那一下不算：
+    // 一般瀏覽器看 isComposing；Safari 在選字結束後才送出 keydown，只能用 keyCode 229 分辨
     input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") input.blur();
+        if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) input.blur();
     });
     trigger.addEventListener("click", () => {
         setOpen(true);

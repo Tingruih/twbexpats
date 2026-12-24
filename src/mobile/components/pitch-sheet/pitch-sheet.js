@@ -163,10 +163,10 @@ export function mount(root) {
         const open = button.getAttribute("aria-expanded") !== "true";
         let detail = button.nextElementSibling;
         if (!detail) {
+            // 外層只給 slide 改變高度：內距在內層，收合時才會真的縮到 0
             detail = document.createElement("div");
-            detail.className = "pitch-sheet__detail";
             detail.hidden = true;
-            detail.innerHTML = detailHtml(pitches[button.dataset.index]);
+            detail.innerHTML = `<div class="pitch-sheet__detail">${detailHtml(pitches[button.dataset.index])}</div>`;
             button.after(detail);
             const video = detail.querySelector(".pitch-sheet__video");
             if (video) prepareVideo(video).catch(() => {});     // 點播放時會再查一次

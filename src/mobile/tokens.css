@@ -31,6 +31,8 @@
     *::after,
     *::backdrop {
         animation-duration: 0.01ms !important;
+        /* 有延遲的動畫在等待期間停在起點，圖案會先消失再出現 */
+        animation-delay: 0s !important;
         transition-duration: 0.01ms !important;
     }
 }

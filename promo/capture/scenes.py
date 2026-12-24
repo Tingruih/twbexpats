@@ -359,9 +359,9 @@ async (row) => {
 
 _VIDEO_READY_JS = """
 () => {
-    const box = document.querySelector('.pitch-log__player');
+    const box = document.querySelector('.pitch-video__player');
     if (!box) return {state: 'no-box'};
-    const msg = box.querySelector('.pitch-log__message');
+    const msg = box.querySelector('.pitch-video__message');
     if (msg) return {state: 'message', text: msg.textContent};
     const v = box.querySelector('video');
     if (!v) return {state: 'no-video'};
@@ -373,7 +373,7 @@ _VIDEO_READY_JS = """
 # 畫面只剩乾淨的影像與彈窗本身的關閉鈕，仍然讀得出這是一個播放視窗。
 _VIDEO_PREPARE_JS = """
 () => {
-    const v = document.querySelector('.pitch-log__player video');
+    const v = document.querySelector('.pitch-video__player video');
     v.pause();
     v.removeAttribute('controls');
     v.muted = true;
@@ -383,7 +383,7 @@ _VIDEO_PREPARE_JS = """
 
 _VIDEO_SEEK_JS = """
 async (t) => {
-    const v = document.querySelector('.pitch-log__player video');
+    const v = document.querySelector('.pitch-video__player video');
     if (Math.abs(v.currentTime - t) < 1e-3) return v.currentTime;
     await new Promise(resolve => {
         v.addEventListener('seeked', resolve, {once: true});
@@ -440,9 +440,9 @@ def capture_pitch_video(page: Page, frames: int, start_at: float = 0.15) -> Sequ
     boxes = {
         k: (b[0], b[1] - origin_y, b[2], b[3])
         for k, b in _collect(page, {
-            "video_box": ".pitch-log__player",
+            "video_box": ".pitch-video__player",
             # 看完這一球後，游標按這顆 × 把彈窗關掉，才接得上「上滑回分頁列」
-            "video_close": ".pitch-log__close",
+            "video_close": ".pitch-video__close",
             "video_btn":
                 f".pitch-log tbody tr:nth-child({VIDEO_ROW}) .pitch-log__play",
             "pitch_table": ".pitch-log table",

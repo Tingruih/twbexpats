@@ -4,7 +4,8 @@
     gap: 28px;
 }
 
-.charts__item + .charts__item {
+/* 只加在前面還有可見圖表的：這個角色沒有的圖是隱藏的，仍在 DOM 裡，不能用 + */
+.charts__item:not([hidden]) ~ .charts__item {
     padding-top: 28px;
     border-top: 1px solid var(--line-strong);
 }

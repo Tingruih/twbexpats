@@ -213,8 +213,12 @@ export function mount(root) {
         requestAnimationFrame(follow);
     });
 
-    // 轉向、或所在的層級由隱藏變成顯示時，寬度才會有正確的值
-    new ResizeObserver(() => {
+    // 轉向、或所在的層級由隱藏變成顯示時，寬度才會有正確的值。
+    // 展開一列只改變高度，不可重畫：會中斷正在播放的走勢動畫
+    let width = 0;
+    new ResizeObserver(([{ contentRect }]) => {
+        if (contentRect.width === width) return;
+        width = contentRect.width;
         realign();
         updateMore();
     }).observe(body);

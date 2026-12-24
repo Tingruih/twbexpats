@@ -27,7 +27,8 @@
     text-align: left;
 }
 
-.stat-rows__item + .stat-rows__item {
+/* 被層級篩選藏起來的列仍在 DOM 裡，不能用 +，否則第一筆會緊貼表頭多一條線 */
+.stat-rows__item:not([hidden]) ~ .stat-rows__item {
     background: linear-gradient(var(--line), var(--line)) var(--gutter) 0 / 100% 1px no-repeat;
 }
 
