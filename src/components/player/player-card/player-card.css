@@ -1,85 +1,205 @@
-.player-card__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 1rem;
+/* ── 清單 ── */
+
+@media (--desktop) {
+    .player-card__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 1rem;
+    }
+
+    .player-card__grid > .status {
+        grid-column: 1 / -1;
+    }
 }
 
-.player-card__grid > .status {
-    grid-column: 1 / -1;
+@media (--mobile) {
+    .player-card__grid > .status {
+        padding-inline: var(--gutter);
+    }
 }
+
+/* ── 一位球員 ── */
 
 .player-card {
     display: flex;
-    flex-direction: column;
-    padding: 1.25rem;
     overflow: hidden;
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 1px 2px 0 rgb(var(--shade-rgb) / 0.05);
-    transition: var(--ease);
 }
 
-.player-card:hover {
-    border-color: var(--text-3);
-    box-shadow: 0 4px 12px rgb(var(--shade-rgb) / 0.3);
-    transform: translateY(-2px);
+@media (--desktop) {
+    .player-card {
+        flex-direction: column;
+        padding: 1.25rem;
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 2px 0 rgb(var(--shade-rgb) / 0.05);
+        transition: var(--ease);
+    }
+
+    .player-card:hover {
+        border-color: var(--text-3);
+        box-shadow: 0 4px 12px rgb(var(--shade-rgb) / 0.3);
+        transform: translateY(-2px);
+    }
+}
+
+@media (--mobile) {
+    /* 一列：左邊是人，右邊是等寬的四項數據，每一列上下對齊 */
+    .player-card {
+        align-items: center;
+        gap: 8px;
+        min-height: 76px;
+        padding: 12px var(--gutter);
+        /* 線從姓名開始，頭像欄留白 */
+        background: linear-gradient(var(--line), var(--line)) calc(var(--gutter) + 52px) 100% / 100% 1px no-repeat;
+        transition: background-color 0.25s;
+    }
+
+    .player-card:active {
+        background-color: var(--pressed);
+        transition-duration: 0s;
+    }
 }
 
 .player-card__head {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-    margin-bottom: 1rem;
-}
-
-.player-card h2 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0;
-    font-size: 1.05rem;
-    line-height: 1.4;
 }
 
 .player-card__subtitle {
-    margin-top: 0.15rem;
-    font-size: 0.8rem;
-    font-weight: 500;
-    letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--text-2);
 }
 
-.player-card__years::before {
-    content: " · ";
+@media (--desktop) {
+    .player-card__head {
+        gap: 0.85rem;
+        margin-bottom: 1rem;
+    }
+
+    .player-card h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0;
+        font-size: 1.05rem;
+        line-height: 1.4;
+    }
+
+    .player-card__subtitle {
+        margin-top: 0.15rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 1px;
+    }
+
+    .player-card__years::before {
+        content: " · ";
+    }
+}
+
+@media (--mobile) {
+    .player-card__head {
+        flex: 1;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    /* 姓名一行，層級與守位一行，退役球員再加一行年份 */
+    .player-card__info {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 5px;
+        align-items: baseline;
+        min-width: 0;
+    }
+
+    .player-card :is(h2, .player-card__subtitle) {
+        display: contents;
+    }
+
+    /* 較長的姓名換行，不截斷 */
+    .player-card__name {
+        grid-column: 1 / -1;
+        font-size: 16px;
+        line-height: 1.3;
+        letter-spacing: 0;
+    }
+
+    .player-card__subtitle > span {
+        font-size: var(--text-note);
+        line-height: 1.45;
+        white-space: nowrap;
+    }
+
+    .player-card__years {
+        grid-column: 1 / -1;
+    }
+
+    .player-card > :is(.stat-strip, .player-card__empty) {
+        flex: none;
+        /* 左側至少留 59px 給姓名與年份 */
+        width: min(57vw, 100vw - 151px, 300px);
+    }
 }
 
 .player-card__empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 56px;
-    padding: 0.75rem 0.75rem 0.95rem;
-    font-size: 0.68rem;
-    letter-spacing: 0.5px;
     text-transform: uppercase;
     color: var(--text-3);
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
 }
+
+@media (--desktop) {
+    .player-card__empty {
+        min-height: 56px;
+        padding: 0.75rem 0.75rem 0.95rem;
+        font-size: 0.68rem;
+        letter-spacing: 0.5px;
+        background: var(--card-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+}
+
+@media (--mobile) {
+    .player-card__empty {
+        font-size: var(--text-note);
+    }
+}
+
+/* ── 排序按鈕 ── */
 
 .player-card__sort {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
 }
 
 .player-card__sort > span {
-    font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-2);
+}
+
+@media (--desktop) {
+    .player-card__sort {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .player-card__sort > span {
+        font-size: 0.85rem;
+    }
+}
+
+@media (--mobile) {
+    .player-card__sort {
+        gap: 6px;
+    }
+
+    .player-card__sort > span {
+        font-size: var(--text-label);
+        white-space: nowrap;
+    }
 }

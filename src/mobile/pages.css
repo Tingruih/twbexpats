@@ -3,6 +3,11 @@
     margin-bottom: 12px;
 }
 
+/* 清單延伸到螢幕邊緣，按住時整列變色 */
+.player-card__grid {
+    margin-inline: calc(-1 * var(--gutter));
+}
+
 [data-panel] {
     display: flex;
     flex-direction: column;
