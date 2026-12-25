@@ -20,7 +20,7 @@ function setLabel(button, name) {
 
 /** 播放按鈕；沒有影片來源時是空字串。source 是 data-* 屬性。 */
 export function videoButton(source) {
-    return source ? `<button type="button" class="pitch-sheet__video" ${source}>${LABEL.ready}</button>` : "";
+    return source ? `<button type="button" class="pitch-video__button" ${source}>${LABEL.ready}</button>` : "";
 }
 
 /** 先查好影片網址，存在 data-src。查詢失敗時丟出錯誤，按鈕維持原樣，點擊時再查一次。 */
@@ -33,7 +33,7 @@ export async function prepareVideo(button) {
 function play(button) {
     // 不可加 playsInline：iPhone 不支援 requestFullscreen，靠沒有這個屬性的影片一播放就進全螢幕
     const video = Object.assign(document.createElement("video"), {
-        className: "pitch-sheet__player", controls: true, src: button.dataset.src,
+        className: "pitch-video__inline", controls: true, src: button.dataset.src,
     });
     const close = (label = "ready") => {
         if (!video.isConnected) return;

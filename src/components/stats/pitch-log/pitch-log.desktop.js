@@ -3,10 +3,9 @@
  * 按下的瞬間就開始抓，展開時顯示；不預載，一季上百場而多數人只看幾場。
  */
 import { mountAll } from "../../../core/mount.js";
-import { fetchJson } from "../../../core/net.js";
-import { LOADING_DELAY, createStatus } from "../../ui/status/status.js";
+import { openVideo } from "../pitch-video/pitch-video.desktop.js";
+import { prefetch, showPitches } from "./load.js";
 import { buildTable } from "./table.desktop.js";
-import { openVideo } from "../pitch-video/pitch-video.js";
 
 const ITEM = "[data-collapse-item]";
 
@@ -14,34 +13,22 @@ function logOf(item) {
     return item?.querySelector(".pitch-log[data-src]");
 }
 
+/** 收合後再展開時沿用已畫好的表格；data-state 記住每一場載入到哪裡。 */
 async function render(log) {
     if (log.dataset.state) return;
     log.dataset.state = "loading";
-    const request = fetchJson(log.dataset.src);
-    // 已預載完成時這個計時器會先被取消，不會閃過載入中
-    const timer = setTimeout(() => {
-        log.replaceChildren(createStatus("載入逐球資料中", { compact: true }));
-    }, LOADING_DELAY);
-    try {
-        const pitches = await request;
+    const drawn = await showPitches(log, log.dataset.src, (pitches) => {
         log.innerHTML = buildTable(pitches);
-        log.dataset.state = "done";
         mountAll(log);
-    } catch {
-        delete log.dataset.state;
-        log.replaceChildren(createStatus("逐球資料載入失敗", {
-            compact: true,
-            onRetry: () => render(log),
-        }));
-    } finally {
-        clearTimeout(timer);
-    }
+    }, { compact: true, onRetry: () => render(log) });
+    if (drawn) log.dataset.state = "done";
+    else delete log.dataset.state;
 }
 
 export function mount(root) {
     root.addEventListener("pointerdown", (event) => {
         const log = logOf(event.target.closest(ITEM));
-        if (log) fetchJson(log.dataset.src).catch(() => {});
+        if (log) prefetch(log.dataset.src);
     });
     root.addEventListener("collapse-open", (event) => render(logOf(event.target)));
     root.addEventListener("click", (event) => {

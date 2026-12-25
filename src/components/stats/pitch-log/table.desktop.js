@@ -3,8 +3,7 @@
  * 欄位的名稱、說明、格式來自 render/fields/tables.py 的 PITCH_LOG。
  */
 import { escapeHtml } from "../../../core/dom.js";
-import { formatValue } from "../../../core/format.js";
-import { PITCH_FIELDS, ballCount } from "../../../core/baseball/pitch-fields.js";
+import { PITCH_FIELDS, ballCount, fieldLabel, fieldText } from "../../../core/baseball/pitch-fields.js";
 import { RESULT_ZH } from "../../../core/baseball/pitch-results.js";
 import { pitchClass, pitchInfo } from "../../../core/baseball/pitch-types.js";
 import { videoAttributes } from "../pitch-video/pitch-video.js";
@@ -39,7 +38,7 @@ function header(field, pitches) {
     if (DIAGRAMS[field.key]) attrs.push(`data-diagram="${DIAGRAMS[field.key]}"`);
     const legend = LEGENDS[field.key] ? legendOf(pitches, LEGENDS[field.key]) : [];
     if (legend.length) attrs.push(`data-legend="${escapeHtml(JSON.stringify(legend))}"`);
-    return `<th ${attrs.join(" ")}>${escapeHtml(field.label)}</th>`;
+    return `<th ${attrs.join(" ")}>${fieldLabel(field.key)}</th>`;
 }
 
 function playButton(pitch) {
@@ -66,8 +65,7 @@ export function buildTable(pitches) {
     const fields = PITCH_FIELDS.filter((field) => field.key !== "video" || hasVideo);
     const rows = pitches.map((pitch, index) => {
         const cells = fields.map((field) => {
-            const content = CELLS[field.key]?.(pitch, index)
-                ?? escapeHtml(formatValue(field, pitch[field.key]));
+            const content = CELLS[field.key]?.(pitch, index) ?? fieldText(field.key, pitch);
             return `<td${field.numeric ? "" : ' class="pitch-log__text"'}>${content}</td>`;
         });
         return `<tr${pitch.pa_event ? ' class="pitch-log__last"' : ""}>${cells.join("")}</tr>`;

@@ -1,0 +1,27 @@
+.pitch-video__button {
+    width: 100%;
+    min-height: 40px;
+    font: inherit;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--text-1);
+    background: rgb(var(--primary-rgb) / 0.1);
+    border: 0;
+    border-radius: 10px;
+}
+
+.pitch-video__button:active {
+    opacity: 0.55;
+}
+
+.pitch-video__button:disabled {
+    color: var(--text-3);
+    opacity: 1;
+}
+
+.pitch-video__inline {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--video-bg);
+}
