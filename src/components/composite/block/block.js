@@ -67,10 +67,13 @@ export function mount(root) {
         }));
     }
 
-    function createView({ template, data }) {
-        const el = document.createElement("div");
-        el.append((chartFrame ?? template).content.cloneNode(true));
-        return { el: chartFrame ? el.firstElementChild : el, data };
+    function createView({ template, data }, layout) {
+        const holder = document.createElement("div");
+        holder.append((chartFrame ?? template).content.cloneNode(true));
+        const el = chartFrame ? holder.firstElementChild : holder;
+        // 內容屬於哪種裝置，core/mount.js 依它決定啟動哪些模組
+        el.dataset.layout = layout;
+        return { el, data };
     }
 
     async function attach(key, view) {
@@ -110,7 +113,7 @@ export function mount(root) {
                 if (isCurrent()) showStatus(createStatus("載入中"));
             }, LOADING_DELAY);
             try {
-                view = views.get(key) ?? createView(await loadPart(root, config, wanted));
+                view = views.get(key) ?? createView(await loadPart(root, config, wanted), wanted.layout);
             } catch {
                 if (isCurrent()) showStatus(createStatus("載入失敗", { onRetry: show }));
                 return;

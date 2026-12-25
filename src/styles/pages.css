@@ -15,7 +15,7 @@
     padding-bottom: 1.5rem;
 }
 
-@media (min-width: 769px) {
+@media (--desktop) {
     /* 手機的分頁導覽固定在畫面底部，不佔位置 */
     .tabs {
         margin-bottom: 1.5rem;

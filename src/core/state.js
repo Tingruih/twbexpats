@@ -55,6 +55,6 @@ export function isActive(el) {
     return (!panel || panel === state.tab) && inRole(el);
 }
 
-matchMedia("(max-width: 768px)").addEventListener("change", (event) => {
+matchMedia(dataset.mobileQuery).addEventListener("change", (event) => {
     update("layout", event.matches ? "mobile" : "desktop");
 });

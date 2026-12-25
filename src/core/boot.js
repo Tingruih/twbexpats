@@ -13,6 +13,5 @@
 
     pick("tab", html.dataset.tabs);
     pick("role", html.dataset.roles);
-    // 768px 是手機版面的分界，與 render/assets.py 的 MOBILE_QUERY、core/state.js 相同
-    html.dataset.layout = matchMedia("(max-width: 768px)").matches ? "mobile" : "desktop";
+    html.dataset.layout = matchMedia(html.dataset.mobileQuery).matches ? "mobile" : "desktop";
 })();

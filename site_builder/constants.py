@@ -37,6 +37,12 @@ DEFAULT_ROSTER_FILE = SRC_DIR / "data" / "roster.json"
 # 這裡只作為本機 build 與 promo 影片的預設值；換網域的完整清單見 docs/custom_domain.md
 SITE_URL = "https://tingruih.github.io/twbexpats/"
 
+# 手機版面的分界。CSS 寫 (--mobile)、(--desktop)，由 render/assets.py 代入；JS 由
+# <html data-mobile-query> 讀取。縮放後的寬度可能有小數，769 會留下兩邊都不符合的空隙。
+# 用 .02 不用 .01：Chromium 比較寬度時有 1/64 px 的容差，.01 在剛好 768 時兩邊都會成立
+MOBILE_QUERY = "(max-width: 768px)"
+DESKTOP_QUERY = "(min-width: 768.02px)"
+
 # MLB Stats API request timeouts (seconds). The live feed payload is an order
 # of magnitude larger than every other endpoint, so it gets a longer budget.
 API_TIMEOUT = 15

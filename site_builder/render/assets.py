@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
-from ..constants import PITCH_TAG_CSS
+from ..constants import DESKTOP_QUERY, MOBILE_QUERY, PITCH_TAG_CSS
 
 # CSS 優先順序由低到高。未放進 layer 的樣式會蓋過所有 layer，所以每支檔案都必須歸類。
 # mobile 高於所有共用樣式，手機外觀不必靠選擇器的權重去蓋過桌機；
@@ -27,10 +27,8 @@ CSS_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("states", ("styles/states.css",)),
 )
 
-# 手機版面的分界，與 src/core/state.js、boot.js 相同。src/mobile/ 整層套用一次，
-# 裡面的 CSS 不寫 media query
-MOBILE_LAYER = "mobile"
-MOBILE_QUERY = "(max-width: 768px)"
+# 只給一種裝置用的檔案以後綴標示：<名稱>.mobile.css、<名稱>.desktop.js
+DEVICE_QUERIES = {"desktop": DESKTOP_QUERY, "mobile": MOBILE_QUERY}
 
 CSS_FILE = "style.css"
 JS_DIR = "js/"
@@ -55,32 +53,55 @@ class Assets:
     def modules(self) -> list[str]:
         return [path for path in self.files if path.startswith(JS_DIR)]
 
-    def components(self) -> dict[str, str]:
-        """``{零件名稱: 模組路徑}``，只含與資料夾同名的 JS（零件入口）。
+    def components(self) -> dict[str, dict[str, str]]:
+        """``{零件名稱: {裝置: 模組路徑}}``，只含與資料夾同名的 JS（零件入口）。
 
-        ``src/mobile/components/`` 裡與共用零件同名的資料夾只放外觀；兩邊都有 JS 時
-        ``data-component`` 不知道該啟動哪一個，讓 build 失敗。
+        裝置是 ``desktop``、``mobile``，兩種都要啟動的是 ``all``；沒有的不列。
         """
-        found = {}
+        found: dict[str, dict[str, str]] = {}
         for path in self.modules:
             parts = Path(path).parts
-            if "components" not in parts or parts[-1] != f"{parts[-2]}.js":
+            name, folder = parts[-1].removesuffix(".js"), parts[-2]
+            device = device_of(path)
+            if "components" not in parts or name.removesuffix(f".{device}") != folder:
                 continue
-            if parts[-2] in found:
-                raise ValueError(f"零件 {parts[-2]} 有兩支 JS：{found[parts[-2]]}、{path}")
-            found[parts[-2]] = path
+            entries = found.setdefault(folder, {})
+            if device in entries:
+                raise ValueError(f"零件 {folder} 有兩支 JS：{entries[device]}、{path}")
+            entries[device] = path
         return found
 
-    def preload_modules(self, components: Iterable[str]) -> list[str]:
-        """入口與這些零件需要的所有 JS，含間接引用的。
+    def preload_modules(self, components: Iterable[str]) -> list[tuple[str, str]]:
+        """入口與這些零件需要的所有 JS，含間接引用的，以 ``(路徑, media)`` 列出。
 
         瀏覽器要下載完一支 JS 才知道它還引用了誰；一次全部列出，才不會逐層請求。
+        ``media`` 是只有一種裝置需要時的條件，兩種都要的是空字串。
         """
-        entries = self.components()
-        found = [ENTRY_MODULE, *(entries[name] for name in components)]
+        entries = [self.components()[name] for name in components]
+        needed = {
+            device: self._with_imports(
+                ENTRY_MODULE, *(entry[key] for entry in entries for key in ("all", device)
+                                if key in entry)
+            )
+            for device in DEVICE_QUERIES
+        }
+        desktop, mobile = needed["desktop"], needed["mobile"]
+        return [(path, "" if path in mobile else DESKTOP_QUERY) for path in desktop] + [
+            (path, MOBILE_QUERY) for path in mobile if path not in desktop
+        ]
+
+    def _with_imports(self, *paths: str) -> list[str]:
+        found = list(paths)
         for path in found:      # 走訪時會繼續加長，直到沒有新的引用
             found += [target for target in self.imports[path] if target not in found]
         return found
+
+
+def device_of(path: str) -> str:
+    """檔名後綴標示的裝置；沒有後綴的兩種裝置都用，回傳 ``all``。"""
+    suffixes = Path(path).suffixes
+    device = suffixes[-2][1:] if len(suffixes) > 1 else ""
+    return device if device in DEVICE_QUERIES else "all"
 
 
 def content_version(content: bytes) -> str:
@@ -88,14 +109,23 @@ def content_version(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()[:10]
 
 
+def _read_css(path: Path) -> str:
+    """一支 CSS，``(--mobile)``、``(--desktop)`` 代入寬度；有後綴的整支包上 media query。"""
+    css = path.read_text(encoding="utf-8")
+    for device, query in DEVICE_QUERIES.items():
+        css = css.replace(f"(--{device})", query)
+    query = DEVICE_QUERIES.get(device_of(path.name))
+    return f"@media {query} {{\n{css}\n}}" if query else css
+
+
 def _bundle_css(src_dir: Path) -> str:
     sections = [f"@layer {', '.join(name for name, _ in CSS_LAYERS)};"]
     for layer, patterns in CSS_LAYERS:
         files = [f for pattern in patterns for f in sorted(src_dir.glob(pattern))]
-        css = "\n".join(f.read_text(encoding="utf-8") for f in files)
+        css = "\n".join(_read_css(f) for f in files)
         if layer == "basic":
             css += f"\n/* 球種標籤顏色：由 constants.py 的 PITCH_TYPES 產生 */\n{PITCH_TAG_CSS}\n"
-        if layer == MOBILE_LAYER:
+        if layer == "mobile":
             css = f"@media {MOBILE_QUERY} {{\n{css}\n}}"
         sections.append(f"@layer {layer} {{\n{css}\n}}")
     return "\n".join(sections)
@@ -121,7 +151,7 @@ def _static_imports(files: dict[str, bytes]) -> dict[str, tuple[str, ...]]:
 def collect_assets(src_dir: Path) -> Assets:
     """讀取 ``src/`` 並組出所有靜態檔（不寫檔）。"""
     files = {CSS_FILE: _bundle_css(src_dir).encode("utf-8")}
-    scripts = [f for pattern in ("core/*.js", "components/**/*.js", "mobile/components/**/*.js")
+    scripts = [f for pattern in ("core/**/*.js", "components/**/*.js", "mobile/components/**/*.js")
                for f in src_dir.glob(pattern)]
     for script in sorted(scripts):
         files[JS_DIR + script.relative_to(src_dir).as_posix()] = script.read_bytes()

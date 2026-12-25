@@ -1,19 +1,26 @@
 /**
- * 依 data-component 啟動零件。名稱對應的模組路徑由 build 產生（data-json="components"），
- * 沒有 JS 的零件不在表中。一個元素可以有多個零件，以空白分隔。
+ * 依 data-component 啟動零件。名稱對應的模組網址由 build 產生（data-json="components"）：
+ *   {零件: {all, desktop, mobile}}
+ * all 兩種裝置都啟動，另外兩個只在該裝置啟動；沒有 JS 的零件不在表中。
+ * 一個元素可以有多個零件，以空白分隔。模組啟動後不會卸載。
  */
 import { readJson } from "./dom.js";
+import { state } from "./state.js";
 
-const modules = readJson("components") ?? {};
-const mounted = new WeakMap();
+const components = readJson("components") ?? {};
+const mounted = new WeakMap();      // 元素 -> 已啟動的模組
 let nextId = 0;
 
-function load(name) {
-    return import(modules[name]);
-}
-
-function namesOf(el) {
-    return el.dataset.component.split(" ").filter((name) => name in modules);
+/**
+ * 元素要啟動的模組。裝置看它所在的內容（block.js 標示的 data-layout），不看螢幕：不在目前分頁的
+ * 區塊，換裝置後仍留著舊裝置的內容，看螢幕會把手機的模組啟動在桌機的表格上。
+ * 還沒掛進頁面的內容沒有標示，以目前的裝置為準。
+ */
+function modulesOf(el) {
+    const layout = el.closest("[data-layout]")?.dataset.layout ?? state.layout;
+    return el.dataset.component.split(" ")
+        .flatMap((name) => [components[name]?.all, components[name]?.[layout]])
+        .filter(Boolean);
 }
 
 function componentsIn(container) {
@@ -42,7 +49,7 @@ export function reloadPage() {
 }
 
 /**
- * 啟動 container 內的所有零件；同一個元素的同一個零件只啟動一次。
+ * 啟動 container 內的所有零件；同一個元素的同一支模組只啟動一次。
  * 回傳是否全部成功，由呼叫端決定要不要告訴使用者。
  */
 export async function mountAll(container) {
@@ -50,15 +57,15 @@ export async function mountAll(container) {
     const results = await Promise.all(componentsIn(container).flatMap((el) => {
         const done = mounted.get(el) ?? new Set();
         mounted.set(el, done);
-        return namesOf(el).filter((name) => !done.has(name)).map(async (name) => {
-            done.add(name);
+        return modulesOf(el).filter((url) => !done.has(url)).map(async (url) => {
+            done.add(url);
             try {
-                (await load(name)).mount(el);
+                (await import(url)).mount(el);
                 return true;
             } catch (error) {
                 // 一個零件失敗不影響其他零件
-                done.delete(name);
-                console.error(`零件 ${name} 啟動失敗`, error);
+                done.delete(url);
+                console.error(`零件 ${url} 啟動失敗`, error);
                 return false;
             }
         });
@@ -68,8 +75,8 @@ export async function mountAll(container) {
 
 /** 只下載零件的模組，不啟動。模組可另外匯出 preload(root) 預先準備自己需要的東西。 */
 export function preload(container) {
-    return Promise.all(componentsIn(container).flatMap((el) => namesOf(el).map(async (name) => {
-        const module = await load(name);
+    return Promise.all(componentsIn(container).flatMap((el) => modulesOf(el).map(async (url) => {
+        const module = await import(url);
         await module.preload?.(el);
     })));
 }

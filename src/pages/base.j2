@@ -7,7 +7,7 @@
 {% set page_roles = page_roles|default([]) %}
 {# data-tab、data-role、data-layout 是目前的狀態，見 core/state.js #}
 <!DOCTYPE html>
-<html lang="zh-Hant" data-layout="desktop"
+<html lang="zh-Hant" data-layout="desktop" data-mobile-query="{{ MOBILE_QUERY }}"
       {%- if page_tabs %} data-tabs="{{ page_tabs|join(' ') }}" data-tab="{{ page_tabs[0] }}"{% endif %}
       {%- if page_roles %} data-roles="{{ page_roles|join(' ') }}" data-role="{{ page_roles[0] }}"{% endif %}>
 <head>
@@ -47,8 +47,8 @@
     {# preload_components 是畫面一出現就能操作的零件：不先下載的話，剛載入時點了沒反應。
        它們引用的檔案由 preload_modules 找出來，不必列。
        網址要與 import map 解析後的相同，否則會下載兩次 #}
-    {% for path in preload_modules(preload_components|default([])) %}
-    <link rel="modulepreload" href="{{ static_url(path) }}">
+    {% for path, media in preload_modules(preload_components|default([])) %}
+    <link rel="modulepreload" href="{{ static_url(path) }}"{% if media %} media="{{ media }}"{% endif %}>
     {% endfor %}
     <script type="module" src="{{ static_url('js/core/main.js') }}"></script>
 </head>

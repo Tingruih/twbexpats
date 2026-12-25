@@ -252,7 +252,8 @@ def build_static_site(
         import_map=import_map(assets, page_url, STATIC_PATH),
         preload_modules=assets.preload_modules,
         component_modules={
-            name: page_url(STATIC_PATH + path) for name, path in assets.components().items()
+            name: {device: page_url(STATIC_PATH + path) for device, path in entries.items()}
+            for name, entries in assets.components().items()
         },
     )
 

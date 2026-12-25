@@ -9,7 +9,7 @@ URL strategy: 站內連結是以 *base_url* 為前綴的 absolute-path URL
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
-from ..constants import SITE_URL, SRC_DIR
+from ..constants import MOBILE_QUERY, SITE_URL, SRC_DIR
 from .filters import jsonld, pct_fmt, tojson_safe
 from .groups import GROUPS
 from .urls import STATIC_PATH, make_absolute_url, make_url_helpers, normalize_base_url
@@ -39,6 +39,7 @@ def create_jinja_env(
     env.filters["tojson_safe"] = tojson_safe
 
     env.globals["GROUPS"] = GROUPS
+    env.globals["MOBILE_QUERY"] = MOBILE_QUERY
     env.globals["STATIC_PATH"] = STATIC_PATH
     env.globals["absolute_url"] = absolute_url
     env.globals["base_url"] = base_url
