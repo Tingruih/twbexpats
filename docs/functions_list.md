@@ -417,12 +417,12 @@ EV90 等百分位不會被錯誤加權。
 
 ## 5. render/ — 靜態網站渲染
 
-資料流：`site.py` 讀 DB → `views/` 把資料整理成純資料 → `parts.py` 依 `tabs.py` 的登記表渲染區塊 → `src/` 的樣板。
+資料流：`site.py` 檢查並載入共用資料 → `pages/` 每種頁面一支 → `views/` 把資料整理成純資料 → `parts.py` 依 `tabs.py` 的登記表渲染區塊 → `src/` 的樣板。
 前端零件與 JS 函式見 `docs/frontend_components.md`。
 
 | 檔案 | 內容 |
 |---|---|
-| `render/tabs.py` | **登記表**：每個分頁有哪些區塊、資料函式、是否逐年分檔、篩選、圖表、空狀態文字。只有 dataclass／enum（`Split`、`Filter`、`Block`、`Chart`、`Tab`）與常數 `CHARTS`、`TABS`，無函式。 |
+| `render/tabs.py` | **登記表**：每個分頁有哪些區塊、資料函式、是否逐年分檔、篩選與它的選項（`Block.stats`、`Block.sides`）、圖表、空狀態文字。只有 dataclass／enum（`Split`、`Filter`、`Block`、`Chart`、`Tab`）與常數 `CHARTS`、`PLAYER_TABS`，無函式。 |
 | `render/groups.py` | 球員群組（目前只有台灣）的列表頁文案、SEO 與選單。 |
 | `render/fields/` | 欄位定義：型別、指標、每張表的欄位。 |
 | `render/views/` | 資料整理；輸出不含 HTML。 |
@@ -433,18 +433,29 @@ EV90 等百分位不會被錯誤加權。
 |---|---|---|
 | `render/__init__.py` | 無新函式 | Re-export `build_static_site`。 |
 | `render/site.py` | `_check_output_dir(out_dir)` | 刪除輸出資料夾前的檢查，不安全時結束程式。 |
-|  | `build_static_site(db_path, output_dir, base_url="/", roster_file=None, update_constants=False, site_url=SITE_URL)` | 唯一全站入口。先確認 DB 可用、登記表合法，才刪除並重建 output；接著寫靜態檔、標注 wRC+、投影角色、切現役/退役、寫列表頁、球員頁、404、sitemap/robots/`.nojekyll`。 |
+|  | `build_static_site(db_path, output_dir, base_url="/", roster_file=None, update_constants=False, site_url=SITE_URL)` | 唯一全站入口。先確認 DB 可用、原始檔符合架構規則、登記表合法，才刪除並重建 output；接著寫靜態檔、標注 wRC+、投影角色、切現役/退役，組成 `Site` 交給 `PAGES` 的每種頁面，最後寫 sitemap/robots。 |
 |  | `_open_database(db_path)` | 開 DB；檔案不存在或沒有球員時 `SystemExit`，不動到既有輸出。 |
 |  | `_load_bundles(conn, roster_ids)` | 名冊球員的 `(player, stats, logs)`；名冊為空時載入全部。 |
-|  | `_write_page(out_dir, path, html)` | 寫成 `<path>index.html`。 |
-|  | `_write_list_page(env, out_dir, page, cards, structured_data=None)` | 渲染一個列表頁。 |
+| `render/pages/__init__.py` | 無函式 | `PAGES`：要產生的頁面，順序就是 sitemap 的順序。每支都有 `build(site) -> list[PageUrl]`。 |
+| `render/pages/common.py` | `write_page(out_dir, path, html)` | 寫成 `<path>index.html`。同檔有 `Site`（所有頁面共用的資料）與 `PageUrl`（要列在 sitemap 的網址）。 |
+| `render/pages/player_list.py` | `build(site)` / `_write(site, page, cards, structured_data=None)` | 現役與已離隊兩個列表頁；渲染並寫出一頁。 |
+| `render/pages/player.py` | `build(site)` | 所有球員頁。 |
 |  | `_load_roles(cur, player, stats, logs, stats_by_role, year)` | 球員頁的 `RoleData` 清單，主要角色在前；雙角色球員把逐場紀錄與守備分到各角色。 |
-|  | `_write_player_page(env, out_dir, player, roles, is_retired, videos_by_game)` | 寫逐球 JSON、逐年內容檔與主頁。 |
+|  | `_write(site, player, roles, path, is_retired, videos_by_game)` | 寫逐球 JSON、逐年內容檔與主頁。 |
+| `render/pages/not_found.py` | `build(site)` | 根目錄的 `404.html`；不列入 sitemap。 |
+| `render/source_rules.py` | `find_violations(src_dir)` | `src/` 違反架構規則（`src/CLAUDE.md`）的所有地方，沒有違反時是空清單。 |
+|  | `_locations` `_references` `_cycles` `_media` `_colors` `_unused_classes`（皆為 `(source)`） | 一條規則一支，產生 `(檔案, 訊息)`：檔案位置與後綴、引用方向、循環引用、裝置條件、色碼、沒有輸出的 class。closure `_cycles.visit(path, trail)`。 |
+|  | `_layer(path)` / `_references_of(source, path)` | 路徑所在的層；一支樣板或 JS 直接引用的檔案。 |
+|  | `_Source.under(folder, *suffixes)` / `_Source.with_suffix(*suffixes)` | 依資料夾或副檔名取出原始檔；程式碼已去掉註解。 |
 | `render/assets.py` | `collect_assets(src_dir)` | 收集 `src/` 的 CSS、JS、圖片成 `Assets`（不寫檔）；`version` 由內容算出。 |
-|  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色；`src/mobile/` 的部分另外包上手機的 media query。 |
+|  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色。 |
+|  | `_read_css(path)` | 一支 CSS；代入 `(--mobile)`、`(--desktop)`，有裝置後綴的整支包上 media query。 |
+|  | `_css_order(path)` / `_is_main_file(path)` | 合併順序：依零件排序，同一個零件內與資料夾同名的主檔排最前面。 |
+|  | `device_of(path)` | 檔名後綴標示的裝置，沒有後綴是 `all`。 |
 |  | `Assets.modules()` | property；全部 JS 模組。 |
-|  | `Assets.components()` | `{零件名稱: 模組路徑}`，只含與資料夾同名的 JS，包含 `mobile/components/`；兩處同名都有 JS 時 `ValueError`。 |
-|  | `Assets.preload_modules(components)` | 入口與這些零件需要的所有 JS（含間接引用），供頁面預先下載。 |
+|  | `Assets.components()` | `{零件名稱: {裝置: 模組路徑}}`，裝置是 `all`、`desktop`、`mobile`；只含零件入口，也就是匯出 `mount` 的主檔。 |
+|  | `Assets.preload_modules(components)` | 入口與這些零件需要的所有 JS（含間接引用），以 `(路徑, media)` 列出；`media` 是只有一種裝置需要時的條件。 |
+|  | `Assets._with_imports(*paths)` | 這些模組與它們直接、間接引用的模組。 |
 |  | `_static_imports(files)` | 每支 JS 直接引用的其他 JS；引用的檔案不存在時讓 build 失敗。 |
 |  | `write_assets(assets, static_dir)` | 寫檔。 |
 |  | `import_map(assets, page_url, static_path)` | import map 的 dict，讓模組之間的相對引用也帶版本。 |
@@ -457,8 +468,8 @@ EV90 等百分位不會被錯誤加權。
 |  | `PartRenderer._write(block, role, year, suffix, content)` / `_source(block, role, year, part)` | 寫一個逐年檔案並回帶版本的網址；一個年份的層級選項與各版面網址。 |
 |  | `PartRenderer._filters(block, role, years)` | 篩選列的選項。 |
 |  | `_for_role(value, role)` / `_compact(html)` / `_template_names(env)` | 取角色對應的值、去掉換行縮排、快取樣板清單。 |
-|  | `render_panels(renderer, roles)` | 球員頁所有分頁的 `Panel`；`roles[0]` 是主要角色。 |
-|  | `validate_tabs(renderer, tabs=TABS)` | 檢查登記表，不合法時 build 失敗。 |
+|  | `render_panels(renderer, roles, tabs)` | `tabs` 每個分頁的 `Panel`；`roles[0]` 是主要角色。 |
+|  | `validate_tabs(renderer, tabs)` | 檢查登記表，不合法時 build 失敗。 |
 
 `build_static_site()` 會刪除並重建指定 `output_dir`；不是前次輸出（沒有 `.nojekyll`）的非空資料夾、專案根目錄與其上層都會拒絕。
 
@@ -471,6 +482,8 @@ EV90 等百分位不會被錯誤加權。
 | `render/fields/metrics.py` | 無函式 | `METRICS`：**每個數據的名稱、說明、公式的唯一來源**。 |
 | `render/fields/tables.py` | `resolve(ref)` / `fields(*refs)` | 指標代號或 `Col` → `Field`；代號未定義時 `KeyError`。 |
 |  | `Field.text(values)` | 依型別格式化一列資料中的這個欄位。 |
+|  | `Table.by_year()` | property；手機翻轉成一年一欄。 |
+|  | `Rows.widths(rows)` | 手機逐筆清單每一欄的寬度（px），由該欄最長的文字決定。 |
 |  | `client_field(field)` | 前端 JS 需要的欄位定義（逐球紀錄、走勢圖）。 |
 |  | `_scoped(scope, *names)` / `_discipline_matrix(*extra)` / `_batted_ball_matrix(*extra)` / `_game(code, key, tip, **overrides)` / `_pick(group, *names)` | 組出 `TABLES` 的小工具，避免投手與打者各列一次相同欄位。 |
 | `render/filters.py` | `floatformat(value, digits=2)` | 固定位數格式，經 `round_half_up`；`None`、Jinja `Undefined`、無法解析（`.---`、`-.--`、`""`）顯示 `-`。也接受 API 數字字串（`".250"` → `0.250`）。 |
@@ -515,9 +528,9 @@ EV90 等百分位不會被錯誤加權。
 |  | `_statcast_row_qualifies(role, s)` | 有 Statcast 即納入；沒有時，只有 `publishes_constants` 涵蓋且已有計算 wRC+ 的打者列可納入。 |
 |  | `_merge_level_rows(rows, role)` | 合併同 `(year,tier)` 的轉隊列：重加 counting/rates、IP-weighted FIP、以同層固定 `lg_era` 重算 xWPCT，並取回 WAR/expected/saber/wRC+。 |
 |  | `_first_not_none(rows, field)` / `_pooled_year_pitches(logs)` | 同組列第一個實值；`{year: pitches}`，只採計例行賽。 |
-| `views/rows.py` | `timeline(rows)` | 手機翻轉表用：由舊到新、一年一筆。同年有跨層級合計時以合計代表，各層級收進 `details`；沒有合計就各自一筆。 |
+| `views/rows.py` | `year_columns(rows)` | 手機翻轉表用：由舊到新、一年一筆。同年有跨層級合計時以合計代表，各層級收進 `details`；沒有合計就各自一筆。 |
 |  | `season_rows(year_groups, current_year)` / `statcast_rows(by_year, current_year, need=None)` / `fielding_rows(entries, current_year)` / `game_rows(logs, year, role)` / `plain_rows(entries)` | 各種表格的 `Row`（扁平 `values`、列的類型、是否本季、明細）；桌機與手機共用。 |
-|  | `pitch_legend(entries)` | 球種表格實際出現的球種 → `[(英文名, 中文), ...]`，由 `views/blocks.py` 放進 `legends`、`tooltip.j2` 輸出成 `data-legend`；沒有可對照的球種回 `None`。 |
+|  | `pitch_legend(entries)` | 球種表格實際出現的球種 → `[(英文名, 中文), ...]`，由 `views/blocks.py` 放進 `legends`、`tooltip.desktop.j2` 輸出成 `data-legend`；沒有可對照的球種回 `None`。 |
 |  | `Row.is_total()` | property；層級欄顯示「合計」。 |
 |  | `with_record(stat)` / `_team_values(stat)` / `_statcast_values(entry, year)` | 附上 `W-L`、層級與球隊、攤平一個層級的 Statcast。 |
 | `views/blocks.py` | `profile` `next_game` `transactions` `career` `seasons` `statcast` `batted_ball` `fielding` `game_logs` `arsenal` `pitch_charts` `season_trend`（皆為 `(d: RoleData)`） | 登記表引用的區塊函式。逐年分檔的回 `{年份: YearPart}`；沒有資料回空值，顯示登記表的空狀態文字。 |
@@ -720,10 +733,10 @@ rg -n '^(async )?def |^ +((async )?def )' site_builder
 | 新逐球分類 | `stats/core/pitches.py` 或專責 stats 模組 | pitcher/batter Statcast 入口及相關 table |
 | 新打擊紀律率 | `stats/discipline/` | `discipline_metrics()` 或只掛球種表，依統計層級決定 |
 | 新球種表 | `stats/tables/` | pitcher/batter Statcast 入口、split 組裝與模板 |
-| 新圖表 | `graph/` | `render/tabs.py` 的 `CHARTS`、`render/views/blocks.py`、`src/components/composite/charts/<名稱>.js` |
+| 新圖表 | `graph/` | `render/tabs.py` 的 `CHARTS`、`render/views/blocks.py`、`src/components/stats/charts/<名稱>.js` |
 | 新的分頁內容 | `render/views/blocks.py` | `render/tabs.py` 登記一個 `Block`；需要專屬版面才加 `src/pages/player/blocks/` 樣板 |
 | 新的顯示欄位 | `render/fields/metrics.py` | `render/fields/tables.py` 該表格的欄位清單、`docs/fields.md` |
-| 新頁面輸出 | `render/site.py` 與 `src/pages/` | SEO、URL helper、sitemap 與模板 |
+| 新頁面輸出 | `render/pages/<頁>.py` 的 `build(site)` 與 `src/pages/<頁>/` | `render/pages/__init__.py` 的 `PAGES`、`render/urls.py`、SEO |
 | 新 API 欄位 | `sync/field_maps.py` 或 `sync/extract.py` | DB JSON schema 消費端與本文件 |
 
 最重要的資料正確性原則：跨球隊/層級合併率或百分位時，優先合併原始 counting

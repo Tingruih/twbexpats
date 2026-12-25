@@ -51,7 +51,7 @@
 
 ---
 
-## 2. 球員頁 Hero（`components/composite/player-hero/player-hero.j2`、`render/views/hero.py`）
+## 2. 球員頁 Hero（`components/player/player-hero/player-hero.j2`、`render/views/hero.py`）
 
 | 顯示 | 變數 | 來源 |
 |---|---|---|

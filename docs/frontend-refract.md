@@ -4,6 +4,8 @@
 狀態：待審閱
 移出本次範圍的項目：`docs/frontend-followups.md`
 
+> **檔案架構已於 2026-12-25 重新整理。** 檔案放哪裡、零件怎麼分組、桌機與手機的 CSS 怎麼寫，以 `docs/superpowers/specs/2026-12-25-frontend-file-structure-design.md` 與 `src/CLAUDE.md` 為準；本文件其餘章節（登記表、載入流程、欄位定義）仍適用。
+
 ---
 
 ## 1. 目標與範圍
@@ -129,17 +131,15 @@
 ## 4. 分層與依賴
 
 ```
-src/       pages  ->  components/composite  ->  components/basic  ->  core、styles
-
-render/    site.py  ->  tabs.py  ->  views/  ->  stats/、graph/（只讀結果）
-                    ->  parts.py ->  fields/
+render/    site.py  ->  pages/  ->  views/  ->  stats/、graph/（只讀結果）
+                                ->  parts.py ->  tabs.py、fields/
 ```
 
-1. 只能往下引用。`basic` 不引用 `composite`，`core` 不引用任何零件。
+1. 只能往下引用。`src/` 的引用方向見 `src/CLAUDE.md`。
 2. 樣板不做資料判斷。排序、合併、備援值、是否為空，都在 `views/` 決定。
 3. `views/` 只輸出純資料（dict、list、dataclass），不含 HTML。
 4. 零件不知道自己在哪一頁、是哪位球員，需要的東西由參數傳入。
-5. `pages/` 只有樣板，負責組裝頁面內容，不放 CSS 與 JS。需要樣式或行為時，做成零件；零件在頁面上的位置寫在 `styles/pages.css`。
+5. `src/pages/` 只有樣板，負責組裝頁面內容。需要樣式或行為時，做成零件。
 
 ---
 
@@ -446,7 +446,7 @@ Table("season_batting",
 
 判斷標準：會因為同一個理由一起修改的，才是同一個零件。只出現一次又沒有獨立行為的內容，留在頁面。
 
-分成兩層，用一個問題判斷：**換一份資料，能不能用在完全不同的功能上？** 能就是基礎零件（一種外觀），不能就是複合零件（一個功能）。是否含棒球知識、是否由其他零件組成，都不是判斷依據。
+以下是重構當時的分法與每個零件取代的舊程式。現在依功能分成 `ui`、`stats`、`player`、`shell` 四組，目前的零件與呼叫方式見 `docs/frontend_components.md`。
 
 ### 8.1 基礎零件（一種外觀）
 
@@ -462,8 +462,6 @@ Table("season_batting",
 | `collapse` | 展開收合，包含箭頭狀態 | `toggleCollapseGroup` 與各呼叫端、`m-bio.js` |
 | `tooltip` | 表頭說明：文字、公式、對照表、好球帶圖 | `stats-tooltip.js`、`katex-lazy.js` |
 | `avatar` | 頭像與兩段式備援 | 三套頭像樣式、`avatar-fallback.js` |
-
-手機的數據表格與面板是手機專用零件，放在 `src/mobile/components/`，見 `docs/frontend_components.md` 第 4 節。
 
 ### 8.2 複合零件（一個功能）
 
@@ -492,24 +490,7 @@ Table("season_batting",
 
 ## 9. CSS
 
-### 9.1 固定優先順序
-
-```css
-@layer tokens, base, legacy, basic, composite, pages, states;
-```
-
-- `assets.py` 依資料夾把每個檔案包進對應的 layer。`pages` 是 `styles/pages.css`，`states` 是 `styles/states.css`。
-- 未放進 layer 的樣式優先權最高，所以搬遷期間**所有舊 CSS 必須整包放進 `legacy`**，否則會蓋過新零件。搬遷完成後刪除這一層。
-- `base.j2` 行內注入的球種顏色也要納入：先放 `legacy`，搬 `tag` 時移到 `basic`。
-
-### 9.2 撰寫規則
-
-1. class 以零件名稱開頭：`.stat-table`、`.stat-table__cell`、`.stat-table--compact`。
-2. 一個零件的 class 只能在它自己的檔案中定義。
-3. 零件裡面怎麼排，寫在零件；零件之間怎麼排（欄數、順序、間距），寫在 `styles/pages.css`，因為位置取決於旁邊有什麼，零件自己不知道。外層不能改變零件的外觀，需要不同外觀時，在零件內新增變體。
-4. 手機差異寫在 `src/mobile/`（由 build 統一包上 media query），不使用 `.page-mobile .xxx` 這類從外層覆蓋的寫法。
-5. 色碼只出現在 `tokens.css`；球種顏色只來自 `constants.py`。
-6. 不使用 `!important`，樣板不寫行內樣式。由資料決定的寬度等數值以 CSS 變數傳入。
+以 `@layer` 固定優先順序，不使用 `!important`。順序與撰寫規則見 `docs/superpowers/specs/2026-12-25-frontend-file-structure-design.md` 第 5 節與 `src/CLAUDE.md`。
 
 ---
 
@@ -519,80 +500,28 @@ Table("season_batting",
 
 - 外框由 `block` 處理：標題、篩選、載入、空狀態、重試。圖表只負責畫。
 - JSON 依層級分組，每層以圖表名稱為鍵。鍵不存在代表該角色沒有這張圖；值為 `null` 代表有圖但沒有資料。
-- 每張圖一支檔案 `components/composite/charts/<name>.js`，只實作一個函式：
+- 每張圖一支檔案 `components/stats/charts/<name>.js`，只實作一個函式：
 
 ```js
-export function render(el, data, { width, compact }) {
-  // 畫法不限：SVG、Canvas 或外部套件
-  return () => { /* 清理 */ };
+export function render(el, data, { compact, field }) {
+  // 畫法不限：SVG、Canvas 或外部套件；需要清理時回傳清理函式
 }
 ```
 
 - 分頁打開時才畫，而且只畫目前選取的年份與層級。資料已預載，不需要等待網路。
 - `compact` 代表手機尺寸，由每張圖自行決定呈現方式。
-- `charts/kit/` 提供座標軸、圖例、提示框；球種顏色與數字格式不限圖表使用，在 `core/pitch-types.js` 與 `core/format.js`。這些是工具箱，不強制使用。
+- `charts/kit/` 提供座標軸、圖例、提示框；球種顏色與數字格式不限圖表使用，在 `core/baseball/pitch-types.js` 與 `core/format.js`。這些是工具箱，不強制使用。
 - 外部套件由需要它的圖自行動態載入。
 
 ---
 
 ## 11. 檔案架構
 
-### 11.1 `src/`
+`src/` 見 `docs/superpowers/specs/2026-12-25-frontend-file-structure-design.md` 第 4 節，`site_builder/render/` 見 `docs/functions_list.md` 第 5 節。
 
-```
-src/
-├── pages/
-│   ├── base.j2                 全站外殼：head、header、footer
-│   ├── list.j2                 球員列表頁，現役與退役共用
-│   ├── 404.j2
-│   └── player/
-│       ├── page.j2             hero、分頁導覽、依登記表輸出區塊
-│       └── blocks/             <key>.j2 或 <key>.desktop.j2＋<key>.mobile.j2
-├── components/
-│   ├── basic/<名稱>/           見 8.1
-│   └── composite/<名稱>/       見 8.2
-├── mobile/                     手機外觀與手機專用零件，見 docs/frontend_components.md 第 4 節
-├── core/
-│   ├── main.js                 入口：初始化狀態、啟動零件
-│   ├── mount.js                依 data-component 啟動零件
-│   ├── state.js                分頁、角色、裝置狀態與網址
-│   ├── net.js                  下載：抓檔案與 JSON、載入外部套件
-│   ├── idle.js                 等待瀏覽器閒置（6.4 第 2 階段）
-│   ├── format.js               數值轉成顯示文字
-│   ├── pitch-types.js          球種代碼查名稱與顏色
-│   └── dom.js                  escapeHtml、讀取內嵌 JSON
-├── styles/
-│   ├── tokens.css              顏色、間距、字級、圓角變數
-│   ├── base.css                reset、body、捲軸、標題、連結
-│   ├── layout.css              容器、header、footer、404 訊息
-│   ├── pages.css               零件在頁面上的位置
-│   └── states.css              [hidden] 等必須壓過零件的狀態
-├── assets/                     logo、favicon
-└── data/roster.json            不動
-```
+### 重構前的檔案去向
 
-### 11.2 `site_builder/render/`
-
-```
-render/
-├── site.py                     build_static_site：讀 DB、產生頁面、寫檔
-├── tabs.py                     分頁與區塊登記表
-├── parts.py                    依登記表輸出 template、片段、圖表 JSON
-├── groups.py                   球員群組的文案與 SEO，目前只有台灣
-├── assets.py                   合併 CSS、輸出 JS、版本與 import map
-├── fields/                     types.py、metrics.py、tables.py
-├── views/
-│   ├── role_data.py            RoleData 與角色分組
-│   ├── rows.py                 列的組成
-│   ├── statcast.py             逐年逐層級資料與合計
-│   ├── blocks.py               各區塊的 view 函式
-│   └── listing.py              列表頁
-└── urls.py  env.py  filters.py  seo.py  pitch_log.py
-```
-
-`pages.py` 拆完後刪除。
-
-### 11.3 舊檔案去向
+右欄是 2026-12-24 重構完成時的位置，之後的搬移見 `docs/superpowers/specs/2026-12-25-frontend-file-structure-design.md` 附錄 A。
 
 | 現在 | 之後 |
 |---|---|

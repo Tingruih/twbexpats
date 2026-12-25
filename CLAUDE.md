@@ -15,7 +15,7 @@
 10. **欄位名稱、說明、公式文字只寫在 `render/fields/metrics.py`**
 11. **樣板不做排序、合併、備援值判斷**，寫在 `render/views/`
 12. **裝置、分頁、角色的判斷只能透過 `src/core/state.js`**
-13. **手機外觀只寫在 `src/mobile/`**，其他 CSS 不寫手機的 media query；規則見 `docs/frontend_components.md` 第 4 節
+13. **前端檔案放哪裡、誰可以引用誰、桌機與手機怎麼寫**，規則見 `src/CLAUDE.md`；違反時 build 會失敗
 
 ## 開發命令
 
@@ -74,17 +74,20 @@ site_builder/
   graph/              圖表用資料(球路移動、Plinko)
   render/              讀 DB → 轉換資料 → 用 Jinja2 產出 dist/ 底下的 HTML
     site.py            全站輸出入口
-    tabs.py            球員頁分頁與區塊的登記表
+    pages/             每種頁面一支產生程式
+    tabs.py            分頁與區塊的登記表
     fields/            欄位定義(型別、指標、每張表的欄位)
     views/             資料整理,輸出不含 HTML
     parts.py           依登記表渲染區塊、寫出逐年內容檔
+    assets.py          合併 CSS、輸出 JS;零件分組與裝置後綴的唯一定義
+    source_rules.py    src/ 的架構檢查,違反時 build 失敗
   util/               不依賴其他模組的工具函式
 src/
-  pages/              頁面樣板(base、list、404、player/),只用 Jinja2 組裝內容
-  components/         零件(basic 是一種外觀、composite 是一個功能),樣板/CSS/JS 放在一起
-  mobile/             手機的所有外觀與手機專用零件(build 統一包上手機的 media query)
-  core/               全站共用 JS(狀態、掛載、載入、等待閒置)
-  styles/             顏色變數、全站樣式、零件在頁面上的位置(pages.css)
+  CLAUDE.md           前端規則
+  pages/              頁面樣板(base、list、not-found、player),只用 Jinja2 組裝內容
+  components/         零件,分成 ui、stats、player、shell 四組,樣板/CSS/JS 放在一起
+  core/               全站共用 JS(狀態、掛載、載入、等待閒置);baseball/ 是球種與逐球欄位
+  styles/             顏色變數、標籤預設、零件在頁面上的位置(layout/,一頁一支)
   assets/             圖片與 icon
   data/roster.json    追蹤球員名單
 tests/                pytest,對應 site_builder 各模組

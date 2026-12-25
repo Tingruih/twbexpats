@@ -1,7 +1,7 @@
 # 前端檔案架構整理
 
 日期：2026-12-25
-狀態：待審閱
+狀態：已實作。設計上的改變已更新在各節；個別 CSS 宣告屬於哪種裝置，以程式為準
 範圍：`src/` 全部；`site_builder/render/` 只改收集、渲染 `src/` 與輸出頁面的部分
 
 ## 1. 為什麼做
@@ -63,7 +63,7 @@ src/
 │       └── blocks/           <key>.j2，或 <key>.desktop.j2＋<key>.mobile.j2
 ├── components/               一個零件一個資料夾，只管自己
 │   ├── ui/                   avatar button collapse facts filter-bar overlay-scroll
-│   │                         sheet status tag timeline tooltip（11）
+│   │                         sheet status sticky-head tag timeline tooltip（12）
 │   ├── stats/                charts pitch-log pitch-mix pitch-video stat-matrix
 │   │                         stat-rows stat-strip stat-table（8）
 │   ├── player/               next-game player-card player-hero player-search role-switch（5）
@@ -79,7 +79,7 @@ src/
 └── data/roster.json
 ```
 
-整理後 146 個檔案（現在 141 個）。多出來的主要是圖表 CSS 拆成一張圖一支、頁首與頁尾成為零件。
+整理後 147 個檔案（原本 141 個）。多出來的主要是圖表 CSS 拆成一張圖一支、頁首與頁尾成為零件。
 
 ### 4.1 每一層負責什麼
 
@@ -141,10 +141,10 @@ pages → shell、player → stats → ui → core/baseball → core
 | 寫法 | build 換成 |
 |---|---|
 | `(--mobile)` | `(max-width: 768px)` |
-| `(--desktop)` | `(min-width: 768.01px)` |
+| `(--desktop)` | `(min-width: 768.02px)` |
 
 - 可以和其他條件合用：`@media (--mobile) and (prefers-reduced-motion: reduce)`。
-- 用 768.01 而不是 769：縮放後的寬度可能有小數，769 會留下兩邊都不符合的空隙。瀏覽器的版面單位是 1/64 px，0.01 的空隙不會落在任何寬度上。
+- 用 768.02 而不是 769：縮放後的寬度可能有小數，769 會留下兩邊都不符合的空隙。也不能用 768.01：Chromium 比較寬度時有約 1/64 px 的容差，實測寬度剛好 768 時兩個條件會同時成立。
 - 不用 `not all and (max-width: 768px)`：它不能再接其他條件。
 - 兩個字串定義在 `site_builder/constants.py`（`MOBILE_QUERY`、`DESKTOP_QUERY`）。JS 從 `<html data-mobile-query>` 讀，由 `base.j2` 輸出。現在 `assets.py`、`boot.js`、`state.js`、`pages.css` 各寫一份。
 
@@ -201,7 +201,8 @@ tokens → defaults → ui → stats → player → shell → layout → states
 | 位置 | 會發生什麼 | 處理 |
 |---|---|---|
 | `button.css` 的 `.button:hover` | 權重高於手機的 `.button--wide`，「顯示更多」點擊後底色會變 | 共用改為 `.button:hover:where(:not(.button--wide))`。一定要用 `:where()`：直接寫 `:not()` 會提高權重，滑過時反過來蓋掉「已選取」與 `--primary` 的顏色 |
-| `player-search.css`、`role-switch.css` 的 `prefers-reduced-motion` 規則 | 現在只對桌機有效，手機由全站規則處理 | 改為 `@media (--desktop) and (prefers-reduced-motion: reduce)` |
+| `role-switch.css` 的 `prefers-reduced-motion` 規則 | 現在只對桌機有效，手機由全站規則處理 | 改為 `@media (--desktop) and (prefers-reduced-motion: reduce)` |
+| `player-search.css` 的 `prefers-reduced-motion` 規則 | 手機也需要：全站規則只把時間縮短成 0.01ms，輸入框的 `visibility` 仍有一段轉場，點放大鏡時還是隱藏的，`focus()` 會失敗 | 兩種裝置都保留 |
 | `menu.css` 的 `.menu__item:hover` 底色 | 手機目前還原成透明 | 底色移進 `(--desktop)`，文字顏色留在共用 |
 | `tabs`、`player-card`、`timeline` 的 `:hover` | 手機目前全部還原 | 整條移進 `(--desktop)` |
 | 其他 `:hover`（`button`、`filter-bar`、`role-switch`） | 手機沒有還原，點擊後會短暫套用 | 沒被還原的宣告**留在共用**，移走就會改變畫面 |
@@ -284,6 +285,10 @@ tokens → defaults → ui → stats → player → shell → layout → states
 
 檔案：`sheet.mobile.css`、`sheet.mobile.js`，原樣改名。內容不綁定逐球紀錄，之後任何手機面板都能用。
 
+#### `sticky-head`（新）：手機捲動時停在畫面上方的表頭
+
+檔案：`sticky-head.mobile.css`。`stat-matrix` 與 `stat-rows` 的表頭有五個相同的宣告與同一段說明，合成一個零件。
+
 #### `status`：載入中、失敗、沒有資料
 
 檔案：`status.j2`、`status.js` 原樣；`status.css` 合併。
@@ -356,7 +361,7 @@ tokens → defaults → ui → stats → player → shell → layout → states
 |---|---|---|---|
 | `charts.css` | `.charts` 的 `grid-template-columns`、`gap`；`__title` 的 `margin`、`font-size`、`font-weight`、`text-align` | 同名宣告；`__item:not([hidden]) ~ __item` | — |
 | `kit/legend.css` | `__legend` 的 `justify-content`、`gap`、`margin-top`、`font-size`、`font-weight`；`--upper` 的 `gap`、`margin-top`、`font-size`；`--upper` 內 `__legend-item` 的 `gap` 留在共用 | `__legend` 的同名宣告 | — |
-| `trend.css` | 圖例的 `gap`、`margin`、`font-size` | 圖例的 `margin`；`__trend` 整條 | — |
+| `trend.css` | 圖例的 `gap`、`margin`、`font-size` | 圖例的 `margin`；`__trend` 的 `position`、`margin-right`。圖高 260px 由 `trend.js` 設定，因為漸層也用同一個值 | — |
 | `plinko.css` | `[data-chart="plinko"]` 的 `margin-top`；`__splits` 的 `grid-template-columns`、`gap`；`h4` 的 `margin`、`font-size`、`font-weight`、`text-align` | `__splits`、`h4` 的同名宣告 | 手機的 `[data-chart="plinko"] { margin: 0 }` |
 
 新增一張圖：`charts/<名稱>.js`，有專屬外觀才加 `<名稱>.css`，再到 `render/tabs.py` 的 `CHARTS` 登記。
@@ -641,7 +646,7 @@ export async function showPitches(el, src, draw, { onRetry, compact = false, isC
 ### 7.3 `render/parts.py`
 
 - 表格零件的樣板路徑統一為 `components/stats/<零件>/<零件>.<裝置>.j2`，兩種裝置走同一行程式。
-- 要不要把列轉成「一年一欄」，改看表格的第一欄是不是年度，不再看它是不是 `Matrix`。現在用 `Block(table=…)` 登記非年度的 `Matrix`，會在 build 中途丟出 `KeyError: 'year'`。
+- 要不要把列轉成「一年一欄」由 `Table.by_year` 判斷：`Matrix` 而且第一欄是年度。守備表的第一欄也是年度，但用 `Rows`，不可轉。現在用 `Block(table=…)` 登記非年度的 `Matrix`，會在 build 中途丟出 `KeyError: 'year'`。
 - `views/rows.py::timeline()` 改名 `year_columns()`，不再和 `timeline` 零件混淆。
 - 不再直接讀球員頁的分頁清單與篩選選項，見 12.2。
 
@@ -651,7 +656,7 @@ export async function showPitches(el, src, draw, { onRetry, compact = false, isC
 |---|---|
 | `boot.js`、`state.js` | 分界改讀 `<html data-mobile-query>` |
 | `main.js`、`mount.js` | 7.2 |
-| `motion.js` | `GLIDE` 改由 `tokens.css` 的 `--glide` 讀出，曲線只寫一次 |
+| `motion.js` | 常數 `GLIDE` 改為函式 `glide()`，用到時才讀 `tokens.css` 的 `--glide`，曲線只寫一次；增加 `moveWith`，合併列表排序與搜尋列兩份「從舊位置滑到新位置」 |
 | `popover.js` | 改名 `popover.mobile.js`，只有手機的 `sheet` 與 `menu` 使用 |
 | `pitch-*.js` | 移到 `baseball/`；`pitch-fields.js` 增加 `fieldLabel`、`fieldText`（6.2） |
 | `dom.js`、`format.js`、`idle.js`、`net.js` | 不變 |
@@ -693,6 +698,8 @@ export async function showPitches(el, src, draw, { onRetry, compact = false, isC
 | 4 | CSS 不可手寫寬度的 media query；有後綴的 CSS 不可再寫 `(--mobile)`、`(--desktop)` | 出現第二個分界 |
 | 5 | 色碼只能出現在 `styles/tokens.css` | 散落的顏色 |
 | 6 | CSS 選到的 class 必須有樣板、SVG、JS 或 Python 輸出；`x--{{ variant }}` 這類組合以前綴辨認 | 改了 HTML、忘了刪樣式 |
+
+第 1、4 條另外檢查兩種會無聲失效的錯誤：不會收進 `style.css` 的 CSS，以及打錯的條件，例如 `(--moblie)`。
 
 第 6 條已用原型對現有程式跑過，只有 `stat-matrix__sub--open` 不通過，原因是 JS 用字串組合，6.2 會改掉。
 
@@ -1016,6 +1023,7 @@ def build(site: Site) -> list[PageUrl]:   # 每支都有；404 回傳空清單
 - `components/stats/pitch-video/pitch-video.desktop.js`
 - `components/stats/pitch-video/pitch-video.mobile.css`
 - `components/stats/stat-matrix/plot.mobile.js`
+- `components/ui/sticky-head/sticky-head.mobile.css`
 - `components/ui/overlay-scroll/overlay-scroll.desktop.css`
 - `styles/layout/base.css`
 - `styles/layout/list.css`

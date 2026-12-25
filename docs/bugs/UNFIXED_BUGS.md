@@ -127,7 +127,7 @@
 
 ### 29. 首頁 `data-order` 仍用 `loop.index`
 
-- 目前位置：`src/components/composite/player-card/player-card.j2`（`grid`）
+- 目前位置：`src/components/player/player-card/player-card.j2`（`grid`）
 - 證據：`data-order` 的值是 `loop.index`。
 - 影響：目前依賴上游已按 level 排序；若 builder 改排序，前端「層級」排序會靜默錯。
 - 建議修法：builder 預先放 `item.level_order = level_rank(player.level)`，模板輸出該值。
@@ -140,21 +140,21 @@
 
 ### 33. Chart.js 仍依賴第三方 CDN
 
-- 目前位置：`src/components/composite/charts/trend.js`
+- 目前位置：`src/components/stats/charts/trend.js`
 - 證據：仍載入 `https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js`。
 - 影響：雖已 pin 版本且有 SRI，但仍有第三方 request、離線/網路失敗風險；`CODE_REVIEW_FIX_PLAN.md` 的最終驗收要求 `cdn.jsdelivr.net` 為 0。
 - 建議修法：vendor 到 `src/assets/` 或建立受控資產流程。
 
 ### 34. 全站仍每頁載入同一份 bundled CSS
 
-- 目前位置：`src/pages/base.j2`、`site_builder/render/assets.py`
+- 目前位置：`src/pages/base/base.j2`、`site_builder/render/assets.py`
 - 證據：所有頁面都 `<link rel="stylesheet" href=".../css/style.css">`；build 時雖已 bundle 消除 `@import` 瀑布，但沒有 per-page CSS。
 - 影響：首頁/退役頁仍下載球員頁 tab、gamelog、advanced、chart、mobile 等樣式。
 - 建議修法：拆 `common.css` + page-specific CSS，或 build 時產生不同 entry bundles。
 
 ### 35. Cloudflare Insights beacon 仍每頁載入
 
-- 目前位置：`src/pages/base.j2`
+- 目前位置：`src/pages/base/base.j2`
 - 證據：base template 無條件載入 `https://static.cloudflareinsights.com/beacon.min.js`。
 - 影響：每頁都有第三方 JS/privacy overhead；本地 build 也會輸出該 script。
 - 建議修法：只在 production deploy 注入，或用 build flag 控制。
@@ -304,10 +304,10 @@
 **2026-12-24 前端重構**（設計見 `docs/frontend-refract.md`）：
 
 - **#2** `--output` 無條件刪除資料夾：`render/site.py::_check_output_dir()` 拒絕專案根目錄與其上層，也拒絕沒有 `.nojekyll`（前次輸出的標記）的非空資料夾。
-- **#5** 桌機分頁不可鍵盤操作：分頁改為 `<button>`，以 `aria-current` 標示目前分頁（`components/basic/tabs`）。
+- **#5** 桌機分頁不可鍵盤操作：分頁改為 `<button>`，以 `aria-current` 標示目前分頁（`components/shell/tabs`）。
 - **#6** 球員頁雙重渲染桌機與手機 DOM：兩種版面放在 `<template>` 或逐年檔案，只有目前的裝置會掛進 DOM。
-- **#31** 手機逐球預載依賴 inline style 字串：取消預載，改為按下該場時才抓，桌機與手機共用（`components/composite/pitch-log`）。
-- **#36** 球種顏色與名稱在兩個圖表檔重複：唯一來源是 `constants.py`，前端由 `core/pitch-types.js` 讀取。
+- **#31** 手機逐球預載依賴 inline style 字串：取消預載，改為按下該場時才抓，桌機與手機共用（`components/stats/pitch-log`）。
+- **#36** 球種顏色與名稱在兩個圖表檔重複：唯一來源是 `constants.py`，前端由 `core/baseball/pitch-types.js` 讀取。
 - **#38** CSS 的 `!important`：改用 `@layer` 固定優先順序，已全部移除。
 
 **#24** 逐球資料抓取狀態已改用 `game_logs.pbp_version`，粒度為球員、比賽、角色。`playbyplay_processed` 已停用，初始化也已移除清理此舊表的 SQL。
