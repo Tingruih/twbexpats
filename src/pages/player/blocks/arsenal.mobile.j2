@@ -6,7 +6,7 @@
 {% macro part(title, spec, rows) %}
 {% if rows %}
 <div class="section__part">
-    <h4 class="section__subtitle">{{ title }}</h4>
+    {% if title %}<h4 class="section__subtitle">{{ title }}</h4>{% endif %}
     {{ matrix.render(spec, rows) }}
 </div>
 {% endif %}
@@ -24,7 +24,7 @@
             {{ part('球種數據', tables.pitch_arsenal, content.pitches) }}
             {{ part('對戰結果', tables.pitch_outcomes, content.outcomes) }}
             {% else %}
-            {{ part('各球種', tables.vs_pitch_type, content.types) }}
+            {{ part(none, tables.vs_pitch_type, content.types) }}
             {{ part('球種分類', tables.vs_pitch_group, content.groups) }}
             {% endif %}
             {% if content.usage %}

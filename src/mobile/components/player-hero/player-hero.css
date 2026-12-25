@@ -1,8 +1,10 @@
 /* 一張卡片：上半是人，下半是本季數據，中間以細線分開 */
 .player-hero {
+    --portrait: 64px;       /* avatar--large 的寬度（mobile/components/avatar） */
+    --portrait-gap: 14px;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 14px;
+    grid-template-columns: var(--portrait) minmax(0, 1fr);
+    gap: 0 var(--portrait-gap);
     padding: 16px;
     border-radius: var(--radius);
 }
@@ -40,10 +42,21 @@
     color: inherit;
 }
 
-/* 與球隊同一行放不下，自成一行 */
+/* 投打切換決定下方顯示哪一組本季數據，所以橫跨整張卡片、緊接在數據上方。
+   它在姓名那一欄裡面，往左拉過大頭照的寬度才會貼齊卡片內緣 */
 .player-hero__switch {
-    flex-basis: 100%;
-    margin-top: 6px;
+    flex: none;
+    width: calc(100% + var(--portrait) + var(--portrait-gap));
+    margin: 14px 0 0 calc(-1 * (var(--portrait) + var(--portrait-gap)));
+}
+
+/* 切換列讓姓名那一欄變高，大頭照改為靠上，只和姓名、球隊對齊 */
+.player-hero:has(.player-hero__switch) {
+    align-items: start;
+}
+
+.player-hero:has(.player-hero__switch) .player-hero__info {
+    padding-top: 4px;
 }
 
 .player-hero__stats {
@@ -51,4 +64,10 @@
     margin-top: 16px;
     padding-top: 14px;
     border-top: 1px solid var(--line);
+}
+
+/* 切換列本身已經隔開上下兩半 */
+.player-hero:has(.player-hero__switch) .player-hero__stats {
+    margin-top: 0;
+    border-top: 0;
 }

@@ -75,7 +75,7 @@
 
 | 零件 | 用途 | 呼叫方式 |
 |---|---|---|
-| `stat-matrix` | 翻轉表：一列一項數據，一欄一個年度或球種。點項目名稱看走勢與說明，點「N隊」展開該年各隊 | `render(spec, columns, timeline=false)`，`spec.mobile` 為 `Matrix`；年度資料先經過 `views/rows.py::timeline` |
+| `stat-matrix` | 翻轉表：一列一項數據，一欄一個年度或球種。點一列看走勢與說明（一次只展開一列），點「N隊」展開該年各隊 | `render(spec, columns, timeline=false)`，`spec.mobile` 為 `Matrix`；年度資料先經過 `views/rows.py::timeline` |
 | `stat-rows` | 逐筆清單：筆數很多時用（比賽、守備），一列一筆 | `render(spec, rows, sheet=false)`，`spec.mobile` 為 `Rows`；`sheet=true` 時點一列改為打開 `pitch-sheet` |
 | `pitch-sheet` | 單場比賽面板：該場數據、依打席分組的逐球紀錄、進壘位置；影片直接進全螢幕播放（`player.js`） | 由 `stat-rows` 的 `sheet=true` 掛上 |
 | `sheet` | 底部面板的外觀與拖曳關閉 | `data-component="sheet"` 加在 `popover` 元素上；內容可以捲動時，標題列加 `data-sheet-handle`，只有那裡能拖 |
@@ -86,6 +86,7 @@
 - 內容短的區塊（`Block.frame` 為 `card`）、球員摘要與列表頁的控制列放在有外框的卡片裡。數據表格、逐筆清單與圖表需要寬度，不加外框；區塊之間以橫跨螢幕的分隔帶隔開，區塊內的小節以細線隔開（`mobile/pages.css`、`section.css`）。
 - 文字與數字對齊 `--gutter`、`--value-start`、右側 `--gutter` 三條線，分隔線由 `--gutter` 畫到螢幕右緣。
 - 不靠左右滑動才看得到內容。欄位放不下時，改成往下排、展開或放進底部面板；只有 `stat-matrix` 第四欄以後的年度或球種可以左右滑，並標出還有幾欄。
+- 數據表的亮度表示「這是什麼」，不表示哪項數據比較重要：數字亮白，項目名稱、較舊年度、`%` 依序變暗，缺值最暗。展開中的列用底色（`--row-open`）表示，不靠亮度。
 - 動畫只回應使用者的操作，並尊重 `prefers-reduced-motion`。
 - 引用方向是 `pages` → `mobile/components` → `components` → `core`，共用零件不引用 `mobile/`。
 

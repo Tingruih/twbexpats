@@ -1,7 +1,7 @@
 {# 手機的各球數配球比例：一種球數一組，標籤在上、色條在下。
    usage 由 views/blocks.py::_usage 提供；label：色條內顯示代碼（type）或名稱（name）。
-   佔比小於 18% 不顯示文字：11px 的「FF 18%」約 39-48px，色條寬 265px 以上就放得下。
-   名稱（Offspeed 等）約需 73-89px，佔比接近門檻時兩端可能被裁掉 #}
+   色塊放不下時依序省略代碼、百分比符號、數字（pitch-mix.css）：圖例已用顏色標出球種，
+   數字最重要，所以在 HTML 裡排在代碼前面 #}
 {% import 'components/basic/tag/tag.j2' as tags %}
 
 {% macro as_bars(usage, label='type') -%}
@@ -17,7 +17,7 @@
             {% set share = count.shares.get(type.type) %}
             {% if share %}
             <span class="pitch-{{ type.type|lower }}" style="--share: {{ '%.2f'|format(share * 100) }}%">
-                {%- if share >= 0.18 %}{{ type[label] }} {{ share|pct_fmt(0) }}{% endif -%}
+                <b>{{ share|pct_fmt(0)|replace('%', '') }}<i>%</i></b><small>{{ type[label] }}</small>
             </span>
             {% endif %}
             {% endfor %}

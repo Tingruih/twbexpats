@@ -1,5 +1,5 @@
 .role-switch {
-    flex-shrink: 0;
+    display: grid;
     border: 0;
     border-radius: 10px;
 }
@@ -11,8 +11,7 @@
 }
 
 .role-switch button {
-    min-width: min(92px, 25vw);
-    min-height: 32px;
+    min-height: 36px;
     padding: 0 12px;
     font-size: var(--text-label);
     transition: color 0.2s, opacity 0.25s;
@@ -22,7 +21,7 @@
 .role-switch button::after {
     content: "";
     position: absolute;
-    inset: -6px 0;
+    inset: -4px 0;
 }
 
 .role-switch button:active {

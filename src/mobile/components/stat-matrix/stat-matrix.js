@@ -1,7 +1,7 @@
 /**
  * 手機翻轉表：
  *   左右滑     表頭跟著內容移動；左上角提示還有幾欄沒看到，點了捲過去
- *   點一列     展開說明，並在每個數字正下方畫出走勢（年度）或長條（球種）
+ *   點一列     收合前一列、展開說明，並在每個數字正下方畫出走勢（年度）或長條（球種，說明在長條左側）
  *   點年度     同年多筆時展開各隊或各層級的欄
  */
 import { reduceMotion, slide } from "../../../core/motion.js";
@@ -10,6 +10,7 @@ const SUB = "stat-matrix__sub";
 const PLOT_HEIGHT = 56;
 const PLOT_PADDING = 10;
 const BAR_WIDTH = 22;
+const BAR_HEIGHT = 42;      // 左側說明三行的高度（.stat-matrix__scale 的行高 14px）；長條沒有端點的圓圈，不必留白
 const EXPAND_MS = 340;     // 欄寬動畫的時間（stat-matrix.css 的 width），多留一格
 
 /** 「24.6%」→ 24.6；「-」、空白、「5-3」不是單一數值，回傳 null。 */
@@ -41,7 +42,7 @@ function lineSvg(points) {
 function barSvg(points) {
     const values = points.map(({ value }) => value);
     const [min, max] = [Math.min(0, ...values), Math.max(0, ...values)];
-    const y = (value) => PLOT_PADDING + ((max - value) / (max - min || 1)) * (PLOT_HEIGHT - PLOT_PADDING * 2);
+    const y = (value) => ((max - value) / (max - min || 1)) * BAR_HEIGHT;
     return points.map(({ x, value, color }) => {
         const top = Math.min(y(value), y(0));
         const height = Math.max(1.5, Math.abs(y(value) - y(0)));
@@ -73,8 +74,15 @@ export function mount(root) {
         }).length;
     }
 
+    /** 標籤後面有沒有被蓋住的欄；年度由右向左捲，最左邊是捲動的終點。 */
+    function isCut() {
+        const start = isTimeline ? body.clientWidth - body.scrollWidth : 0;
+        return body.scrollLeft > start + 1;
+    }
+
     function updateMore() {
         const scrollable = body.scrollWidth > body.clientWidth + 1;
+        root.classList.toggle("stat-matrix--cut", isCut());
         title.hidden = scrollable;
         more.hidden = !scrollable;
         if (!scrollable) return;
@@ -105,6 +113,30 @@ export function mount(root) {
 
     // ── 點一列 ──
 
+    /** 球種：說明放在長條左側；三行放不下時左側只留名稱，補充說明接在長條下方。 */
+    function placeNote(row, chart) {
+        const text = row.dataset.note ?? "";
+        const note = chart.nextElementSibling;
+        const beside = document.createElement("span");
+        chart.firstElementChild.replaceChildren(beside);
+        let rest = text;
+        if (!chart.hidden) {
+            beside.textContent = text;
+            // 第一次展開時還是隱藏的，量不到高度
+            const detail = chart.parentElement;
+            const { hidden } = detail;
+            detail.hidden = false;
+            const fits = beside.offsetHeight <= BAR_HEIGHT;
+            detail.hidden = hidden;
+            // 名稱到第一個換行或括號為止；都沒有時整段放在下方
+            const end = fits ? text.length : Math.max(0, text.search(/\n|（/));
+            beside.textContent = text.slice(0, end);
+            rest = text.slice(end).trim();
+        }
+        note.textContent = rest;
+        note.hidden = !rest;
+    }
+
     function draw(row, { still = false } = {}) {
         const chart = row.nextElementSibling.querySelector(".stat-matrix__chart");
         const [scale, svg] = chart.children;
@@ -118,6 +150,7 @@ export function mount(root) {
         })).filter(({ value }) => value !== null);
         // 只有一個數值時沒有東西可以比較
         chart.hidden = points.length < 2;
+        if (!isTimeline) placeNote(row, chart);
         if (chart.hidden) return;
         svg.setAttribute("width", row.offsetWidth);
         svg.classList.toggle("stat-matrix__plot--still", still);
@@ -138,11 +171,34 @@ export function mount(root) {
         const detail = document.createElement("div");
         detail.className = "stat-matrix__detail";
         detail.hidden = true;
-        detail.innerHTML = `<div class="stat-matrix__chart" aria-hidden="true"><div class="stat-matrix__scale"></div>`
-            + `<svg class="stat-matrix__plot" height="${PLOT_HEIGHT}"></svg></div><p class="stat-matrix__note"></p>`;
-        detail.lastElementChild.textContent = row.dataset.note ?? "";
+        detail.innerHTML = `<div class="stat-matrix__chart"><div class="stat-matrix__scale"${isTimeline ? ' aria-hidden="true"' : ""}></div>`
+            + `<svg class="stat-matrix__plot" aria-hidden="true" height="${isTimeline ? PLOT_HEIGHT : BAR_HEIGHT}"></svg></div><p class="stat-matrix__note"></p>`;
+        // 球種的說明每次畫圖時由 placeNote 分配位置
+        if (isTimeline) detail.lastElementChild.textContent = row.dataset.note ?? "";
         row.after(detail);
         return detail;
+    }
+
+    /** 展開中的列；一張表同時只展開一列，焦點才清楚，頁面也不會越來越長。 */
+    const openButton = () => body.querySelector('.stat-matrix__label [aria-expanded="true"]');
+
+    /** 收合前一列。它在上方時內容會往上移，所以跟著捲動，讓剛點的 row 停在手指的位置。 */
+    function collapsePrevious(row) {
+        const button = openButton();
+        if (!button) return;
+        const detail = button.closest(".stat-matrix__row").nextElementSibling;
+        const { top } = row.getBoundingClientRect();
+        button.setAttribute("aria-expanded", "false");
+        slide(detail, false);
+
+        // 使用者開始下一個動作就停止，不和手指搶捲動
+        let released = false;
+        window.addEventListener("pointerdown", () => { released = true; }, { once: true });
+        (function hold() {
+            if (released) return;
+            window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: "instant" });
+            if (!detail.hidden) requestAnimationFrame(hold);
+        })();
     }
 
     body.addEventListener("click", (event) => {
@@ -152,15 +208,15 @@ export function mount(root) {
         const next = row.nextElementSibling;
         const detail = next?.matches(".stat-matrix__detail") ? next : createDetail(row);
         const open = button.getAttribute("aria-expanded") !== "true";
+        if (open) collapsePrevious(row);
         button.setAttribute("aria-expanded", String(open));
         if (open) draw(row);
         slide(detail, open);
     });
 
     function redraw() {
-        for (const button of body.querySelectorAll('.stat-matrix__label [aria-expanded="true"]')) {
-            draw(button.closest(".stat-matrix__row"), { still: true });
-        }
+        const row = openButton()?.closest(".stat-matrix__row");
+        if (row) draw(row, { still: true });
     }
 
     // ── 點年度 ──

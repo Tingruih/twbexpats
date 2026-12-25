@@ -38,11 +38,14 @@
     --blue-text: #93c5fd;
     --teal-text: #2dd4bf;
 
-    /* 手機：按住時的底色、底部面板、數據表較舊年度的數值 */
+    /* 手機：按住時的底色、底部面板、數據表（展開中的列、項目名稱、較舊年度、缺值） */
     --pressed: #1c1c20;
     --sheet-bg: #161618;
     --sheet-group: #212124;
-    --value-past: #b4b4bd;
+    --row-open: #17171a;
+    --value-label: #8b8b95;
+    --value-past: #9a9aa4;
+    --value-none: #3f3f46;
     --timeline-card: #141419;
     --timeline-card-hover: #191920;
     --timeline-dot: #65656f;

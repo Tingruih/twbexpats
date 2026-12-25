@@ -9,6 +9,9 @@
     top: 0;
     z-index: 2;
     overflow: hidden;
+    /* 表格上緣常落在小數像素，Chromium 給表頭的圖層會向外取整，多出一排沒畫到的像素，
+       露出別張表的殘影（捲動後底線旁的色塊或碎字）。這行讓圖層對齊整數像素、大小剛好 */
+    will-change: transform;
     background: linear-gradient(var(--line-strong), var(--line-strong)) var(--gutter) 100% / 100% 1px no-repeat var(--bg);
 }
 
@@ -59,7 +62,7 @@
 /* 線從文字的左緣開始，標籤欄固定不動，所以自己也要畫一份 */
 .stat-matrix__row {
     --row-bg: var(--bg);
-    min-height: 38px;
+    min-height: 40px;
     background: linear-gradient(var(--line), var(--line)) var(--gutter) 0 / 100% 1px no-repeat var(--row-bg);
     cursor: pointer;
     transition: background-color 0.25s;
@@ -79,15 +82,51 @@
     flex: none;
     width: var(--column);
     font-size: var(--text-body);
+    font-weight: 500;
     text-align: right;
     white-space: nowrap;
-    color: var(--value-past);
-    transition: width 0.32s var(--glide), opacity 0.2s;
+    color: var(--text-1);
+    transition: width 0.32s var(--glide), opacity 0.2s, color 0.2s;
 }
 
-.stat-matrix__row > span:last-child,
-.stat-matrix:not(.stat-matrix--timeline) .stat-matrix__row > span:not(.stat-matrix__label) {
+/* 以下到缺值為止，權重都相同（:where 不計權重），依先後順序決定誰蓋過誰 */
+
+/* 較舊的年度退到後面，最新年度自然浮出來 */
+:where(.stat-matrix--timeline) :is(.stat-matrix__heads, .stat-matrix__row) > span:not(:last-child) {
+    font-weight: 400;
+    color: var(--value-past);
+}
+
+/* 展開各隊後，緊接在後面的是該年合計：和最新年度一樣亮，才不會混在各隊裡 */
+:is(.stat-matrix__heads, .stat-matrix__row) > :where(.stat-matrix__sub--open) + span:not(.stat-matrix__sub) {
+    font-weight: 500;
     color: var(--text-1);
+}
+
+.stat-matrix__row > span.stat-matrix__label {
+    font-weight: 400;
+    color: var(--value-label);
+}
+
+/* 展開中的列：和下方的圖表、說明連成一塊浮起的底色。只變色不變粗，數字才不會左右跳動 */
+.stat-matrix__row:has([aria-expanded="true"]) {
+    --row-bg: var(--row-open);
+}
+
+.stat-matrix__row:has([aria-expanded="true"]) > span {
+    color: var(--text-1);
+}
+
+/* 缺值與百分比符號只是輔助，不和數字搶 */
+.stat-matrix__row > span.stat-matrix__none {
+    color: var(--value-none);
+}
+
+.stat-matrix__row small {
+    margin-left: 1px;
+    font-size: 0.8em;
+    font-weight: 400;
+    color: var(--text-3);
 }
 
 .stat-matrix__row > .stat-matrix__label,
@@ -102,7 +141,6 @@
     padding-left: var(--gutter);
     font-size: var(--text-label);
     text-align: left;
-    color: var(--text-2);
     background: inherit;
 }
 
@@ -111,7 +149,8 @@
     background: var(--bg);
 }
 
-/* 較舊的年度滑到標籤後面時淡出，不會切出半個數字 */
+/* 欄位滑到標籤後面時淡出，不會切出半個數字。捲到最左邊時後面沒有東西，淡出只會蓋住第一欄
+   （Four-Seam Fastball 幾乎佔滿欄寬），所以由 stat-matrix.js 加上 --cut 才顯示 */
 .stat-matrix__label::after {
     content: "";
     position: absolute;
@@ -119,6 +158,12 @@
     width: 12px;
     background: linear-gradient(90deg, var(--row-bg, var(--bg)) 30%, transparent);
     pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.stat-matrix--cut .stat-matrix__label::after {
+    opacity: 1;
 }
 
 .stat-matrix__label button {
@@ -135,20 +180,9 @@
     text-underline-offset: 4px;
 }
 
-.stat-matrix__row--main {
-    min-height: 44px;
-}
-
-.stat-matrix__row--main > span {
-    font-weight: 600;
-}
-
-.stat-matrix__row--main > .stat-matrix__label {
-    color: var(--text-1);
-}
-
+/* 每組的第一列：分隔線較亮。不加間距，否則前一列底下會比其他列空 */
 .stat-matrix__row--first {
-    margin-top: 14px;
+    --line: var(--line-strong);
 }
 
 /* 隊名：最長 32 個字，允許兩行 */
@@ -162,7 +196,8 @@
     padding-left: 4px;
     overflow: hidden;
     font-size: var(--text-note);
-    line-height: 1.25;
+    font-weight: 400;
+    line-height: 14px;      /* 整數，表格內容的高度才不會有小數（原因見 .stat-matrix__head） */
     white-space: normal;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
@@ -184,11 +219,8 @@
 
 .stat-matrix__heads small {
     font-size: var(--text-note);
+    font-weight: 400;
     color: var(--text-2);
-}
-
-.stat-matrix__heads > span:last-child b {
-    color: var(--text-1);
 }
 
 /* 球種名稱較長時換行，不截斷 */
@@ -233,7 +265,7 @@
 }
 
 .stat-matrix__expand small {
-    color: var(--text-1);
+    color: inherit;
 }
 
 .stat-matrix__expand small::before {
@@ -269,8 +301,7 @@
 .stat-matrix__row > .stat-matrix__sub,
 .stat-matrix__heads > .stat-matrix__sub {
     overflow: hidden;
-    color: var(--text-2);
-    transition: width 0.32s var(--glide), opacity 0.2s, visibility 0.32s;
+    transition: width 0.32s var(--glide), opacity 0.2s, visibility 0.32s, color 0.2s;
 }
 
 /* ── 點開一列：走勢與說明 ── */
@@ -280,11 +311,16 @@
        數值就會停在左邊、和表頭對不上 */
     width: 0;
     min-width: 100%;
-    background: var(--bg);
+    background: var(--row-open);
 }
 
 .stat-matrix__chart {
     display: grid;
+}
+
+/* 長條緊接在數字下方；折線圖的留白已含在圖裡（PLOT_PADDING） */
+.stat-matrix:not(.stat-matrix--timeline) .stat-matrix__chart {
+    padding-bottom: 12px;
 }
 
 .stat-matrix__chart > * {
@@ -305,7 +341,15 @@
     font-variant-numeric: tabular-nums;
     line-height: 14px;
     color: var(--text-3);
-    background: var(--bg);
+    background: var(--row-open);
+}
+
+/* 長條沒有最高與最低值要標，左邊放說明，和長條上下置中 */
+.stat-matrix:not(.stat-matrix--timeline) .stat-matrix__scale {
+    justify-content: center;
+    padding-block: 0;
+    white-space: pre-line;
+    color: var(--text-2);
 }
 
 .stat-matrix__plot {
@@ -329,7 +373,7 @@
 }
 
 .stat-matrix__plot circle {
-    fill: var(--bg);
+    fill: var(--row-open);
     stroke: var(--chart-line);
     stroke-width: 1.8;
 }
@@ -349,9 +393,9 @@
     left: 0;
     width: 100cqi;
     margin: 0;
-    padding: 4px var(--gutter) 16px;
+    padding: 2px var(--gutter) 14px;
     font-size: var(--text-label);
-    line-height: 1.55;
+    line-height: 20px;
     white-space: pre-line;
     color: var(--text-2);
 }

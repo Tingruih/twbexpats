@@ -17,6 +17,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
+    will-change: transform;     /* 避免捲動後露出殘影，原因見 stat-matrix.css 的 .stat-matrix__head */
     min-height: 34px;
     font-size: var(--text-note);
     color: var(--text-2);
@@ -27,9 +28,19 @@
     text-align: left;
 }
 
+.stat-rows__item {
+    background: var(--gutter) 0 / 100% 1px no-repeat;
+    transition: background-color 0.25s;
+}
+
 /* 被層級篩選藏起來的列仍在 DOM 裡，不能用 +，否則第一筆會緊貼表頭多一條線 */
 .stat-rows__item:not([hidden]) ~ .stat-rows__item {
-    background: linear-gradient(var(--line), var(--line)) var(--gutter) 0 / 100% 1px no-repeat;
+    background-image: linear-gradient(var(--line), var(--line));
+}
+
+/* 展開中的一筆：與 stat-matrix 相同，整塊浮起 */
+.stat-rows__item.collapse--open {
+    background-color: var(--row-open);
 }
 
 .stat-rows__row {
