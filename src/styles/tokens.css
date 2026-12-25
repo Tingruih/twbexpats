@@ -87,7 +87,7 @@
     --font: 'Inter', sans-serif;
     --radius: 8px;
     --ease: all 0.15s ease-in-out;
-    /* 起步快、收尾慢：展開、滑動、面板共用，core/motion.js 也讀這個值 */
+    /* 起步快、收尾慢：展開、滑動、面板共用，core/motion.js 的 glide() 讀這個值 */
     --glide: cubic-bezier(0.32, 0.72, 0, 1);
 }
 

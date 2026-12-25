@@ -1,5 +1,5 @@
 /** 手機的「顯示更多」：展開後不再收合。 */
-import { GLIDE, reduceMotion } from "../../../core/motion.js";
+import { glide, reduceMotion } from "../../../core/motion.js";
 
 export function mount(root) {
     root.querySelector("button")?.addEventListener("click", (event) => {
@@ -10,7 +10,7 @@ export function mount(root) {
         if (reduceMotion()) return;
         list.animate(
             { height: [`${from}px`, `${list.offsetHeight}px`], overflow: ["clip", "clip"] },
-            { duration: 420, easing: GLIDE },
+            { duration: 420, easing: glide() },
         );
     });
 }

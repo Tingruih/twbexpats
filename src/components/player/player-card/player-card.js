@@ -2,7 +2,7 @@
  * 列表頁：排序與姓名篩選。root 包住控制列與卡片清單；搜尋框以 player-search 事件
  * 送來關鍵字（detail 為 {query}）。
  */
-import { GLIDE, reduceMotion } from "../../../core/motion.js";
+import { glide, reduceMotion } from "../../../core/motion.js";
 
 const ORDER = {
     level: (a, b) => a.dataset.order - b.dataset.order,
@@ -26,7 +26,7 @@ function reorder(cards, change) {
         const [x, y] = [from.left - to.left, from.top - to.top];
         // 前後都不在畫面上的不必動
         if ((!x && !y) || !(inView(from) || inView(to))) continue;
-        card.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, { duration: 420, easing: GLIDE });
+        card.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, { duration: 420, easing: glide() });
     }
 }
 

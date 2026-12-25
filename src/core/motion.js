@@ -2,8 +2,11 @@
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const running = new WeakMap();
 
-/** 起步快、收尾慢，與 styles/tokens.css 的 --glide 相同。 */
-export const GLIDE = "cubic-bezier(0.32, 0.72, 0, 1)";
+/** 起步快、收尾慢：styles/tokens.css 的 --glide。樣式表載入失敗時沒有值，而 animate() 不接受空字串。 */
+export function glide() {
+    return getComputedStyle(document.documentElement).getPropertyValue("--glide").trim() || "ease";
+}
+
 const DURATION = 320;
 
 export function reduceMotion() {
@@ -26,7 +29,7 @@ export function slide(el, open) {
     const to = open ? el.offsetHeight : 0;
     const animation = el.animate(
         { height: [`${from}px`, `${to}px`], opacity: open ? [0, 1] : [1, 0] },
-        { duration: DURATION, easing: GLIDE },
+        { duration: DURATION, easing: glide() },
     );
     running.set(el, animation);
     el.style.overflow = "clip";
