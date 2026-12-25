@@ -1,6 +1,5 @@
 /* 一張卡片：上半是人，下半是本季數據，中間以細線分開 */
 .player-hero {
-    --portrait: 64px;       /* avatar--large 的寬度 */
     --portrait-gap: 14px;
     display: grid;
     grid-template-columns: var(--portrait) minmax(0, 1fr);

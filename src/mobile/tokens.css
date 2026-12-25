@@ -15,6 +15,7 @@
     --header: 72px;     /* 選單由這條線往下展開 */
     --section-gap: 36px;
     --control: 44px;    /* 可以按的東西至少這麼高 */
+    --portrait: 64px;   /* 球員摘要的大頭照，player-hero 的欄寬也用它 */
 
     --line: rgb(var(--primary-rgb) / 0.08);
     --line-strong: rgb(var(--primary-rgb) / 0.16);

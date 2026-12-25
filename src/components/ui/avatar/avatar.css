@@ -3,14 +3,27 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 64px;
-    height: 64px;
     overflow: hidden;
-    font-size: 1.25rem;
     font-weight: 600;
     background: var(--secondary);
-    border: 1px solid var(--border);
     border-radius: 50%;
+}
+
+@media (--desktop) {
+    .avatar {
+        width: 64px;
+        height: 64px;
+        font-size: 1.25rem;
+        border: 1px solid var(--border);
+    }
+}
+
+@media (--mobile) {
+    .avatar {
+        width: 42px;
+        height: 42px;
+        font-size: var(--text-heading);
+    }
 }
 
 .avatar img {
@@ -19,8 +32,18 @@
     object-fit: cover;
 }
 
-.avatar--large {
-    width: 100px;
-    height: 100px;
-    font-size: 2rem;
+@media (--desktop) {
+    .avatar--large {
+        width: 100px;
+        height: 100px;
+        font-size: 2rem;
+    }
+}
+
+@media (--mobile) {
+    .avatar--large {
+        width: var(--portrait);
+        height: var(--portrait);
+        font-size: var(--text-title);
+    }
 }
