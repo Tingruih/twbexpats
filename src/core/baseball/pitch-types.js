@@ -18,7 +18,7 @@ export function pitchClass(code) {
     return `pitch-${/^[a-z0-9_-]{1,32}$/.test(token) ? token : "unknown"}`;
 }
 
-/** 圖表資料已排除非球種代碼，理論上一定查得到；漏掉時用白色，才會被發現。 */
+/** 圖表資料已排除非球種代碼，理論上一定查得到；漏掉時用文字的白色，才會被發現。 */
 export function pitchColor(code) {
-    return pitchInfo(code)?.bg ?? "#ffffff";
+    return pitchInfo(code)?.bg ?? "var(--text-1)";
 }

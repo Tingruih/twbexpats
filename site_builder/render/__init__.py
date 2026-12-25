@@ -9,6 +9,7 @@ Submodules:
     views     — 頁面資料整理，輸出純資料
     groups    — 球員群組的文案與 SEO
     assets    — 合併 CSS、輸出 JS、版本與 import map
+    source_rules — src/ 的架構檢查，違反時 build 失敗
     env       — Jinja2 environment factory
     filters   — custom Jinja2 filters
     urls      — URL factories (page/static/absolute, headshot CDN)

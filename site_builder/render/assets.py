@@ -64,11 +64,7 @@ class Assets:
         for path in self.modules:
             if not _is_main_file(Path(path)) or not MOUNT.search(self.files[path]):
                 continue
-            component, device = Path(path).parent.name, device_of(path)
-            entries = found.setdefault(component, {})
-            if device in entries:
-                raise ValueError(f"零件 {component} 有兩支 JS：{entries[device]}、{path}")
-            entries[device] = path
+            found.setdefault(Path(path).parent.name, {})[device_of(path)] = path
         return found
 
     def preload_modules(self, components: Iterable[str]) -> list[tuple[str, str]]:
@@ -120,8 +116,9 @@ def _read_css(path: Path) -> str:
 
 
 def _is_main_file(path: Path) -> bool:
-    """零件的主檔：與資料夾同名，可以帶裝置後綴。"""
-    return path.name.split(".")[0] == path.parent.name
+    """零件的主檔：``components/<組>/<零件>/<零件>.*``，可以帶裝置後綴。"""
+    return (path.parts[-4:-3] == ("components",)
+            and path.name.split(".")[0] == path.parent.name)
 
 
 def _css_order(path: Path) -> tuple[tuple[str, ...], bool, Path]:

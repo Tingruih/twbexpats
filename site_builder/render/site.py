@@ -20,6 +20,7 @@ from .pages import PAGES
 from .pages.common import Site
 from .parts import PartRenderer, validate_tabs
 from .seo import write_robots, write_sitemap
+from .source_rules import find_violations
 from .tabs import PLAYER_TABS
 from .urls import STATIC_PATH
 from .views.role_data import prepare_role_stats
@@ -113,10 +114,14 @@ def build_static_site(
     # 「當季」與 sync 端同一個定義（constants.SEASON_YEAR）
     year = SEASON_YEAR
 
-    # 以下檢查必須在刪除 out_dir 之前：DB 不可用或登記表有錯時保留上一次的 dist/
+    # 以下檢查必須在刪除 out_dir 之前：DB 不可用、原始檔或登記表有錯時保留上一次的 dist/
     out_dir = Path(output_dir).resolve()
     _check_output_dir(out_dir)
     conn = _open_database(db_path)
+    violations = find_violations(SRC_DIR)
+    if violations:
+        raise SystemExit("Error: src/ 違反架構規則（見 src/CLAUDE.md）\n"
+                         + "\n".join(f"  {violation}" for violation in violations))
     assets = collect_assets(SRC_DIR)
     env = create_jinja_env(base_url=base_url, site_url=site_url, asset_version=assets.version)
     validate_tabs(PartRenderer(env, out_dir, owner=None), PLAYER_TABS)
