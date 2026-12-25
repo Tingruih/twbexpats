@@ -1,6 +1,6 @@
 /**
  * 手機翻轉表：
- *   左右滑     表頭跟著內容移動；左上角提示還有幾欄沒看到，點了捲過去
+ *   左右滑     表頭與內容一起移動；左上角提示還有幾欄沒看到，點了捲過去
  *   點一列     收合前一列、展開說明，並在每個數字正下方畫出走勢（年度）或長條（球種，說明在長條左側）
  *   點年度     同年多筆時展開各隊或各層級的欄
  */
@@ -40,6 +40,11 @@ export function mount(root) {
     // 目前位置離最右邊多遠。年度以右邊為準：欄寬改變時最新年度留在原位，各隊往左展開
     let fromEnd = 0;
 
+    /** 依捲動位置移動表頭與內容。 */
+    function moveTracks() {
+        for (const el of [head, body]) el.style.setProperty("--scroll", `${body.scrollLeft}px`);
+    }
+
     const valueArea = () => ({
         left: corner.getBoundingClientRect().right,
         right: root.getBoundingClientRect().right,
@@ -68,7 +73,7 @@ export function mount(root) {
 
     let scheduled = false;
     body.addEventListener("scroll", () => {
-        head.scrollLeft = body.scrollLeft;
+        moveTracks();
         // Safari 的 scrollLeft 只有整數，欄寬不是：差 1px 以內就是在最右邊
         const rest = scrollEnd() - body.scrollLeft;
         fromEnd = rest > 1 ? rest : 0;
@@ -219,16 +224,17 @@ export function mount(root) {
     let target = null;      // 最近一次展開的第一欄，或收合的年度
     let expandUntil = 0;
 
-    /** 欄寬改變後重新對齊：剛展開的欄停在標籤右邊、表頭與內容捲到同一處、走勢點對準數字。 */
+    /** 欄寬改變後重新對齊：剛展開的欄停在標籤右邊、走勢點對準數字。 */
     function realign() {
         if (isTimeline) body.scrollLeft = scrollEnd() - fromEnd;
+        moveTracks();
         const gap = target ? target.getBoundingClientRect().left - valueArea().left : 0;
-        if (gap < 0) {
+        // 不到 1px 的差距來自欄寬的小數，不是被標籤蓋住
+        if (gap < -1) {
             body.scrollLeft += gap;
             fromEnd -= gap;
+            moveTracks();
         }
-        // 表頭可能比內容晚一步變寬，那時同步的捲動位置會被截短，所以每次都重設
-        head.scrollLeft = body.scrollLeft;
         redraw();
     }
 
@@ -275,7 +281,6 @@ export function mount(root) {
         if (contentRect.width === width) return;
         width = contentRect.width;
         realign();
-        root.classList.add("stat-matrix--ready");
         updateMore();
     }).observe(body);
 }

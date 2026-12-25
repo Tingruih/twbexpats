@@ -1,16 +1,44 @@
-/* 兩個捲動容器（表頭、內容）的欄寬都由同一組變數算出，才會上下對齊 */
+/* 表頭要停在畫面頂端、內容要能左右滑，同一個捲動容器做不到，所以分成兩塊。
+   只有 __body 真的會捲動，用來取得手指與慣性；看得到的內容（__view）固定在原地，和表頭一起依
+   --scroll 移動，兩邊在同一格更新。不可改成內容直接捲動、表頭再用 JS 追：瀏覽器捲動內容時不等 JS，
+   表頭會慢幾格並且左右震動 */
 .stat-matrix {
     container-type: inline-size;
     margin-inline: calc(-1 * var(--bleed, 0px));
 }
 
-.stat-matrix__head {
-    overflow: hidden;
+.stat-matrix__head,
+.stat-matrix__body {
+    /* 一個畫面最多幾欄；欄數較少時平分寬度 */
+    --shown: 4;
+    --column: calc((100cqi - var(--value-start) - var(--gutter)) / min(var(--columns), var(--shown)));
+    --width: calc(var(--value-start) + var(--columns) * var(--column) + var(--gutter));
+    /* 向左移動的距離，啟動後由 stat-matrix.mobile.js 設定 */
+    --scroll: 0px;
+}
+
+/* 最新年度在最右邊，JS 還在下載時就要看得到 */
+.stat-matrix--timeline :is(.stat-matrix__head, .stat-matrix__body) {
+    --scroll: calc(var(--width) - 100cqi);
+}
+
+@container (min-width: 560px) {
+    .stat-matrix__head,
+    .stat-matrix__body {
+        --shown: 7;
+    }
+}
+
+/* clip 而不是 hidden：hidden 仍可被捲動，焦點移到欄位上時會自己移位 */
+.stat-matrix__head,
+.stat-matrix__view {
+    overflow: clip;
 }
 
 .stat-matrix__body {
     overflow-x: auto;
-    overscroll-behavior-x: contain;
+    /* 捲到底不回彈：回彈的只有內容，表頭不會跟著動 */
+    overscroll-behavior-x: none;
     scrollbar-width: none;
 }
 
@@ -18,30 +46,34 @@
     display: none;
 }
 
-/* 最新年度在最右邊。表格出現時 stat-matrix.mobile.js 可能還在下載，所以先用貼齊停在最後一欄，不會
-   閃過最舊的年度；啟動後由它控制捲動位置（--ready），否則左右滑會被拉回來。
-   不可用 direction: rtl 或 row-reverse 讓捲動起點在右邊：整頁一捲動，Safari 的標籤欄就會消失 */
-.stat-matrix--timeline:not(.stat-matrix--ready) :is(.stat-matrix__head, .stat-matrix__body) {
-    scroll-snap-type: x mandatory;
+/* 決定可以捲多遠。寬度的動畫與欄位相同，展開各隊時才會一直等於 __track 的寬度 */
+.stat-matrix__rail {
+    width: var(--width);
+    transition: width 0.32s var(--glide);
 }
 
-.stat-matrix--timeline:not(.stat-matrix--ready) .stat-matrix__track > :first-child > :last-child {
-    scroll-margin-right: var(--gutter);
-    scroll-snap-align: end;
+.stat-matrix__view {
+    position: sticky;
+    left: 0;
+    width: 100cqi;
+    /* 固定的範圍不能超出 __rail，而捲動距離是整數、欄寬不是：少了這 1px，捲到底時會比表頭偏半個像素 */
+    margin-right: -1px;
 }
 
 .stat-matrix__track {
-    /* 一個畫面最多幾欄；欄數較少時平分寬度 */
-    --shown: 4;
-    --column: calc((100cqi - var(--value-start) - var(--gutter)) / min(var(--columns), var(--shown)));
     width: max-content;
     min-width: 100%;
+    transform: translateX(calc(-1 * var(--scroll)));
+    will-change: transform;
 }
 
-@container (min-width: 560px) {
-    .stat-matrix__track {
-        --shown: 7;
-    }
+/* 左右滑時留在原位：抵銷 __track 的移動 */
+.stat-matrix__label,
+.stat-matrix__scale,
+.stat-matrix__note {
+    position: relative;
+    transform: translateX(var(--scroll));
+    will-change: transform;
 }
 
 .stat-matrix__heads,
@@ -130,8 +162,6 @@
 
 .stat-matrix__row > .stat-matrix__label,
 .stat-matrix__heads > .stat-matrix__label {
-    position: sticky;
-    left: 0;
     z-index: 1;
     display: flex;
     align-self: stretch;
@@ -320,8 +350,6 @@
 
 /* 蓋住滑到標籤底下的點；走勢圖在這裡標出最高與最低值 */
 .stat-matrix__scale {
-    position: sticky;
-    left: 0;
     z-index: 1;
     display: flex;
     flex-direction: column;
@@ -378,10 +406,7 @@
     animation: stat-matrix-grow 0.4s var(--glide) backwards;
 }
 
-/* 左右滑動時說明留在原位 */
 .stat-matrix__note {
-    position: sticky;
-    left: 0;
     width: 100cqi;
     margin: 0;
     padding: 2px var(--gutter) 14px;

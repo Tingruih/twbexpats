@@ -4,8 +4,8 @@
    spec 是 fields.tables.Table（mobile 為 Matrix），columns 是 views.rows.Row 的清單。
    一年一欄（spec.by_year）時由舊到新（views/rows.py::year_columns），最新的靠右、一打開就看得到。
 
-   表頭要固定在畫面頂端，內容又要能左右滑，同一個捲動容器做不到，所以分成兩個，
-   由 stat-matrix.mobile.js 同步 #}
+   __body 負責捲動，__rail 撐出可以捲的寬度，__view 是固定不動的可視範圍；表頭與內容的 __track
+   一起移動，原因見 stat-matrix.mobile.css #}
 {% import 'components/ui/tag/tag.j2' as tags %}
 
 {% macro _head(spec, column, sub=false) -%}
@@ -51,13 +51,13 @@
         </div>
     </div>
     <div class="stat-matrix__body" role="rowgroup">
-        <div class="stat-matrix__track">
+        <div class="stat-matrix__rail"><div class="stat-matrix__view"><div class="stat-matrix__track">
             {% for f in spec.lead if f.type.name == 'text' %}{{ _row(f, columns, 'text') }}{% endfor %}
             {% for f in spec.mobile.main %}{{ _row(f, columns) }}{% endfor %}
             {% for group in spec.mobile.detail %}
             {% for f in group %}{{ _row(f, columns, 'first' if loop.first else '') }}{% endfor %}
             {% endfor %}
-        </div>
+        </div></div></div>
     </div>
 </div>
 {%- endmacro %}
