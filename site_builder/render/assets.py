@@ -25,7 +25,7 @@ CSS_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("defaults", ("styles/defaults.css", "styles/layout.css")),
     *((group, (f"components/{group}/**/*.css",)) for group in COMPONENT_GROUPS),
     ("layout", ("styles/pages.css",)),
-    ("mobile", ("mobile/tokens.css", "mobile/shell.css", "components/**/*.mobile.css",
+    ("mobile", ("mobile/shell.css", "components/**/*.mobile.css",
                 "mobile/pages.css")),
     ("states", ("styles/states.css",)),
 )

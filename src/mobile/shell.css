@@ -1,8 +1,4 @@
 /* 全站外殼：logo 靠左、選單鈕靠右，與下方內容共用同樣的左右邊界 */
-body {
-    -webkit-tap-highlight-color: transparent;
-}
-
 .container {
     max-width: none;
     padding: 0 var(--gutter) calc(24px + env(safe-area-inset-bottom));

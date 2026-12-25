@@ -2,7 +2,7 @@
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const running = new WeakMap();
 
-/** 起步快、收尾慢，與 src/mobile/tokens.css 的 --glide 相同。 */
+/** 起步快、收尾慢，與 styles/tokens.css 的 --glide 相同。 */
 export const GLIDE = "cubic-bezier(0.32, 0.72, 0, 1)";
 const DURATION = 320;
 

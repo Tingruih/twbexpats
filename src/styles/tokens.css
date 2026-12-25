@@ -87,4 +87,33 @@
     --font: 'Inter', sans-serif;
     --radius: 8px;
     --ease: all 0.15s ease-in-out;
+    /* 起步快、收尾慢：展開、滑動、面板共用，core/motion.js 也讀這個值 */
+    --glide: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (--mobile) {
+    :root {
+        /* 所有內容只對齊三條線：--gutter（標題、標籤）、--value-start（內容的起點）、
+           右側的 --gutter（最後一欄、箭頭）。橫放時避開瀏海 */
+        --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+        --value-start: calc(var(--gutter) + 88px);
+
+        /* 字級只用這五種 */
+        --text-title: 24px;
+        --text-heading: 17px;
+        --text-body: 15px;
+        --text-label: 13px;
+        --text-note: 11px;
+
+        --header: 72px;     /* 選單由這條線往下展開 */
+        --section-gap: 36px;
+        --control: 44px;    /* 可以按的東西至少這麼高 */
+        --portrait: 64px;   /* 球員摘要的大頭照，player-hero 的欄寬也用它 */
+
+        --line: rgb(var(--primary-rgb) / 0.08);
+        --line-strong: rgb(var(--primary-rgb) / 0.16);
+
+        /* 略為超過再彈回，只用在 icon */
+        --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
 }
