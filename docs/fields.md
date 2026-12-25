@@ -26,7 +26,7 @@
 
 ---
 
-## 1. 首頁 / 退役頁卡片（`pages/list.j2`、`render/views/listing.py`）
+## 1. 首頁 / 退役頁卡片（`pages/list/list.j2`、`render/views/listing.py`）
 
 | 顯示 | 變數 | 來源 |
 |---|---|---|

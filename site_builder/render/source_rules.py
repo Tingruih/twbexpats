@@ -32,6 +32,8 @@ TEMPLATES = Environment()
 # 路徑由變數組成的 import() 無法在 build 時判斷，不檢查
 DYNAMIC_IMPORT = re.compile(r"""\bimport\(\s*["']([^"']+)["']""")
 MEDIA = re.compile(r"@media([^{]*)\{", re.I)
+# JS 的 matchMedia() 與樣板的 media 屬性
+WIDTH_CONDITION = re.compile(r"\(\s*(?:min|max)-width[^)]*\)", re.I)
 DEVICE_CONDITION = re.compile(rf"\(--({'|'.join(DEVICE_QUERIES)})\)")
 # 去掉正確的條件後還有這些字，代表寫錯；瀏覽器不認得，整段樣式會無聲失效
 MALFORMED_CONDITION = re.compile("|".join(("--", *DEVICE_QUERIES)), re.I)
@@ -56,7 +58,9 @@ class _Source:
             if not any(part.startswith(".") for part in f.parts)
         ]
         self.code = {
-            path: COMMENTS[path.suffix].sub("", (src_dir / path).read_text(encoding="utf-8"))
+            # 保留註解裡的換行，語法錯誤的行號才會正確
+            path: COMMENTS[path.suffix].sub(lambda comment: "\n" * comment[0].count("\n"),
+                                            (src_dir / path).read_text(encoding="utf-8"))
             for path in self.paths if path.suffix in COMMENTS
         }
         self.bundled_css = {
@@ -92,6 +96,9 @@ def _locations(source: _Source) -> Violations:
             continue
         group, component = path.parts[1:3]
         groups.setdefault(component, {})[group] = True
+        # 這種位置的 JS 不會被當成零件，data-component 找不到它
+        if len(path.parts) > 4 and path.name.split(".")[0] == path.parent.name:
+            yield path, f"組內不再分組，零件請直接放在 components/{group}/"
     for component, found in groups.items():
         if len(found) > 1:
             yield component, f"{'、'.join(found)} 都有這個零件，名稱全站不可重複"
@@ -122,7 +129,8 @@ def _references_of(source: _Source, path: PurePosixPath) -> list[PurePosixPath]:
         found = [posixpath.normpath(path.parent / name) for name in names if name.startswith(".")]
     else:
         # 路徑由變數組成的引用是 None，例如分頁圖示
-        found = filter(None, meta.find_referenced_templates(TEMPLATES.parse(code)))
+        tree = TEMPLATES.parse(code, filename=str(path))
+        found = filter(None, meta.find_referenced_templates(tree))
     return [PurePosixPath(name) for name in found]
 
 
@@ -131,8 +139,11 @@ def _references(source: _Source) -> Violations:
         layer, device = _layer(path), device_of(path.name)
         for target in _references_of(source, path):
             inner = _layer(target)
+            if target not in source.paths:
+                yield path, f"引用了不存在的 {target}"
+                continue
             if layer is None or inner is None:
-                yield path, f"引用了 {target}，樣板與 JS 只能放在 {'、'.join(LAYERS)}"
+                yield path, f"引用了 {target}，只有 {'、'.join(LAYERS)} 的檔案可以互相引用"
                 continue
             if {layer, inner} == SEPARATE:
                 yield path, f"引用了 {target}，player 與 shell 不互相引用，請由頁面組合"
@@ -172,6 +183,11 @@ def _media(source: _Source) -> Violations:
                              "請寫成 (--mobile) 或 (--desktop)")
             elif devices and device_of(path.name) != "all":
                 yield path, f"檔名後綴已經限定裝置，不可再寫 (--{devices[0]})"
+
+
+    for path in source.with_suffix(".js", ".j2"):
+        for condition in WIDTH_CONDITION.findall(source.code[path]):
+            yield path, f"{condition} 自己寫了寬度，JS 請用 core/state.js，樣板請分成兩種裝置的檔案"
 
 
 def _colors(source: _Source) -> Violations:

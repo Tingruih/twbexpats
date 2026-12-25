@@ -123,7 +123,7 @@ build.py
 |  | `get_incomplete_history_ids(cur)` | 回傳 `history_synced = 0`（上次全歷史抓取有請求失敗）的 MLB ID set；`_run_pipeline` 把它們當首次同步再抓一次全歷史。 |
 | `db/game_logs.py` | `load_all_pitches_for_player(cur, mlb_id, role)` | 合併玩家該角色（`game_logs.role`，必填）所有 `pitches_json` 成 `{(year, sport_level): pitches}`；二刀流的投球與打擊逐球資料不會混在一起；只取例行賽（`game_type = REGULAR_SEASON_GAME_TYPE`），因為結果會併入只含例行賽數字的 season_stats；`sport_level` 為空的列不納入（對不到 season_stats 列，寫入端會記 warning）。 |
 | `db/bundles.py` | `load_player_bundle(cur, player_row)` | build 的主要讀取入口；建立 `(player, stats, logs)` 三元組，解析 JSON/date、計算年齡/status/headshot 層級、排序球季列，只讀主要角色（`primary_role(player.position)`）的 game_logs 列（經 `load_role_game_logs`）。 |
-|  | `load_role_game_logs(cur, mlb_id, role)` | 讀某球員某角色（`game_logs.role`）的 game_logs，日期新到舊，每筆 log 附 `game_type`/`is_postseason`（`game_type != REGULAR_SEASON_GAME_TYPE`）；`load_player_bundle` 讀主要角色、`render/site.py` 另讀雙角色球員的次要角色。 |
+|  | `load_role_game_logs(cur, mlb_id, role)` | 讀某球員某角色（`game_logs.role`）的 game_logs，日期新到舊，每筆 log 附 `game_type`/`is_postseason`（`game_type != REGULAR_SEASON_GAME_TYPE`）；`load_player_bundle` 讀主要角色、`render/pages/player.py` 另讀雙角色球員的次要角色。 |
 | `db/play_videos.py` | `save_play_videos(cur, game_pk, videos)` | 將一場比賽的 play-level mp4 URL upsert 到 `play_videos`；不自行 commit。 |
 |  | `mark_content_processed(cur, game_pk, videos_found)` | 記錄 `/content` 已處理及影片數；不自行 commit。 |
 |  | `content_fetch_candidates(cur, roster_ids, retry_cutoff_date)` | 回傳需要初抓或近期零影片重試的 MLB game PK。 |
@@ -546,7 +546,7 @@ EV90 等百分位不會被錯誤加權。
 | 檔案 | 所有函式 | 功能與定位 |
 |---|---|---|
 | `graph/__init__.py` | 無函式 | 圖表 payload 套件標記。 |
-| `graph/movement.py` | `compute_pitch_movement_chart(pitches, max_points=COMPUTE_MAX_POINTS)` | 產生投手逐球 HB/IVB、球種及可用的球速/轉速點位，並按上限降採樣；單層級與跨層級都直接從原始 pitches 計算；球種佔比走 `pitch_type_shares`（分母為降採樣前的點數）。每個點輸出為固定順序的 `[type,hb,ivb,velo,spin]` 陣列（缺 velo/spin 補 `None`）以省 payload，球種中英文名由前端 `core/pitch-types.js` 查表。 |
+| `graph/movement.py` | `compute_pitch_movement_chart(pitches, max_points=COMPUTE_MAX_POINTS)` | 產生投手逐球 HB/IVB、球種及可用的球速/轉速點位，並按上限降採樣；單層級與跨層級都直接從原始 pitches 計算；球種佔比走 `pitch_type_shares`（分母為降採樣前的點數）。每個點輸出為固定順序的 `[type,hb,ivb,velo,spin]` 陣列（缺 velo/spin 補 `None`）以省 payload，球種中英文名由前端 `core/baseball/pitch-types.js` 查表。 |
 | `graph/plinko.py` | `_empty_plinko_nodes()` | 建立固定 count nodes 的零值 payload。 |
 |  | `_empty_plinko_edges()` | 建立固定 count transitions 的零值 payload。 |
 |  | `compute_pitch_plinko(pitches, *, split_field, split_specs)` | 依打者/投手慣用手 split，先以 `filter_known_pitch_events` 排除未知/非投球事件、並只保留 pre-count 在圖上的球，再累計 count node 與 transition edge，輸出前端 Pitch Plinko 結構；整體與各節點的球種佔比都走 `pitch_type_shares`（節點內同顆數依整體用量排序）。 |

@@ -54,7 +54,8 @@ def player_page_path(mlb_id, is_retired: bool = False) -> str:
 def part_path(owner, role: str, block: str, year: int, suffix: str) -> str:
     """逐年內容檔相對網站根目錄的路徑。
 
-    ``owner`` 是內容的擁有者：球員頁用 ``mlb_id``，其他頁面可用自己的名稱。路徑含角色，
+    ``owner`` 是內容的擁有者：球員頁用 ``mlb_id``，其他頁面要加自己的前綴（例如
+    ``game-670076``），因為 MLB 的比賽與球員編號會重複。路徑含角色，
     投打雙角色球員的兩份內容才不會互相覆蓋；不放在 ``player/`` 底下，球員在現役與退役
     之間轉換時網址不變。``suffix`` 如 ``desktop.html``、``json``。
     """

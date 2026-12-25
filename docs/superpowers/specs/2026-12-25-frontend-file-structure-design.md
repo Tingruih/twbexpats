@@ -29,7 +29,7 @@
 
 - 不改畫面、文字、數據、網址。唯一的例外是第 11 節的 bug。
 - 不改數據計算、資料庫、欄位定義。
-- 不把 `views/blocks.py`、`fields/tables.py` 拆成一個區塊一支。討論過，但不在這次範圍；新增表格區塊仍要改 `tables.py`、`views/blocks.py`、頁面的 `TABS`。
+- 不把 `views/blocks.py`、`fields/tables.py` 拆成一個區塊一支。討論過，但不在這次範圍；新增表格區塊仍要改 `tables.py`、`views/blocks.py`、`tabs.py` 的 `PLAYER_TABS`。
 - 不預先寫比賽報告、數據文件、其他國家需要的程式（第 13 節只記錄屆時要做什麼）。
 - 不引入打包工具、前處理器、框架。不搬 `src/data/roster.json`。
 
@@ -391,10 +391,10 @@ export function prefetch(src)
  * 抓一場的逐球資料，交給 draw(pitches) 畫進 el。下載或畫圖失敗時在 el 顯示重試按鈕。
  * isCurrent() 為 false 代表使用者已經改看別場，不再更新畫面。回傳是否畫成功。
  */
-export async function showPitches(el, src, draw, { onRetry, compact = false, isCurrent = () => true })
+export async function showPitches(el, src, draw, { onRetry, isCurrent = () => true })
 ```
 
-防止重複的方式兩邊不同，各自保留：桌機用 `data-state` 記住每場是否已載入，手機用 `isCurrent` 丟掉過期的結果。
+防止重複的方式兩邊不同，各自保留：桌機用 `data-loaded` 記住每場是否已載入，手機用 `isCurrent` 丟掉過期的結果。
 
 其他調整：
 
@@ -699,7 +699,7 @@ export async function showPitches(el, src, draw, { onRetry, compact = false, isC
 | 5 | 色碼只能出現在 `styles/tokens.css` | 散落的顏色 |
 | 6 | CSS 選到的 class 必須在樣板、SVG 或 JS 寫出完整名稱；`x--{{ variant }}` 這類組合以前綴辨認。不看 Python：`views/` 的輸出不含 HTML | 改了 HTML、忘了刪樣式 |
 
-第 1、4 條另外檢查兩種會無聲失效的錯誤：不會收進 `style.css` 的 CSS，以及打錯的條件，例如 `(--moblie)`。
+第 1、3、4 條另外檢查會無聲失效、或要到刪除舊輸出後才發現的錯誤：不會收進 `style.css` 的 CSS、引用不存在的檔案、打錯的條件（例如 `(--moblie)`）。
 
 第 6 條已用原型對現有程式跑過，只有 `stat-matrix__sub--open` 不通過，原因是 JS 用字串組合，6.2 會改掉。
 
@@ -863,7 +863,7 @@ def build(site: Site) -> list[PageUrl]:   # 每支都有；404 回傳空清單
 
 ## 附錄 A：檔案對照
 
-`src/` 現有 141 個檔案：96 個改路徑、17 個併入同名零件、5 個拆開、1 個刪除、22 個路徑不變。加上 28 個新檔案，整理後是 146 個。以下省略開頭的 `src/`。
+`src/` 現有 141 個檔案：96 個改路徑、17 個併入同名零件、5 個拆開、1 個刪除、22 個路徑不變。加上 29 個新檔案，整理後是 147 個。以下省略開頭的 `src/`。
 
 ### A.1 改路徑
 

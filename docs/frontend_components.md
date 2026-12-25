@@ -20,7 +20,7 @@
 | 逐年內容要能選數據或左右側 | `Filter.STAT` 配 `Block.stats`、`Filter.SIDE` 配 `Block.sides`，少一個 build 會失敗 |
 | 新增圖表 | `tabs.py` 的 `CHARTS` 加一筆，`components/stats/charts/<名稱>.js` 匯出 `render`，見第 6 節 |
 | 新增一種頁面 | `pages/<頁>/<頁>.j2`、`styles/layout/<頁>.css`、`render/pages/<頁>.py` 的 `build(site)`，再登記到 `render/pages/__init__.py` 的 `PAGES`；網址寫在 `render/urls.py` |
-| 在其他頁面使用區塊與分頁 | 在 `tabs.py` 的 `PAGE_TABS` 登記該頁的分頁，以 `render_panels(PartRenderer(env, out_dir, '<頁>', owner), roles)` 產生；build 會一起檢查。專屬樣板放在 `pages/<頁>/blocks/` |
+| 在其他頁面使用區塊與分頁 | 在 `tabs.py` 的 `PAGE_TABS` 登記該頁的分頁，以 `render_panels(PartRenderer(env, out_dir, '<頁>', owner), roles)` 產生；build 會一起檢查。專屬樣板放在 `pages/<頁>/blocks/`。`owner` 要加該頁的前綴（例如 `game-670076`），編號才不會與球員重複。`tabs` 與 `block` 目前還有球員頁專用的外框與報讀文字，要先改成參數 |
 | 新增其他國家的球員 | `render/groups.py` 加一個 `Group`（選單會自動出現），但 `render/pages/` 與 `seo.py` 仍是台灣專用，名冊也只有一份，要一起改 |
 
 ## 2. `components/ui/`：與內容無關的外觀與互動
@@ -60,7 +60,7 @@
 | 零件 | 用途 | 呼叫方式 |
 |---|---|---|
 | `next-game` | 下一場比賽 | `next_game(game)` |
-| `player-card` | 列表頁卡片、排序與姓名篩選 | `player_card(card, strips, url, order)`、`grid(cards, strips, page_url, empty)`、`sort_buttons()` |
+| `player-card` | 列表頁卡片、排序與姓名篩選 | `player_card(card, strips, url, order)`、`grid(cards, strips, page_url, empty)`、`sort_buttons()`；外層加 `data-component="player-card"`，裡面必須有 `player-search` 的搜尋框與 `[data-search-empty]` 元素 |
 | `player-hero` | 球員頁摘要 | `player_hero(hero, strips)` |
 | `player-search` | 姓名搜尋框；手機點放大鏡才展開 | `{% call search_bar(variant='') %}左側內容{% endcall %}`，輸入時送出 `player-search`（detail `{query}`） |
 | `role-switch` | 投打切換；標示 `data-role` 的內容只在該角色顯示 | `role_switch([{role, label, hand}])` |
@@ -93,7 +93,7 @@
 
 ## 7. `core/` 函式
 
-只放兩個以上零件會用到的工具；只有一個零件用的，放在那個零件裡。
+只放兩個以上零件會用到的工具；只有一個零件用的，放在那個零件裡。`core/baseball/` 例外：依意義放，球種、投球結果與逐球欄位不論有幾個零件使用都在這裡。
 
 | 檔案 | 函式 | 用途 |
 |---|---|---|
