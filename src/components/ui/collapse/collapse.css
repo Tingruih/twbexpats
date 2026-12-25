@@ -1,32 +1,34 @@
-/* 展開箭頭：以邊框畫成右指三角形，展開時轉向下 */
-.collapse__arrow {
-    display: inline-block;
-    width: 0;
-    height: 0;
-    vertical-align: middle;
-    border-style: solid;
-    border-width: 5px 0 5px 7px;
-    border-color: transparent transparent transparent var(--text-3);
-    transform-origin: 30% 50%;
-    transition: transform 0.15s ease, border-color 0.15s ease;
-    user-select: none;
-}
-
-/* 與文字同一格 */
-.collapse__arrow--inline {
-    margin-right: 0.3rem;
-    border-left-color: var(--arrow-muted);
-}
-
-.collapse--open .collapse__arrow {
-    transform: rotate(90deg);
-}
-
 [data-collapse-trigger] {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
 
-[data-collapse-trigger]:hover .collapse__arrow {
-    border-left-color: var(--text-1);
+/* 展開箭頭：以邊框畫成右指三角形，展開時轉向下。只有桌機的 stat-table 會輸出 */
+@media (--desktop) {
+    .collapse__arrow {
+        display: inline-block;
+        width: 0;
+        height: 0;
+        vertical-align: middle;
+        border-style: solid;
+        border-width: 5px 0 5px 7px;
+        border-color: transparent transparent transparent var(--text-3);
+        transform-origin: 30% 50%;
+        transition: transform 0.15s ease, border-color 0.15s ease;
+        user-select: none;
+    }
+
+    /* 與文字同一格 */
+    .collapse__arrow--inline {
+        margin-right: 0.3rem;
+        border-left-color: var(--arrow-muted);
+    }
+
+    .collapse--open .collapse__arrow {
+        transform: rotate(90deg);
+    }
+
+    [data-collapse-trigger]:hover .collapse__arrow {
+        border-left-color: var(--text-1);
+    }
 }
