@@ -1,30 +1,68 @@
 .next-game {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
 }
 
 .next-game__matchup {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    font-size: 0.9rem;
-    font-weight: 600;
     color: var(--text-2);
 }
 
 .next-game__matchup strong {
-    font-size: 1rem;
-    font-weight: 500;
     color: var(--text-1);
 }
 
-.next-game__time {
-    font-size: 0.85rem;
-    font-weight: 500;
+.next-game__venue {
+    color: var(--text-2);
 }
 
-.next-game__venue {
-    font-size: 0.8rem;
-    color: var(--text-2);
+@media (--desktop) {
+    .next-game {
+        gap: 0.5rem;
+    }
+
+    .next-game__matchup {
+        gap: 0.6rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .next-game__matchup strong {
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .next-game__time {
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .next-game__venue {
+        font-size: 0.8rem;
+    }
+}
+
+@media (--mobile) {
+    .next-game {
+        gap: 4px;
+    }
+
+    .next-game__matchup {
+        gap: 6px;
+        font-size: var(--text-body);
+    }
+
+    .next-game__matchup strong {
+        font-size: var(--text-heading);
+        font-weight: 600;
+    }
+
+    .next-game__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 10px;
+        font-size: var(--text-label);
+        color: var(--text-2);
+    }
 }
