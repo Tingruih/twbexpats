@@ -1,5 +1,6 @@
 {# 全站外殼。SEO 變數由 render/site.py 提供；page_tabs／page_roles 只有球員頁有 #}
-{% from 'components/shell/menu/menu.j2' import menu %}
+{% from 'components/shell/site-header/site-header.j2' import site_header %}
+{% from 'components/shell/site-footer/site-footer.j2' import site_footer %}
 {% set seo_title = seo_title|default(GROUPS[0].active.seo_title) %}
 {% set seo_description = seo_description|default(GROUPS[0].active.seo_description) %}
 {% set canonical_url = canonical_url|default(site_url) %}
@@ -54,29 +55,13 @@
 </head>
 <body>
     <div class="container">
-        <header class="site-header">
-            <div class="site-header__left">
-                <a href="{{ base_url }}" class="brand">
-                    <img class="brand__icon" src="{{ static_url('logo.svg') }}" alt="TwbExpats 台灣旅美棒球員 / Taiwanese baseball players stats tracker">
-                    <span class="brand__divider" aria-hidden="true"></span>
-                    <span class="brand__copy">
-                        <span class="brand__name">TwbExpats</span>
-                        <span class="brand__subtitle">臺灣旅美棒球員數據網站</span>
-                    </span>
-                </a>
-                {{ menu(GROUPS, nav_active|default(''), page_url, build_time|default('')) }}
-            </div>
-            <span class="site-header__time">更新：{{ build_time|default('') }} (UTC+8)</span>
-        </header>
+        {{ site_header(GROUPS, nav_active|default(''), page_url, build_time|default('')) }}
 
         <main>
             {% block content %}{% endblock %}
         </main>
 
-        <footer class="site-footer" aria-label="TwbExpats links">
-            <a href="https://www.threads.com/@twbexpats" rel="me noopener noreferrer" target="_blank">{% include 'components/shell/site-footer/threads.svg' %}Threads</a>
-            <a href="https://github.com/Tingruih/twbexpats" rel="noopener noreferrer" target="_blank">{% include 'components/shell/site-footer/github.svg' %}GitHub</a>
-        </footer>
+        {{ site_footer() }}
     </div>
     <script type="application/json" data-json="components">{{ component_modules|default({})|tojson_safe }}</script>
     {% block data %}{% endblock %}

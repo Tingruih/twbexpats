@@ -1,0 +1,16 @@
+.page-message {
+    text-align: center;
+}
+
+.page-message h1 {
+    font-size: 2rem;
+}
+
+.page-message p {
+    font-size: 1rem;
+    color: var(--text-2);
+}
+
+.page-message__action {
+    margin-top: 1.5rem;
+}

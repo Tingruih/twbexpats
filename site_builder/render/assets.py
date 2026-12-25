@@ -18,16 +18,13 @@ from ..constants import DESKTOP_QUERY, MOBILE_QUERY, PITCH_TAG_CSS
 COMPONENT_GROUPS = ("ui", "stats", "player", "shell")
 
 # CSS 優先順序由低到高。未放進 layer 的樣式會蓋過所有 layer，所以每支檔案都必須歸類。
-# mobile 高於所有共用樣式，手機外觀不必靠選擇器的權重去蓋過桌機；
 # states 放最後：[hidden] 必須壓過零件自己的 display
-CSS_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("tokens", ("styles/tokens.css",)),
-    ("defaults", ("styles/defaults.css", "styles/layout.css")),
-    *((group, (f"components/{group}/**/*.css",)) for group in COMPONENT_GROUPS),
-    ("layout", ("styles/pages.css",)),
-    ("mobile", ("mobile/shell.css", "components/**/*.mobile.css",
-                "mobile/pages.css")),
-    ("states", ("styles/states.css",)),
+CSS_LAYERS: tuple[tuple[str, str], ...] = (
+    ("tokens", "styles/tokens.css"),
+    ("defaults", "styles/defaults.css"),
+    *((group, f"components/{group}/**/*.css") for group in COMPONENT_GROUPS),
+    ("layout", "styles/layout/*.css"),
+    ("states", "styles/states.css"),
 )
 
 # 只給一種裝置用的檔案以後綴標示：<名稱>.mobile.css、<名稱>.desktop.js
@@ -132,15 +129,11 @@ def _css_order(path: Path) -> tuple[str, bool, Path]:
 
 def _bundle_css(src_dir: Path) -> str:
     sections = [f"@layer {', '.join(name for name, _ in CSS_LAYERS)};"]
-    for layer, patterns in CSS_LAYERS:
-        files = [f for pattern in patterns
-                 for f in sorted(src_dir.glob(pattern), key=lambda f: _css_order(f.relative_to(src_dir)))
-                 if layer == "mobile" or not f.name.endswith(".mobile.css")]
+    for layer, pattern in CSS_LAYERS:
+        files = sorted(src_dir.glob(pattern), key=lambda f: _css_order(f.relative_to(src_dir)))
         css = "\n".join(_read_css(f) for f in files)
         if layer == "ui":
             css += f"\n/* 球種標籤顏色：由 constants.py 的 PITCH_TYPES 產生 */\n{PITCH_TAG_CSS}\n"
-        if layer == "mobile":
-            css = f"@media {MOBILE_QUERY} {{\n{css}\n}}"
         sections.append(f"@layer {layer} {{\n{css}\n}}")
     return "\n".join(sections)
 

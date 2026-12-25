@@ -1,0 +1,57 @@
+/* 球員頁：分頁內的區塊由上往下排 */
+[data-panel] {
+    display: flex;
+    flex-direction: column;
+}
+
+@media (--desktop) {
+    .tabs {
+        margin-bottom: 1.5rem;
+    }
+
+    [data-panel] {
+        gap: 1.5rem;
+        padding-bottom: 1.5rem;
+    }
+
+    [data-panel="bio"] {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+@media (--mobile) {
+    [data-panel] {
+        gap: 28px;
+        margin-top: 28px;
+    }
+
+    /* 都是卡片的分頁：與球員摘要疊成一列，間距較小 */
+    [data-panel="bio"] {
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    /* 其他分頁的區塊之間：橫跨螢幕的分隔帶。只加在前面還有可見區塊的，投打雙角色的球員
+       會有另一個角色的區塊藏在中間，所以不能用 + */
+    html:not([data-role="batter"]) [data-panel]:not([data-panel="bio"]) > .section:not([data-role="batter"]) ~ .section::before,
+    html[data-role="batter"] [data-panel]:not([data-panel="bio"]) > .section:not([data-role="pitcher"]) ~ .section::before {
+        content: "";
+        display: block;
+        height: 10px;
+        margin: 0 calc(-1 * var(--gutter)) 28px;
+        background: var(--card-surface);
+        border-block: 1px solid var(--border);
+    }
+
+    /* 異動紀錄可能很長，排在其他內容後面 */
+    [data-panel="bio"] > [data-block="transactions"] {
+        order: 1;
+    }
+
+    /* 分頁導覽浮在畫面底部，頁尾要留出它的高度才不會被蓋住 */
+    main:has(> .tabs) + .site-footer {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    }
+}

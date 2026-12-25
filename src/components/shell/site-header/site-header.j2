@@ -1,0 +1,19 @@
+{# 頁首：站名、選單、更新時間。參數同 menu.j2，手機的更新時間顯示在選單裡 #}
+{% from 'components/shell/menu/menu.j2' import menu %}
+
+{% macro site_header(groups, active, page_url, updated) -%}
+<header class="site-header">
+    <div class="site-header__left">
+        <a href="{{ base_url }}" class="site-header__brand">
+            <img class="site-header__icon" src="{{ static_url('logo.svg') }}" alt="TwbExpats 台灣旅美棒球員 / Taiwanese baseball players stats tracker">
+            <span class="site-header__divider" aria-hidden="true"></span>
+            <span class="site-header__copy">
+                <span class="site-header__name">TwbExpats</span>
+                <span class="site-header__subtitle">臺灣旅美棒球員數據網站</span>
+            </span>
+        </a>
+        {{ menu(groups, active, page_url, updated) }}
+    </div>
+    <span class="site-header__time">更新：{{ updated }} (UTC+8)</span>
+</header>
+{%- endmacro %}

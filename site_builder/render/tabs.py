@@ -41,7 +41,7 @@ class Block:
     empty: Optional[str] = None                 # 沒資料時的文字；None 代表整個區塊不輸出
     counted: bool = False                       # 標題後面顯示筆數
     frame: str = ""                             # 外框變體（section.css 的 section--*），空白分隔；
-                                                # 只管外觀，位置寫在 styles/pages.css
+                                                # 只管外觀，位置寫在 styles/layout/
 
 
 @dataclass(frozen=True)

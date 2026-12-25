@@ -1,0 +1,39 @@
+.site-footer {
+    display: flex;
+    justify-content: center;
+}
+
+.site-footer a {
+    display: inline-flex;
+    align-items: center;
+}
+
+.site-footer svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+}
+
+@media (--desktop) {
+    .site-footer {
+        gap: 1rem;
+        padding-top: 1rem;
+        font-size: 0.82rem;
+    }
+
+    .site-footer a {
+        gap: 0.35rem;
+    }
+}
+
+@media (--mobile) {
+    .site-footer {
+        gap: 28px;
+        font-size: var(--text-label);
+    }
+
+    .site-footer a {
+        gap: 6px;
+        min-height: var(--control);
+    }
+}

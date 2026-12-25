@@ -1,0 +1,17 @@
+/* 列表頁：搜尋列在上、球員清單在下 */
+@media (--desktop) {
+    .player-search {
+        margin-bottom: 1.25rem;
+    }
+}
+
+@media (--mobile) {
+    .player-search {
+        margin-bottom: 12px;
+    }
+
+    /* 清單延伸到螢幕邊緣，按住時整列變色 */
+    .player-card__grid {
+        margin-inline: calc(-1 * var(--gutter));
+    }
+}

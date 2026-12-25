@@ -1,0 +1,143 @@
+/* 桌機：站名與選單在左、更新時間在右。手機：站名在左、選單鈕在右 */
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.site-header__left {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+}
+
+@media (--desktop) {
+    .site-header {
+        padding: 0.5rem 0;
+    }
+
+    .site-header__time {
+        font-size: 0.72rem;
+        color: var(--text-3);
+        white-space: nowrap;
+    }
+}
+
+@media (--mobile) {
+    .site-header {
+        height: var(--header);
+    }
+
+    .site-header__left {
+        flex: 1;
+        justify-content: space-between;
+    }
+
+    /* 更新時間在選單面板裡 */
+    .site-header__time {
+        display: none;
+    }
+}
+
+/* ── logo 與站名 ── */
+
+.site-header__brand {
+    display: flex;
+    align-items: center;
+}
+
+.site-header__brand:hover {
+    opacity: 0.9;
+}
+
+.site-header__icon {
+    width: auto;
+    /* 圖檔左側有留白，往左移讓筆畫貼齊頁面左緣 */
+    margin-left: -1px;
+    opacity: 0.95;
+}
+
+.site-header__divider {
+    flex-shrink: 0;
+    width: 1px;
+    background: var(--border);
+}
+
+/* 字型的行高上方留白較多，文字看起來會偏低，以下方內距往上補回來 */
+.site-header__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+}
+
+/* 字距也會加在最後一個字母後面，以等量的負外距扣掉，才會與副標題的右緣切齊 */
+.site-header__name {
+    font-weight: 700;
+}
+
+/* 與站名等寬：自己不佔寬度，再把每個字平均撐開到站名的寬度 */
+.site-header__subtitle {
+    width: 0;
+    min-width: 100%;
+    font-weight: 500;
+    white-space: nowrap;
+    text-align-last: justify;
+}
+
+@media (--desktop) {
+    .site-header__brand {
+        gap: 0.75rem;
+    }
+
+    .site-header__icon,
+    .site-header__divider {
+        height: 40px;
+    }
+
+    .site-header__copy {
+        padding-bottom: 2px;
+    }
+
+    .site-header__name {
+        margin-right: -0.12em;
+        font-size: 1.15rem;
+        letter-spacing: 0.12em;
+    }
+
+    .site-header__subtitle {
+        font-size: 0.55rem;
+        color: var(--text-3);
+    }
+}
+
+@media (--mobile) {
+    .site-header__brand {
+        gap: 10px;
+    }
+
+    .site-header__icon {
+        height: 38px;
+    }
+
+    .site-header__divider {
+        height: 30px;
+    }
+
+    .site-header__copy {
+        padding-bottom: 3px;
+    }
+
+    .site-header__name {
+        margin-right: -0.05em;
+        font-size: 20px;
+        letter-spacing: 0.05em;
+        line-height: 1.2;
+    }
+
+    .site-header__subtitle {
+        font-size: 9px;
+        line-height: 1.3;
+        color: var(--text-2);
+    }
+}

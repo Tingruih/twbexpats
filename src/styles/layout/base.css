@@ -1,0 +1,31 @@
+/* 每一頁都有的部分：內容的寬度與左右邊界，頁首、頁尾與內容之間的距離。
+   styles/layout/ 只管零件在頁面上的位置，優先於所有零件；零件的外觀寫在零件自己的檔案 */
+.container {
+    margin: 0 auto;
+}
+
+@media (--desktop) {
+    .container {
+        max-width: 1240px;
+        padding: 1rem 2rem 2rem;
+    }
+
+    .site-header {
+        margin-bottom: 1rem;
+    }
+
+    .site-footer {
+        margin-top: 2rem;
+    }
+}
+
+@media (--mobile) {
+    /* 頁首與內容之間不另外加間距，標題的上下留白才會相等 */
+    .container {
+        padding: 0 var(--gutter) calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .site-footer {
+        margin-top: var(--section-gap);
+    }
+}

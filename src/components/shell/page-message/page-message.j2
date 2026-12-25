@@ -1,0 +1,8 @@
+{# 整頁只有一段訊息，例如 404。url、action 是下方按鈕的網址與文字 #}
+{% macro page_message(title, text, url, action) -%}
+<div class="page-message">
+    <h1>{{ title }}</h1>
+    <p>{{ text }}</p>
+    <p class="page-message__action"><a href="{{ url }}" class="button button--primary button--large">{{ action }}</a></p>
+</div>
+{%- endmacro %}
