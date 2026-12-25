@@ -58,7 +58,7 @@
     stroke: var(--bg);
 }
 
-/* ── 點選時每個圖案動一次；tabs--tapped 由 tabs.js 加上，開啟頁面時不播 ── */
+/* ── 點選時每個圖案動一次；tabs--tapped 由 tabs.mobile.js 加上，開啟頁面時不播 ── */
 
 .tab-icon__move {
     transform-box: fill-box;
