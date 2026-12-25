@@ -1,43 +1,22 @@
-/* 桌機：連結直接排在 header 裡。連結少，不需要先打開才看得到 */
+/* 蓋掉瀏覽器給 popover 的隱藏、寬度與外框 */
 .menu {
-    /* 蓋掉瀏覽器給 popover 的隱藏、定位、外框與底色 */
-    position: static;
-    inset: auto;
     display: block;
     width: auto;
-    height: auto;
     margin: 0;
     padding: 0;
-    overflow: visible;
     color: inherit;
-    background: none;
     border: 0;
 }
 
-.menu__panel {
-    display: flex;
-    gap: 0.25rem;
-}
-
-.menu__toggle,
-.menu__scrim,
-.menu__desc,
-.menu__updated {
-    display: none;
-}
-
 .menu__item {
-    padding: 0.5rem 0.8rem;
     font-size: 0.9rem;
     font-weight: 500;
     line-height: 1.2;
     color: var(--text-2);
-    border-radius: var(--radius);
 }
 
 .menu__item:hover {
     color: var(--text-1);
-    background: rgb(var(--primary-rgb) / 0.07);
 }
 
 .menu__item:focus-visible {
@@ -47,4 +26,198 @@
 .menu__item[aria-current] {
     font-weight: 600;
     color: var(--text-1);
+}
+
+@media (--desktop) {
+    /* 連結直接排在 header 裡：連結少，不需要先打開才看得到。以下同樣是蓋掉 popover 的預設 */
+    .menu {
+        position: static;
+        inset: auto;
+        height: auto;
+        overflow: visible;
+        background: none;
+    }
+
+    .menu__panel {
+        display: flex;
+        gap: 0.25rem;
+    }
+
+    .menu__toggle,
+    .menu__scrim,
+    .menu__desc,
+    .menu__updated {
+        display: none;
+    }
+
+    .menu__item {
+        padding: 0.5rem 0.8rem;
+        border-radius: var(--radius);
+    }
+
+    .menu__item:hover {
+        background: rgb(var(--primary-rgb) / 0.07);
+    }
+}
+
+@media (--mobile) {
+    /* 選單鈕：兩條線的右端對齊頁面右緣，觸控範圍往外延伸 */
+    .menu__toggle {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 7px;
+        width: var(--control);
+        height: var(--control);
+        padding: 0;
+        background: none;
+        border: 0;
+        transition: opacity 0.25s;
+    }
+
+    .menu__toggle:active {
+        opacity: 0.45;
+        transition-duration: 0s;
+    }
+
+    .menu__toggle span {
+        width: 22px;
+        height: 2px;
+        background: var(--text-1);
+        border-radius: 2px;
+        transition: transform 0.36s var(--glide);
+    }
+
+    /* 打開時兩條線交叉成關閉的圖示 */
+    .menu__toggle:has(+ .menu:popover-open) span {
+        transform: translateY(4.5px) rotate(45deg);
+    }
+
+    .menu__toggle:has(+ .menu:popover-open) span + span {
+        transform: translateY(-4.5px) rotate(-45deg);
+    }
+
+    /* 佔滿 header 以下的整個畫面並負責變暗。位置相對於頁面而不是螢幕，頁面捲了一點時仍然
+       接在 header 下面 */
+    .menu {
+        position: absolute;
+        inset: var(--header) 0 auto;
+        height: 100vh;
+        overflow: hidden;
+        background: rgb(var(--shade-rgb) / 0);
+        transition: background-color 0.36s, overlay 0.36s allow-discrete, display 0.36s allow-discrete;
+    }
+
+    .menu:not(:popover-open) {
+        display: none;
+    }
+
+    .menu:popover-open {
+        background: rgb(var(--shade-rgb) / 0.6);
+    }
+
+    /* 變暗的部分是一顆關閉鈕。只靠 popover 點外面自動關閉的話，同一下點擊會穿到後面的球員 */
+    .menu__scrim {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        background: none;
+        border: 0;
+    }
+
+    /* 由 header 下緣往下展開，底色與 header 相同，看起來是 header 變高 */
+    .menu__panel {
+        position: relative;
+        padding: 0 var(--gutter) 14px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line-strong);
+        clip-path: inset(0 0 100%);
+        transition: clip-path 0.36s var(--glide);
+    }
+
+    .menu:popover-open .menu__panel {
+        clip-path: inset(0);
+    }
+
+    .menu__panel > * {
+        translate: 0 -14px;
+        transition: translate 0.36s var(--glide), background-color 0.25s;
+    }
+
+    .menu:popover-open .menu__panel > * {
+        translate: 0 0;
+    }
+
+    @starting-style {
+        .menu:popover-open {
+            background: rgb(var(--shade-rgb) / 0);
+        }
+
+        .menu:popover-open .menu__panel {
+            clip-path: inset(0 0 100%);
+        }
+
+        .menu:popover-open .menu__panel > * {
+            translate: 0 -14px;
+        }
+    }
+
+    /* 打開時後面的頁面不跟著捲動 */
+    html:has(.menu:popover-open) {
+        overflow: hidden;
+    }
+
+    .menu__item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        margin-inline: calc(-1 * var(--gutter));
+        padding: 13px var(--gutter);
+    }
+
+    .menu__item + .menu__item {
+        background: linear-gradient(var(--line), var(--line)) var(--gutter) 0 / 100% 1px no-repeat;
+    }
+
+    .menu__item:active {
+        background-color: rgb(var(--primary-rgb) / 0.08);
+        transition-duration: 0s;
+    }
+
+    .menu__label {
+        font-size: var(--text-heading);
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--text-1);
+    }
+
+    .menu__desc {
+        grid-row: 2;
+        margin-top: 2px;
+        font-size: var(--text-label);
+        font-weight: 400;
+        line-height: 1.4;
+        color: var(--text-2);
+    }
+
+    /* 目前頁面：打勾 */
+    .menu__item[aria-current]::after {
+        content: "";
+        grid-row: 1 / 3;
+        grid-column: 2;
+        width: 7px;
+        height: 13px;
+        margin: -4px 4px 0 0;
+        border: solid var(--text-1);
+        border-width: 0 2px 2px 0;
+        border-radius: 1px;
+        transform: rotate(45deg);
+    }
+
+    .menu__updated {
+        margin: 8px 0 0;
+        font-size: var(--text-note);
+        color: var(--text-3);
+    }
 }
