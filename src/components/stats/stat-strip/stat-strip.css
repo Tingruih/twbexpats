@@ -1,7 +1,18 @@
-.stat-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
+@media (--desktop) {
+    .stat-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+    }
+}
+
+@media (--mobile) {
+    /* 一排數值：每欄等寬，數值與標籤在欄內置中 */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        align-items: start;
+    }
 }
 
 .stat-strip__item {
@@ -9,82 +20,167 @@
     flex-direction: column;
 }
 
+@media (--mobile) {
+    .stat-strip__item {
+        align-items: center;
+    }
+}
+
 .stat-strip__value {
-    font-size: 1.15rem;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
+}
+
+@media (--desktop) {
+    .stat-strip__value {
+        font-size: 1.15rem;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+@media (--mobile) {
+    /* 不用等寬數字：它會把連字號也拉寬，三位數的勝敗（132-85）就放不下 */
+    .stat-strip__value {
+        font-size: clamp(13px, 4vw, var(--text-body));
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+    }
 }
 
 .stat-strip__label {
-    margin-top: 0.1rem;
-    font-size: 0.65rem;
     text-transform: uppercase;
     color: var(--text-2);
 }
 
-.stat-strip__note {
-    align-self: center;
-    margin-left: auto;
-    padding: 0.2rem 0.6rem;
-    font-size: 0.72rem;
-    font-weight: 500;
-    white-space: nowrap;
-    color: var(--text-2);
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+@media (--desktop) {
+    .stat-strip__label {
+        margin-top: 0.1rem;
+        font-size: 0.65rem;
+    }
 }
 
-.stat-strip__hint {
-    display: none;
+@media (--mobile) {
+    .stat-strip__label {
+        margin-top: 2px;
+        font-size: var(--text-note);
+    }
 }
 
-.stat-strip--boxed {
-    align-items: center;
-    padding: 0.8rem 1.2rem;
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+@media (--desktop) {
+    .stat-strip__note {
+        align-self: center;
+        margin-left: auto;
+        padding: 0.2rem 0.6rem;
+        font-size: 0.72rem;
+        font-weight: 500;
+        white-space: nowrap;
+        color: var(--text-2);
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+    }
+
+    .stat-strip__hint {
+        display: none;
+    }
 }
+
+@media (--mobile) {
+    .stat-strip__note {
+        grid-column: 1 / -1;
+        margin-top: 10px;
+        font-size: var(--text-note);
+        text-align: center;
+        color: var(--text-3);
+    }
+}
+
+/* ── boxed：球員摘要 ── */
 
 .stat-strip--boxed .stat-strip__item {
     align-items: center;
 }
 
-.stat-strip--boxed .stat-strip__value {
-    font-size: 1.25rem;
-    line-height: 1;
+@media (--desktop) {
+    .stat-strip--boxed {
+        align-items: center;
+        padding: 0.8rem 1.2rem;
+        background: var(--card-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .stat-strip--boxed .stat-strip__value {
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+
+    .stat-strip--boxed .stat-strip__label {
+        margin-top: 0.2rem;
+        letter-spacing: 0.5px;
+    }
 }
 
-.stat-strip--boxed .stat-strip__label {
-    margin-top: 0.2rem;
-    letter-spacing: 0.5px;
+@media (--mobile) {
+    .stat-strip--boxed {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stat-strip--boxed .stat-strip__value {
+        font-size: clamp(16px, 4.7vw, 20px);
+    }
 }
+
+/* ── card：球員列表，標籤在上、數值在下 ── */
 
 .stat-strip--card {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.5rem;
-    padding: 0.75rem;
-    background: var(--card-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
 }
 
 .stat-strip--card .stat-strip__item {
     flex-direction: column-reverse;
     align-items: center;
     justify-content: flex-end;
-    padding: 0.25rem 0;
-}
-
-.stat-strip--card .stat-strip__value {
-    font-size: 1.1rem;
 }
 
 .stat-strip--card .stat-strip__label {
-    margin: 0 0 0.2rem;
-    font-size: 0.68rem;
-    letter-spacing: 0.5px;
     color: var(--text-3);
+}
+
+@media (--desktop) {
+    .stat-strip--card {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+        padding: 0.75rem;
+        background: var(--card-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .stat-strip--card .stat-strip__item {
+        padding: 0.25rem 0;
+    }
+
+    .stat-strip--card .stat-strip__value {
+        font-size: 1.1rem;
+    }
+
+    .stat-strip--card .stat-strip__label {
+        margin: 0 0 0.2rem;
+        font-size: 0.68rem;
+        letter-spacing: 0.5px;
+    }
+}
+
+@media (--mobile) {
+    /* 四欄等寬，每一列上下對齊 */
+    .stat-strip--card {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .stat-strip--card .stat-strip__label {
+        margin: 0 0 2px;
+        font-size: 10px;
+        line-height: 1.3;
+    }
 }
