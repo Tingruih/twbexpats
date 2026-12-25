@@ -1,59 +1,15 @@
 /* 標題＋面板的外框。內容由呼叫端放進 .section__body */
-.section {
-    padding: 1.5rem;
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 1px 2px 0 rgb(var(--shade-rgb) / 0.05);
-}
-
-.section__title {
-    margin-bottom: 1rem;
-    font-size: 1rem;
-}
-
-/* 載入新內容時保留原本的高度，避免版面跳動；數值由 block.js 設定 */
 .section__body {
+    /* 載入新內容時保留原本的高度，避免版面跳動；數值由 block.js 設定 */
     min-height: var(--block-height, 0);
 }
 
-/* 桌機的小卡並排，內容裡的小標題已經說明；手機的卡片都有標題列，仍要顯示 */
-.section--title-on-mobile > .section__title {
-    display: none;
-}
-
 .section__count {
-    padding: 0.12rem 0.42rem;
-    font-size: 0.72rem;
     font-weight: 500;
-    color: var(--text-2);
-    background: var(--chip-bg-soft);
-    border: 1px solid var(--border);
-    border-radius: 999px;
 }
 
-.section__count::before { content: "("; }
-.section__count::after { content: ")"; }
-
-.section__filters {
-    margin-bottom: 0.75rem;
-    padding: 0.9rem 0;
-}
-
-/* 圖表面板 */
-.section--chart .section__title {
-    font-size: 1.05rem;
-}
-
-.section--chart .section__filters {
-    margin-bottom: 1rem;
-    padding: 0;
-}
-
-/* 面板內的多個小節 */
 .section__stack {
     display: grid;
-    gap: 1rem;
 }
 
 .section__part {
@@ -61,34 +17,169 @@
 }
 
 .section__subtitle {
-    margin: 0 0 0.5rem;
-    font-size: 0.86rem;
     letter-spacing: 0;
-    color: var(--text-2);
 }
 
-/* 同一張卡內以分隔線隔開的幾組內容，每組有自己的標題 */
-.section__group + .section__group {
-    margin-top: 1.2rem;
-    padding-top: 1.2rem;
-    border-top: 1px solid var(--border);
+@media (--desktop) {
+    .section {
+        padding: 1.5rem;
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 2px 0 rgb(var(--shade-rgb) / 0.05);
+    }
+
+    .section__title {
+        margin-bottom: 1rem;
+        font-size: 1rem;
+    }
+
+    /* 小卡並排，內容裡的小標題已經說明；手機的卡片都有標題列，仍要顯示 */
+    .section--title-on-mobile > .section__title {
+        display: none;
+    }
+
+    .section__count {
+        padding: 0.12rem 0.42rem;
+        font-size: 0.72rem;
+        color: var(--text-2);
+        background: var(--chip-bg-soft);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+    }
+
+    .section__count::before { content: "("; }
+    .section__count::after { content: ")"; }
+
+    .section__filters {
+        margin-bottom: 0.75rem;
+        padding: 0.9rem 0;
+    }
+
+    /* 面板內的多個小節 */
+    .section__stack {
+        gap: 1rem;
+    }
+
+    .section__subtitle {
+        margin: 0 0 0.5rem;
+        font-size: 0.86rem;
+        color: var(--text-2);
+    }
+
+    /* 同一張卡內以分隔線隔開的幾組內容，每組有自己的標題 */
+    .section__group + .section__group {
+        margin-top: 1.2rem;
+        padding-top: 1.2rem;
+        border-top: 1px solid var(--border);
+    }
+
+    /* 圖表面板 */
+    .section--chart .section__title {
+        font-size: 1.05rem;
+    }
+
+    .section--chart .section__filters {
+        margin-bottom: 1rem;
+        padding: 0;
+    }
+
+    /* 並排的小卡 */
+    .section--card .section__title {
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+
+    /* 內容自己捲動、填滿卡片剩餘高度 */
+    .section--tinted {
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, rgb(var(--surface-rgb) / 0.88) 0%, rgb(var(--bg-rgb) / 0.96) 100%);
+    }
+
+    .section--tinted .section__body {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+    }
 }
 
-/* 並排的小卡 */
-.section--card .section__title {
-    font-size: 0.85rem;
-    letter-spacing: 0.5px;
-}
+@media (--mobile) {
+    /* 數據表格與圖表不加外框，寬度全部留給內容 */
+    .section {
+        min-width: 0;
+    }
 
-/* 內容自己捲動、填滿卡片剩餘高度 */
-.section--tinted {
-    display: flex;
-    flex-direction: column;
-    background: linear-gradient(180deg, rgb(var(--surface-rgb) / 0.88) 0%, rgb(var(--bg-rgb) / 0.96) 100%);
-}
+    .section__title {
+        margin: 0 0 12px;
+        font-size: var(--text-heading);
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: 0;
+    }
 
-.section--tinted .section__body {
-    display: flex;
-    flex: 1 1 0;
-    flex-direction: column;
+    .section__count {
+        margin-left: 4px;
+        font-size: var(--text-label);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-3);
+    }
+
+    /* --bleed：內容到外框（沒有外框時是螢幕）的距離，要延伸到邊緣的零件用負的外距抵銷 */
+    .section__body {
+        --bleed: var(--gutter);
+    }
+
+    .section__filters {
+        margin-bottom: 16px;
+    }
+
+    /* 區塊內的小節以細線隔開 */
+    .section__stack {
+        gap: 24px;
+    }
+
+    .section__stack > .section__part + .section__part {
+        padding-top: 24px;
+        border-top: 1px solid var(--line-strong);
+    }
+
+    .section__subtitle {
+        margin: 0 0 4px;
+        font-size: var(--text-body);
+    }
+
+    /* ── 內容短的區塊：卡片，標題自成一列 ── */
+
+    .section--card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .section--card > .section__title {
+        margin: 0;
+        padding: 13px 16px;
+        font-size: 16px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .section--card > .section__body {
+        --bleed: 16px;
+        padding: 14px var(--bleed);
+    }
+
+    /* 卡片內的幾組內容，每組有自己的標題 */
+    .section__group + .section__group {
+        margin: 14px calc(-1 * var(--bleed)) 0;
+        padding: 14px var(--bleed) 0;
+        border-top: 1px solid var(--line-strong);
+    }
+
+    .section__group .section__title {
+        margin-bottom: 10px;
+        font-size: var(--text-label);
+        font-weight: 500;
+        line-height: 1.45;
+        color: var(--text-2);
+    }
 }

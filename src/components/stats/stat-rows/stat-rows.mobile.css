@@ -1,5 +1,5 @@
 .stat-rows {
-    margin-inline: calc(-1 * var(--gutter));
+    margin-inline: calc(-1 * var(--bleed, 0px));
 }
 
 /* 表頭與每一列用同一組欄寬，數字才會上下對齊 */

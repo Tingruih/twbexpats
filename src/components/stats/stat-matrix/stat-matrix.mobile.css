@@ -1,7 +1,7 @@
 /* 兩個捲動容器（表頭、內容）的欄寬都由同一組變數算出，才會上下對齊 */
 .stat-matrix {
     container-type: inline-size;
-    margin-inline: calc(-1 * var(--gutter));
+    margin-inline: calc(-1 * var(--bleed, 0px));
 }
 
 .stat-matrix__head {
