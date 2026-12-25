@@ -7,6 +7,7 @@
  */
 import { whenIdle } from "../../../core/idle.js";
 import { loadScript, loadStylesheet } from "../../../core/net.js";
+import { onChange } from "../../../core/state.js";
 import { zoneDiagram } from "./zone-diagram.desktop.js";
 
 const KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min";
@@ -69,6 +70,9 @@ function hide() {
     tip.hidden = true;
 }
 
+// 說明框掛在 body 上，換成手機版面後沒有它的樣式
+onChange(({ layout }) => layout && active && hide());
+
 export function mount(root) {
     root.addEventListener("mouseover", (event) => {
         const target = event.target.closest(TARGET);
@@ -78,7 +82,7 @@ export function mount(root) {
         if (active && !active.contains(event.relatedTarget)) hide();
     });
 
-    // 頁面上有公式才需要 KaTeX；手機的表格零件不輸出 data-formula，不會下載
+    // 有公式才需要 KaTeX
     if (root.querySelector("[data-formula]")) {
         whenIdle()
             .then(() => Promise.all([loadStylesheet(`${KATEX}.css`), loadScript(`${KATEX}.js`)]))

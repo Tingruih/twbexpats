@@ -4,6 +4,7 @@
  */
 import { escapeHtml } from "../../../core/dom.js";
 import { fetchOnce } from "../../../core/net.js";
+import { onChange } from "../../../core/state.js";
 
 const SAVANT = "https://baseballsavant.mlb.com/sporty-videos?playId=";
 // 影片頁裡的 mp4 網址
@@ -34,6 +35,9 @@ function close() {
     overlay?.remove();
     overlay = null;
 }
+
+// 視窗掛在 body 上，換成手機版面後沒有它的樣式，影片也會繼續出聲
+onChange(({ layout }) => layout && close());
 
 /**
  * 影片網址，沒有影片時是 null，查詢失敗時丟出錯誤。參數是播放按鈕的 dataset（videoAttributes）：

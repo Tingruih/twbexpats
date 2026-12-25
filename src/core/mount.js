@@ -60,11 +60,15 @@ export async function mountAll(container) {
         return modulesOf(el).filter((url) => !done.has(url)).map(async (url) => {
             done.add(url);
             try {
-                (await import(url)).mount(el);
+                const module = await import(url).catch((error) => {
+                    // 沒有下載到，下次可以再試。mount 執行到一半才失敗的不重來，監聽會掛兩次
+                    done.delete(url);
+                    throw error;
+                });
+                module.mount(el);
                 return true;
             } catch (error) {
                 // 一個零件失敗不影響其他零件
-                done.delete(url);
                 console.error(`零件 ${url} 啟動失敗`, error);
                 return false;
             }

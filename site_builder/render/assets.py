@@ -13,7 +13,8 @@ from typing import Iterable
 
 from ..constants import DESKTOP_QUERY, MOBILE_QUERY, PITCH_TAG_CSS
 
-# src/components/ 的分組，由內到外：右邊的可以引用左邊的，樣式也蓋得過左邊的
+# src/components/ 的分組，由內到外：右邊的樣式蓋得過左邊的，也可以引用左邊的；
+# player 與 shell 例外，不互相引用
 COMPONENT_GROUPS = ("ui", "stats", "player", "shell")
 
 # CSS 優先順序由低到高。未放進 layer 的樣式會蓋過所有 layer，所以每支檔案都必須歸類。
@@ -41,6 +42,8 @@ STATIC_IMPORT = re.compile(
     r"""^(?:import|export)\b(?:[^"'();]*?\bfrom)?\s*["']([^"']+)["']""", re.MULTILINE
 )
 
+MOUNT = re.compile(rb"^export function mount\b", re.MULTILINE)
+
 
 @dataclass(frozen=True)
 class Assets:
@@ -56,7 +59,7 @@ class Assets:
         return [path for path in self.files if path.startswith(JS_DIR)]
 
     def components(self) -> dict[str, dict[str, str]]:
-        """``{零件名稱: {裝置: 模組路徑}}``，只含與資料夾同名的 JS（零件入口）。
+        """``{零件名稱: {裝置: 模組路徑}}``，只含零件入口：與資料夾同名、匯出 ``mount`` 的 JS。
 
         裝置是 ``desktop``、``mobile``，兩種都要啟動的是 ``all``；沒有的不列。
         """
@@ -65,7 +68,7 @@ class Assets:
             parts = Path(path).parts
             name, folder = parts[-1].removesuffix(".js"), parts[-2]
             device = device_of(path)
-            if "components" not in parts or name.removesuffix(f".{device}") != folder:
+            if name.removesuffix(f".{device}") != folder or not MOUNT.search(self.files[path]):
                 continue
             entries = found.setdefault(folder, {})
             if device in entries:
@@ -79,7 +82,8 @@ class Assets:
         瀏覽器要下載完一支 JS 才知道它還引用了誰；一次全部列出，才不會逐層請求。
         ``media`` 是只有一種裝置需要時的條件，兩種都要的是空字串。
         """
-        entries = [self.components()[name] for name in components]
+        modules = self.components()
+        entries = [modules[name] for name in components]
         needed = {
             device: self._with_imports(
                 ENTRY_MODULE, *(entry[key] for entry in entries for key in ("all", device)
@@ -129,8 +133,8 @@ def _css_order(path: Path) -> tuple[str, bool, Path]:
 def _bundle_css(src_dir: Path) -> str:
     sections = [f"@layer {', '.join(name for name, _ in CSS_LAYERS)};"]
     for layer, patterns in CSS_LAYERS:
-        found = [f.relative_to(src_dir) for pattern in patterns for f in src_dir.glob(pattern)]
-        files = [src_dir / f for f in sorted(found, key=_css_order)
+        files = [f for pattern in patterns
+                 for f in sorted(src_dir.glob(pattern), key=lambda f: _css_order(f.relative_to(src_dir)))
                  if layer == "mobile" or not f.name.endswith(".mobile.css")]
         css = "\n".join(_read_css(f) for f in files)
         if layer == "ui":

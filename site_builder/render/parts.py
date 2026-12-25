@@ -14,7 +14,7 @@ from jinja2 import Environment
 from markupsafe import Markup
 
 from ..util.json import dumps_json
-from .assets import content_version
+from .assets import DEVICE_QUERIES, content_version
 from .fields.tables import CAREER_STRIP, TABLES, TREND, Matrix, client_field
 from .tabs import CHARTS, TABS, Block, ByRole, Filter, Split, Tab
 from .urls import part_path
@@ -22,7 +22,7 @@ from .views.blocks import SIDE_FILTER, YearPart
 from .views.role_data import RoleData
 from .views.rows import timeline
 
-DEVICES = ("desktop", "mobile")
+DEVICES = tuple(DEVICE_QUERIES)
 
 
 def _for_role(value, role: str):

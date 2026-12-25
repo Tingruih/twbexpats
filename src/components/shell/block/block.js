@@ -113,7 +113,7 @@ export function mount(root) {
                 if (isCurrent()) showStatus(createStatus("載入中"));
             }, LOADING_DELAY);
             try {
-                view = views.get(key) ?? createView(await loadPart(root, config, wanted), wanted.layout);
+                view = createView(await loadPart(root, config, wanted), wanted.layout);
             } catch {
                 if (isCurrent()) showStatus(createStatus("載入失敗", { onRetry: show }));
                 return;
