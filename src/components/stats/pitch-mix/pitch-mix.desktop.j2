@@ -1,0 +1,24 @@
+{# 各球數配球比例。usage 由 views/blocks.py::_usage 提供：
+   types 是球種（或三大類），counts 是各球數情境與每個球種的比例 #}
+{% import 'components/stats/stat-table/stat-table.desktop.j2' as table %}
+{% import 'components/ui/tag/tag.j2' as tags %}
+
+{# 桌機表格。field 是第一欄的欄位定義（球種或分類） #}
+{% macro as_table(usage, field, legend=none) -%}
+{% call table.frame(variant='pitch-mix') %}
+<thead><tr>
+    {{ table.th(field, legend) }}
+    {% for count in usage.counts %}
+    <th>{{ count.label }}<span class="pitch-mix__counts">{{ count.counts }}</span></th>
+    {% endfor %}
+</tr></thead>
+<tbody>
+    {% for type in usage.types %}
+    <tr>
+        <td class="stat-table__text">{{ tags.pitch(type.type, type.name) }}</td>
+        {% for count in usage.counts %}<td>{{ count.shares.get(type.type)|pct_fmt }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+</tbody>
+{% endcall %}
+{%- endmacro %}

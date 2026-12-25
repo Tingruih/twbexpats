@@ -4,7 +4,7 @@ URL strategy: 站內連結是以 *base_url* 為前綴的 absolute-path URL
 （GitHub Pages 子路徑部署傳 "/repo/"）；canonical/sitemap 等對外網址一律以
 *site_url* 為前綴。兩者在 CI 都來自 actions/configure-pages，見 docs/custom_domain.md。
 
-樣板根目錄是 ``src/``，引用時寫完整路徑（``components/basic/tag/tag.j2``）。
+樣板根目錄是 ``src/``，引用時寫完整路徑（``components/ui/tag/tag.j2``）。
 """
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape

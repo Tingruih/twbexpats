@@ -1,0 +1,32 @@
+{# 區塊外框：標題、篩選列、內容。變數由 render/parts.py 的 PartRenderer.block 提供，
+   行為見 block.js #}
+{% from 'components/ui/filter-bar/filter-bar.j2' import filter_bar %}
+{% from 'components/ui/status/status.j2' import status %}
+{% from 'components/stats/charts/charts.j2' import charts as chart_frames %}
+{% set frames = block.frame.split() %}
+<section class="section{% for f in frames %} section--{{ f }}{% endfor %}"
+         {% if templates or config %}data-component="block" {% endif %}data-block="{{ block.key }}"{% if role %} data-role="{{ role }}"{% endif %}{% if not title %} aria-label="數據圖表"{% endif %}>
+    {% if title %}
+    <h3 class="section__title">{{ title }}
+        {%- if count %} <span class="section__count">{{ count }}</span>{% endif %}</h3>
+    {% endif %}
+    {% if filters %}
+    <div class="section__filters">{{ filter_bar(filters) }}</div>
+    {% endif %}
+    <div class="section__body">
+        {% if content is not none %}
+        {{ content }}
+        {% elif not templates and not config %}
+        {{ status(block.empty, 'inline' if 'card' in frames else '') }}
+        {% endif %}
+    </div>
+    {% for layout, html in templates.items() %}
+    <template data-layout="{{ layout }}">{{ html }}</template>
+    {% endfor %}
+    {% if charts %}
+    <template data-layout="charts">{{ chart_frames(charts) }}</template>
+    {% endif %}
+    {% if config %}
+    <script type="application/json" data-json="config">{{ config|tojson_safe }}</script>
+    {% endif %}
+</section>

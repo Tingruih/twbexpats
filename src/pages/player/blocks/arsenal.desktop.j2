@@ -1,7 +1,7 @@
 {# 每個層級、每個對戰左右側一組，由 filter-bar 依 data-level／data-side 決定顯示哪一組 #}
-{% import 'components/basic/stat-table/stat-table.j2' as table %}
-{% import 'components/composite/pitch-mix/pitch-mix.j2' as mix %}
-{% from 'components/basic/status/status.j2' import status %}
+{% import 'components/stats/stat-table/stat-table.desktop.j2' as table %}
+{% import 'components/stats/pitch-mix/pitch-mix.desktop.j2' as mix %}
+{% from 'components/ui/status/status.j2' import status %}
 {% set empty = status('無球種資料') %}
 
 {% macro part(title, spec, rows, legend=none) %}

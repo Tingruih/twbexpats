@@ -1,0 +1,409 @@
+/* 兩個捲動容器（表頭、內容）的欄寬都由同一組變數算出，才會上下對齊 */
+.stat-matrix {
+    container-type: inline-size;
+    margin-inline: calc(-1 * var(--gutter));
+}
+
+.stat-matrix__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    overflow: hidden;
+    /* 表格上緣常落在小數像素，Chromium 給表頭的圖層會向外取整，多出一排沒畫到的像素，
+       露出別張表的殘影（捲動後底線旁的色塊或碎字）。這行讓圖層對齊整數像素、大小剛好 */
+    will-change: transform;
+    background: linear-gradient(var(--line-strong), var(--line-strong)) var(--gutter) 100% / 100% 1px no-repeat var(--bg);
+}
+
+.stat-matrix__body {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.stat-matrix__body::-webkit-scrollbar {
+    display: none;
+}
+
+/* 由右向左的容器，捲動起點就在最右邊：最新年度不必等 JS 就看得到。文字方向在內層改回來 */
+.stat-matrix--timeline :is(.stat-matrix__head, .stat-matrix__body) {
+    direction: rtl;
+}
+
+.stat-matrix__track {
+    /* 一個畫面最多幾欄；欄數較少時平分寬度 */
+    --shown: 4;
+    --column: calc((100cqi - var(--value-start) - var(--gutter)) / min(var(--columns), var(--shown)));
+    direction: ltr;
+    width: max-content;
+    min-width: 100%;
+}
+
+@container (min-width: 560px) {
+    .stat-matrix__track {
+        --shown: 7;
+    }
+}
+
+.stat-matrix__heads,
+.stat-matrix__row {
+    display: flex;
+    align-items: center;
+    padding-right: var(--gutter);
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-matrix__heads {
+    align-items: flex-end;
+    min-height: 46px;
+    padding-bottom: 9px;
+}
+
+/* 線從文字的左緣開始，標籤欄固定不動，所以自己也要畫一份 */
+.stat-matrix__row {
+    --row-bg: var(--bg);
+    min-height: 40px;
+    background: linear-gradient(var(--line), var(--line)) var(--gutter) 0 / 100% 1px no-repeat var(--row-bg);
+    cursor: pointer;
+    transition: background-color 0.25s;
+}
+
+.stat-matrix__row:first-child {
+    background-image: none;
+}
+
+.stat-matrix__row:not(.stat-matrix__row--text):active {
+    --row-bg: var(--pressed);
+    transition-duration: 0s;
+}
+
+.stat-matrix__row > span,
+.stat-matrix__heads > span {
+    flex: none;
+    width: var(--column);
+    font-size: var(--text-body);
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--text-1);
+    transition: width 0.32s var(--glide), opacity 0.2s, color 0.2s;
+}
+
+/* 以下到缺值為止，權重都相同（:where 不計權重），依先後順序決定誰蓋過誰 */
+
+/* 較舊的年度退到後面，最新年度自然浮出來 */
+:where(.stat-matrix--timeline) :is(.stat-matrix__heads, .stat-matrix__row) > span:not(:last-child) {
+    font-weight: 400;
+    color: var(--value-past);
+}
+
+/* 展開各隊後，緊接在後面的是該年合計：和最新年度一樣亮，才不會混在各隊裡 */
+:is(.stat-matrix__heads, .stat-matrix__row) > :where(.stat-matrix__sub--open) + span:not(.stat-matrix__sub) {
+    font-weight: 500;
+    color: var(--text-1);
+}
+
+.stat-matrix__row > span.stat-matrix__label {
+    font-weight: 400;
+    color: var(--value-label);
+}
+
+/* 展開中的列：和下方的圖表、說明連成一塊浮起的底色。只變色不變粗，數字才不會左右跳動 */
+.stat-matrix__row:has([aria-expanded="true"]) {
+    --row-bg: var(--row-open);
+}
+
+.stat-matrix__row:has([aria-expanded="true"]) > span {
+    color: var(--text-1);
+}
+
+/* 缺值與百分比符號只是輔助，不和數字搶 */
+.stat-matrix__row > span.stat-matrix__none {
+    color: var(--value-none);
+}
+
+.stat-matrix__row small {
+    margin-left: 1px;
+    font-size: 0.8em;
+    font-weight: 400;
+    color: var(--text-3);
+}
+
+.stat-matrix__row > .stat-matrix__label,
+.stat-matrix__heads > .stat-matrix__label {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    width: var(--value-start);
+    padding-left: var(--gutter);
+    font-size: var(--text-label);
+    text-align: left;
+    background: inherit;
+}
+
+.stat-matrix__heads > .stat-matrix__label {
+    align-items: flex-end;
+    background: var(--bg);
+}
+
+/* 欄位滑到標籤後面時淡出，不會切出半個數字。捲到最左邊時後面沒有東西，淡出只會蓋住第一欄
+   （Four-Seam Fastball 幾乎佔滿欄寬），所以由 stat-matrix.mobile.js 加上 --cut 才顯示 */
+.stat-matrix__label::after {
+    content: "";
+    position: absolute;
+    inset: 1px -12px 0 auto;
+    width: 12px;
+    background: linear-gradient(90deg, var(--row-bg, var(--bg)) 30%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.stat-matrix--cut .stat-matrix__label::after {
+    opacity: 1;
+}
+
+.stat-matrix__label button {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+}
+
+/* 點線：這個名詞點了有說明 */
+.stat-matrix__row .stat-matrix__label button {
+    text-decoration: underline dotted rgb(var(--primary-rgb) / 0.28);
+    text-underline-offset: 4px;
+}
+
+/* 每組的第一列：分隔線較亮。不加間距，否則前一列底下會比其他列空 */
+.stat-matrix__row--first {
+    --line: var(--line-strong);
+}
+
+/* 隊名：最長 32 個字，允許兩行 */
+.stat-matrix__row--text {
+    cursor: auto;
+}
+
+.stat-matrix__row--text > span:not(.stat-matrix__label) {
+    display: -webkit-box;
+    margin-block: 7px;
+    padding-left: 4px;
+    overflow: hidden;
+    font-size: var(--text-note);
+    font-weight: 400;
+    line-height: 14px;      /* 整數，表格內容的高度才不會有小數（原因見 .stat-matrix__head） */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+/* ── 欄頭 ── */
+
+.stat-matrix__heads :is(b, small) {
+    display: block;
+    min-height: 1.3em;
+    line-height: 1.3;
+}
+
+.stat-matrix__heads b {
+    font-size: var(--text-body);
+    font-weight: 600;
+}
+
+.stat-matrix__heads small {
+    font-size: var(--text-note);
+    font-weight: 400;
+    color: var(--text-2);
+}
+
+/* 球種名稱較長時換行，不截斷 */
+.stat-matrix__heads .tag {
+    min-width: 44px;
+    max-width: calc(100% - 3px);
+    padding: 3px 2px;
+    font-size: clamp(9px, 2.8cqi, 11px);
+    /* 等寬數字會把連字號也拉寬，Four-Seam 就放不下 */
+    font-variant-numeric: normal;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    vertical-align: bottom;
+}
+
+.stat-matrix__label .stat-matrix__more {
+    font-size: var(--text-note);
+    line-height: 1.3;
+    color: var(--text-1);
+}
+
+/* 觸控範圍比文字大 */
+.stat-matrix__more::before,
+.stat-matrix__expand::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+}
+
+.stat-matrix__expand {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    font: inherit;
+    text-align: right;
+    color: inherit;
+    background: none;
+    border: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stat-matrix__expand small {
+    color: inherit;
+}
+
+.stat-matrix__expand small::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 5px;
+    vertical-align: 1px;
+    border: solid currentColor;
+    border-width: 0 0 1.4px 1.4px;
+    transform: rotate(45deg);
+    transition: transform 0.32s var(--glide);
+}
+
+.stat-matrix__expand[aria-expanded="true"] small::before {
+    transform: rotate(225deg);
+}
+
+.stat-matrix__expand:active {
+    opacity: 0.5;
+}
+
+/* 同年各隊（或各層級）：平常寬度為 0，點年度才滑出來 */
+.stat-matrix__row > .stat-matrix__sub:not(.stat-matrix__sub--open),
+.stat-matrix__heads > .stat-matrix__sub:not(.stat-matrix__sub--open) {
+    width: 0;
+    padding-inline: 0;
+    visibility: hidden;
+    opacity: 0;
+}
+
+.stat-matrix__row > .stat-matrix__sub,
+.stat-matrix__heads > .stat-matrix__sub {
+    overflow: hidden;
+    transition: width 0.32s var(--glide), opacity 0.2s, visibility 0.32s, color 0.2s;
+}
+
+/* ── 點開一列：走勢與說明 ── */
+
+.stat-matrix__detail {
+    /* 寬度跟著表格，自己不佔寬度：走勢圖的寬度是展開時量的，收合年度後會把表格撐住，
+       數值就會停在左邊、和表頭對不上 */
+    width: 0;
+    min-width: 100%;
+    background: var(--row-open);
+}
+
+.stat-matrix__chart {
+    display: grid;
+}
+
+/* 長條緊接在數字下方；折線圖的留白已含在圖裡（PLOT_PADDING） */
+.stat-matrix:not(.stat-matrix--timeline) .stat-matrix__chart {
+    padding-bottom: 12px;
+}
+
+.stat-matrix__chart > * {
+    grid-area: 1 / 1;
+}
+
+/* 蓋住滑到標籤底下的點；走勢圖在這裡標出最高與最低值 */
+.stat-matrix__scale {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: var(--value-start);
+    padding: 3px 0 3px var(--gutter);
+    font-size: var(--text-note);
+    font-variant-numeric: tabular-nums;
+    line-height: 14px;
+    color: var(--text-3);
+    background: var(--row-open);
+}
+
+/* 長條沒有最高與最低值要標，左邊放說明，和長條上下置中 */
+.stat-matrix:not(.stat-matrix--timeline) .stat-matrix__scale {
+    justify-content: center;
+    padding-block: 0;
+    white-space: pre-line;
+    color: var(--text-2);
+}
+
+.stat-matrix__plot {
+    display: block;
+    overflow: visible;
+}
+
+/* 欄寬改變後重畫，不重播動畫 */
+.stat-matrix__plot--still * {
+    animation: none !important;
+}
+
+.stat-matrix__plot path {
+    fill: none;
+    stroke: var(--chart-line);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: stat-matrix-draw 0.55s var(--glide) backwards;
+}
+
+.stat-matrix__plot circle {
+    fill: var(--row-open);
+    stroke: var(--chart-line);
+    stroke-width: 1.8;
+}
+
+.stat-matrix__plot circle:last-child {
+    fill: var(--chart-line);
+}
+
+.stat-matrix__plot rect {
+    transform-origin: 0 var(--zero);
+    animation: stat-matrix-grow 0.4s var(--glide) backwards;
+}
+
+/* 左右滑動時說明留在原位 */
+.stat-matrix__note {
+    position: sticky;
+    left: 0;
+    width: 100cqi;
+    margin: 0;
+    padding: 2px var(--gutter) 14px;
+    font-size: var(--text-label);
+    line-height: 20px;
+    white-space: pre-line;
+    color: var(--text-2);
+}
+
+@keyframes stat-matrix-draw {
+    from { stroke-dashoffset: 1; }
+}
+
+@keyframes stat-matrix-grow {
+    from { transform: scaleY(0); }
+}

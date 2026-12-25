@@ -1,5 +1,5 @@
 {# 一場比賽一個 <tbody>：比賽列與它的逐球紀錄一起篩選、一起展開 #}
-{% import 'components/basic/stat-table/stat-table.j2' as table %}
+{% import 'components/stats/stat-table/stat-table.desktop.j2' as table %}
 {% set spec = tables.games_pitching if role == 'pitcher' else tables.games_batting %}
 {% call table.frame('collapse pitch-log') %}
 {{ table.head(spec) }}

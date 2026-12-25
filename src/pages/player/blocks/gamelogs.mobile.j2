@@ -1,2 +1,2 @@
-{% import 'mobile/components/stat-rows/stat-rows.j2' as rows %}
+{% import 'components/stats/stat-rows/stat-rows.mobile.j2' as rows %}
 {{ rows.render(tables.games_pitching if role == 'pitcher' else tables.games_batting, data, sheet=true) }}

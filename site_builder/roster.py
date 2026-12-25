@@ -73,7 +73,7 @@ ROSTER_INACTIVE_CODES = {"RL", "RET", "VL", "DEC"}
 # reason, so they fall through to the "active"/"other" defaults below.
 
 # categorize_roster_status 的回傳值。字串本身同時是前端狀態標籤的 CSS class
-# （src/components/basic/tag/tag.css 的 .tag--<category>），改值要一起改
+# （src/components/ui/tag/tag.css 的 .tag--<category>），改值要一起改
 STATUS_ACTIVE = "active"
 STATUS_INJURED = "injured"
 STATUS_RESTRICTED = "restricted"

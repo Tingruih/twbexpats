@@ -1,7 +1,7 @@
 {# 分組方式與 arsenal.desktop.j2 相同 #}
-{% import 'mobile/components/stat-matrix/stat-matrix.j2' as matrix %}
-{% import 'mobile/components/pitch-mix/pitch-mix.j2' as mix %}
-{% from 'components/basic/status/status.j2' import status %}
+{% import 'components/stats/stat-matrix/stat-matrix.mobile.j2' as matrix %}
+{% import 'components/stats/pitch-mix/pitch-mix.mobile.j2' as mix %}
+{% from 'components/ui/status/status.j2' import status %}
 
 {% macro part(title, spec, rows) %}
 {% if rows %}

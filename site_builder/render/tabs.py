@@ -1,7 +1,7 @@
 """球員頁分頁與區塊的登記表：「哪裡放什麼、從哪裡載入」的唯一來源。
 
 build 依它產生 HTML 與片段檔（``parts.py``），前端依同一份結果載入
-（``components/composite/block``），並在閒置時預載每個逐年區塊的最新一年。
+（``components/shell/block``），並在閒置時預載每個逐年區塊的最新一年。
 """
 
 from dataclasses import dataclass
@@ -46,7 +46,7 @@ class Block:
 
 @dataclass(frozen=True)
 class Chart:
-    """一張圖的外框。畫法在 ``components/composite/charts/<key>.js``。"""
+    """一張圖的外框。畫法在 ``components/stats/charts/<key>.js``。"""
 
     key: str
     empty: str
@@ -56,7 +56,7 @@ class Chart:
 
 @dataclass(frozen=True)
 class Tab:
-    key: str                        # 網址 ?tab= 的值，也是 src/assets/icons/tab-<key>.svg
+    key: str                        # 網址 ?tab= 的值，也是 components/shell/tabs/icons/<key>.svg
     title: str
     blocks: tuple[Block, ...]
     empty: Optional[str] = None     # 分頁內沒有任何區塊輸出時的文字

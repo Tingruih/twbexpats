@@ -1,6 +1,6 @@
 """依登記表（``tabs.py``）輸出區塊：主頁內的外框與 ``<template>``，以及逐年內容檔。
 
-區塊的內容從哪裡來只在這裡決定；前端由 ``components/composite/block/block.js`` 依外框裡的資訊取得，
+區塊的內容從哪裡來只在這裡決定；前端由 ``components/shell/block/block.js`` 依外框裡的資訊取得，
 不自行組路徑。
 """
 
@@ -30,7 +30,7 @@ def _for_role(value, role: str):
 
 
 def _compact(html: str) -> Markup:
-    """去掉樣板的換行與縮排。屬性值裡的換行由 tooltip.j2 寫成 ``&#10;``，不受影響。"""
+    """去掉樣板的換行與縮排。屬性值裡的換行由 tooltip.desktop.j2 寫成 ``&#10;``，不受影響。"""
     return Markup(re.sub(r"\s*\n\s*", "", html))
 
 
@@ -73,12 +73,9 @@ class PartRenderer:
     def _content(self, block: Block, layout: str, data, role: str) -> Markup:
         if block.table and not self._exists(f"{block.key}.{layout}.j2"):
             spec = TABLES[_for_role(block.table, role)]
-            if layout == "desktop":
-                module = self.env.get_template("components/basic/stat-table/stat-table.j2").module
-                return _compact(module.render(spec, data))
-            name = spec.mobile.component
-            module = self.env.get_template(f"mobile/components/{name}/{name}.j2").module
-            if isinstance(spec.mobile, Matrix):
+            name = "stat-table" if layout == "desktop" else spec.mobile.component
+            module = self.env.get_template(f"components/stats/{name}/{name}.{layout}.j2").module
+            if layout == "mobile" and isinstance(spec.mobile, Matrix):
                 return _compact(module.render(spec, timeline(data), timeline=True))
             return _compact(module.render(spec, data))
         if layout == "shared":
@@ -95,7 +92,7 @@ class PartRenderer:
         return f"{self.env.globals['page_url'](path)}?v={version}"
 
     def _source(self, block: Block, role: str, year: int, part: YearPart) -> dict:
-        """一個年份的層級選項與各版面網址，前端讀的格式見 ``components/composite/block/block.js``。"""
+        """一個年份的層級選項與各版面網址，前端讀的格式見 ``components/shell/block/block.js``。"""
         source: dict[str, Any] = {"levels": part.levels}
         if part.levels_by_stat:
             source["levelsByStat"] = part.levels_by_stat
@@ -156,7 +153,7 @@ class PartRenderer:
             context["templates"] = {
                 layout: self._content(block, layout, view, data.role) for layout in DEVICES
             }
-        template = self.env.get_template("components/composite/block/block.j2")
+        template = self.env.get_template("components/shell/block/block.j2")
         return Markup(template.render(**context))
 
 
@@ -202,8 +199,8 @@ def validate_tabs(renderer: PartRenderer, tabs: tuple[Tab, ...] = TABS) -> None:
         if repeated:
             raise ValueError(f"{kind} key 重複：{repeated}")
     files = _template_names(renderer.env)
-    needed = [f"assets/icons/tab-{tab.key}.svg" for tab in tabs]
-    needed += [f"components/composite/charts/{c}.js" for b in blocks for c in b.charts]
+    needed = [f"components/shell/tabs/icons/{tab.key}.svg" for tab in tabs]
+    needed += [f"components/stats/charts/{c}.js" for b in blocks for c in b.charts]
     missing = [name for name in needed if name not in files]
     if missing:
         raise ValueError(f"缺少分頁 icon 或圖表模組：{missing}")

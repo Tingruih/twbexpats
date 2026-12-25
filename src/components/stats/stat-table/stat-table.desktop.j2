@@ -1,0 +1,63 @@
+{# 桌機數據表格。spec 是 fields.tables.Table，rows 是 views.rows.Row 的清單。
+   legend：第一欄表頭的對照表（tooltip.desktop.j2 的 legend）。
+
+   需要自訂列的表格（比賽紀錄、配球比例）以 frame 包住，用 th／head／cells 自己組。 #}
+{% import 'components/ui/tag/tag.j2' as tags %}
+{% import 'components/ui/tooltip/tooltip.desktop.j2' as tooltip %}
+
+{# 表格外框：橫向捲動的容器與 <table>，內容由 call 區塊提供。
+   components：說明框以外要啟動的零件，空白分隔；variant：加在 <table> 上的 class #}
+{% macro frame(components='', variant='') -%}
+<div class="stat-table__scroll overlay-scroll">
+    <table class="stat-table{% if variant %} {{ variant }}{% endif %}" data-component="tooltip{% if components %} {{ components }}{% endif %}">
+        {{ caller() }}
+    </table>
+</div>
+{%- endmacro %}
+
+{% macro th(field, legend=none) -%}
+<th{% if not field.type.numeric %} class="stat-table__text"{% endif %}{{ tooltip.attrs(field, legend) }}>{{ field.label }}</th>
+{%- endmacro %}
+
+{% macro head(spec, legend=none) -%}
+<thead><tr>
+    {% if spec.expandable %}<th class="stat-table__toggle"></th>{% endif %}
+    {% for f in spec.lead %}{{ th(f, legend if loop.first else none) }}{% endfor %}
+    {% for f in spec.desktop %}{{ th(f) }}{% endfor %}
+</tr></thead>
+{%- endmacro %}
+
+{# 一列的儲存格。單隊明細不重複年度；合計列的層級顯示「合計」。
+   arrow：第一格前面放展開箭頭 #}
+{% macro cells(spec, row, arrow=false) -%}
+{% if spec.expandable %}
+<td class="stat-table__toggle">{% if row.details %}<span class="collapse__arrow"></span>{% endif %}</td>
+{% endif %}
+{% for f in spec.lead %}
+<td class="stat-table__text">
+    {%- if loop.first and arrow %}<span class="collapse__arrow collapse__arrow--inline"></span> {% endif %}
+    {%- if f.type.name == 'year' %}{% if row.kind != 'detail' %}<strong>{{ f.text(row.values) }}</strong>{% endif %}
+    {%- elif f.type.name == 'level' and row.is_total %}{{ tags.tag('合計') }}
+    {%- else %}{{ tags.value(f, row.values) }}{% endif -%}
+</td>
+{% endfor %}
+{% for f in spec.desktop %}
+{% if f.type.numeric %}<td>{{ f.text(row.values) }}</td>
+{% else %}<td class="stat-table__text">{{ tags.value(f, row.values) }}</td>
+{% endif %}
+{% endfor %}
+{%- endmacro %}
+
+{% macro render(spec, rows, legend=none) -%}
+{% call frame('collapse' if spec.expandable else '') %}
+{{ head(spec, legend) }}
+{% for row in rows %}
+<tbody{% if row.details %} data-collapse-item{% endif %}>
+    <tr class="stat-table__row--{{ row.kind }}{% if row.current %} stat-table__row--current{% endif %}"{% if row.details %} data-collapse-trigger{% endif %}>{{ cells(spec, row) }}</tr>
+    {% for detail in row.details %}
+    <tr class="stat-table__row--{{ detail.kind }}" data-collapse-content hidden>{{ cells(spec, detail) }}</tr>
+    {% endfor %}
+</tbody>
+{% endfor %}
+{% endcall %}
+{%- endmacro %}

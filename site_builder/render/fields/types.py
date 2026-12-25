@@ -42,13 +42,13 @@ PERCENT = FieldType("percent", pct_fmt, decimals=1, percent=True)
 TEXT = FieldType("text", _raw, numeric=False)
 YEAR = FieldType("year", _raw, numeric=False)
 
-# 以下用 tag 零件顯示，對應的樣式見 components/basic/tag
+# 以下用 tag 零件顯示，對應的樣式見 components/ui/tag
 LEVEL = FieldType("level", _raw, numeric=False)
 PITCH = FieldType("pitch", _raw, numeric=False)
 HOME_AWAY = FieldType("home_away", _raw, numeric=False)
 POSITION = FieldType("position", _raw, numeric=False)
 RESULT = FieldType("result", _raw, numeric=False)
 
-# 只出現在前端畫的逐球紀錄（components/composite/pitch-log）
+# 只出現在前端畫的逐球紀錄（components/stats/pitch-log）
 PA_EVENT = FieldType("pa_event", _raw)
 VIDEO = FieldType("video", _raw)

@@ -1,4 +1,0 @@
-/* 內容還沒到之前保留原本的高度，避免版面跳動；數值由 block.js 設定 */
-[data-block] .section__body {
-    min-height: var(--block-height, 0);
-}

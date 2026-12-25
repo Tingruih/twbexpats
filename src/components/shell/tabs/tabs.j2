@@ -1,0 +1,31 @@
+{# 分頁導覽：桌機在內容上方，手機固定在底部。tabs 是 render/tabs.py 的 Tab 清單。
+
+   目前分頁由 <html data-tab> 決定（core/boot.js 在繪製前就依網址設定），
+   visibility 產生的樣式只顯示該分頁的面板，不必等 JS，也不會先閃過預設分頁。 #}
+{% macro visibility(tabs) -%}
+<style>
+@layer states {
+{% for tab in tabs %}
+html[data-tab]:not([data-tab="{{ tab }}"]) [data-panel="{{ tab }}"] { display: none; }
+{% endfor %}
+}
+</style>
+{%- endmacro %}
+
+{% macro nav(tabs) -%}
+<nav class="tabs" aria-label="球員分頁" data-component="tabs">
+    {% for tab in tabs %}
+    <button type="button" class="tabs__button" data-tab="{{ tab.key }}">
+        {% include 'components/shell/tabs/icons/' ~ tab.key ~ '.svg' %}
+        <span>{{ tab.title }}</span>
+    </button>
+    {% endfor %}
+</nav>
+{# 標記目前分頁；等模組載入才標記的話，按鈕會先以未選取的樣子閃一下 #}
+<script>
+(function (nav) {
+    var tab = document.documentElement.dataset.tab;
+    nav.querySelector('[data-tab="' + tab + '"]').setAttribute("aria-current", "page");
+})(document.currentScript.previousElementSibling);
+</script>
+{%- endmacro %}

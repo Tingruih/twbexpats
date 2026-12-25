@@ -269,7 +269,7 @@ PITCH_HAND_SPLITS = (
 # PITCH_TYPE_COLORS、PITCH_TYPE_TO_FAMILY、PITCH_TYPE_GROUPS、
 # PITCH_TYPE_TO_GROUP、PITCH_GROUP_LABELS、PITCH_GROUP_ORDER、
 # PITCH_TYPE_DISPLAY 全部從這兩張表算出來，不再各自維護一份原始資料；
-# 球員頁把 PITCH_TYPE_DISPLAY 以 JSON 內嵌給 components/composite/charts/kit，
+# 球員頁把 PITCH_TYPE_DISPLAY 以 JSON 內嵌給 core/baseball/pitch-types.js，
 # PITCH_TAG_CSS 由 render/assets.py 併入 style.css，前端 JS/CSS 不手抄任何一份。
 #
 # 三大分類的顯示標籤與固定列序（分類表永遠照 Fastball → Breaking → Offspeed

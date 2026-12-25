@@ -13,16 +13,18 @@ from typing import Iterable
 
 from ..constants import DESKTOP_QUERY, MOBILE_QUERY, PITCH_TAG_CSS
 
+# src/components/ 的分組，由內到外：右邊的可以引用左邊的，樣式也蓋得過左邊的
+COMPONENT_GROUPS = ("ui", "stats", "player", "shell")
+
 # CSS 優先順序由低到高。未放進 layer 的樣式會蓋過所有 layer，所以每支檔案都必須歸類。
 # mobile 高於所有共用樣式，手機外觀不必靠選擇器的權重去蓋過桌機；
 # states 放最後：[hidden] 必須壓過零件自己的 display
 CSS_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("tokens", ("styles/tokens.css",)),
-    ("base", ("styles/base.css", "styles/layout.css")),
-    ("basic", ("components/basic/*/*.css",)),
-    ("composite", ("components/composite/*/*.css",)),
-    ("pages", ("styles/pages.css",)),
-    ("mobile", ("mobile/tokens.css", "mobile/shell.css", "mobile/components/*/*.css",
+    ("defaults", ("styles/defaults.css", "styles/layout.css")),
+    *((group, (f"components/{group}/**/*.css",)) for group in COMPONENT_GROUPS),
+    ("layout", ("styles/pages.css",)),
+    ("mobile", ("mobile/tokens.css", "mobile/shell.css", "components/**/*.mobile.css",
                 "mobile/pages.css")),
     ("states", ("styles/states.css",)),
 )
@@ -118,12 +120,20 @@ def _read_css(path: Path) -> str:
     return f"@media {query} {{\n{css}\n}}" if query else css
 
 
+def _css_order(path: Path) -> tuple[str, bool, Path]:
+    """依零件排序；同一個零件內，與資料夾同名的檔案排最前面，其他檔案才蓋得過它。"""
+    component = path.parts[2] if path.parts[0] == "components" else ""
+    return component, path.name.split(".")[0] != component, path
+
+
 def _bundle_css(src_dir: Path) -> str:
     sections = [f"@layer {', '.join(name for name, _ in CSS_LAYERS)};"]
     for layer, patterns in CSS_LAYERS:
-        files = [f for pattern in patterns for f in sorted(src_dir.glob(pattern))]
+        found = [f.relative_to(src_dir) for pattern in patterns for f in src_dir.glob(pattern)]
+        files = [src_dir / f for f in sorted(found, key=_css_order)
+                 if layer == "mobile" or not f.name.endswith(".mobile.css")]
         css = "\n".join(_read_css(f) for f in files)
-        if layer == "basic":
+        if layer == "ui":
             css += f"\n/* 球種標籤顏色：由 constants.py 的 PITCH_TYPES 產生 */\n{PITCH_TAG_CSS}\n"
         if layer == "mobile":
             css = f"@media {MOBILE_QUERY} {{\n{css}\n}}"
@@ -151,8 +161,7 @@ def _static_imports(files: dict[str, bytes]) -> dict[str, tuple[str, ...]]:
 def collect_assets(src_dir: Path) -> Assets:
     """讀取 ``src/`` 並組出所有靜態檔（不寫檔）。"""
     files = {CSS_FILE: _bundle_css(src_dir).encode("utf-8")}
-    scripts = [f for pattern in ("core/**/*.js", "components/**/*.js", "mobile/components/**/*.js")
-               for f in src_dir.glob(pattern)]
+    scripts = [f for folder in ("core", "components") for f in (src_dir / folder).rglob("*.js")]
     for script in sorted(scripts):
         files[JS_DIR + script.relative_to(src_dir).as_posix()] = script.read_bytes()
     for image in sorted((src_dir / "assets").glob("*.*")):

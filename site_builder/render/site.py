@@ -120,7 +120,7 @@ def _write_page(out_dir: Path, path: str, html: str) -> None:
 
 def _write_list_page(env: Environment, out_dir: Path, page: ListPage, cards: list[dict],
                      structured_data=None) -> None:
-    html = env.get_template("pages/list.j2").render(
+    html = env.get_template("pages/list/list.j2").render(
         page=page,
         cards=cards,
         strips=CARD_STRIP,
@@ -181,7 +181,7 @@ def _write_player_page(env: Environment, out_dir: Path, player, roles: list[Role
     path = player_page_path(player.mlb_id, is_retired)
     absolute_url = env.globals["absolute_url"]
     group_page = TAIWAN.retired if is_retired else TAIWAN.active
-    html = env.get_template("pages/player/page.j2").render(
+    html = env.get_template("pages/player/player.j2").render(
         hero=hero(player, roles),
         strips=HERO_STRIP,
         panels=render_panels(PartRenderer(env, out_dir, player.mlb_id), roles),
@@ -285,7 +285,7 @@ def build_static_site(
                            videos_by_game)
     conn.close()
 
-    (out_dir / "404.html").write_text(env.get_template("pages/404.j2").render(), encoding="utf-8")
+    (out_dir / "404.html").write_text(env.get_template("pages/not-found/not-found.j2").render(), encoding="utf-8")
 
     today = now.date()
     sitemap_urls = [
