@@ -1,40 +1,124 @@
 .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
 }
 
-/* 標籤與選單直接參與外層的 flex 排列，間距才一致 */
-.filter-bar__field {
-    display: contents;
+@media (--desktop) {
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    /* 標籤與選單直接參與外層的 flex 排列，間距才一致 */
+    .filter-bar__field {
+        display: contents;
+    }
+}
+
+@media (--mobile) {
+    /* 併成一條，各欄等寬，所以不會換行。每一格都是整格可按的系統選單，標籤疊在左上角 */
+    .filter-bar {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        overflow: hidden;
+        background: var(--card-surface);
+        border-radius: 12px;
+    }
+
+    .filter-bar__field {
+        position: relative;
+        display: block;
+        min-width: 0;
+    }
+
+    .filter-bar__field + .filter-bar__field::before {
+        content: "";
+        position: absolute;
+        inset: 12px auto 12px 0;
+        width: 1px;
+        background: var(--line-strong);
+    }
 }
 
 .filter-bar__label {
-    font-size: 0.85rem;
-    font-weight: 500;
     white-space: nowrap;
     color: var(--text-2);
 }
 
+@media (--desktop) {
+    .filter-bar__label {
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+}
+
+@media (--mobile) {
+    .filter-bar__label {
+        position: absolute;
+        top: 8px;
+        left: 12px;
+        font-size: var(--text-note);
+        line-height: 1.3;
+        pointer-events: none;
+    }
+}
+
 .filter-bar__select {
     appearance: none;
-    padding: 0.35rem 2rem 0.35rem 0.75rem;
     font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 500;
     color: var(--text-1);
-    background: var(--card-bg)
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E")
-        no-repeat right 0.6rem center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
     cursor: pointer;
-    transition: var(--ease);
 }
 
 .filter-bar__select:hover,
 .filter-bar__select:focus {
-    border-color: var(--primary);
     outline: none;
+}
+
+@media (--desktop) {
+    .filter-bar__select {
+        padding: 0.35rem 2rem 0.35rem 0.75rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        background-color: var(--card-bg);
+        background-position: right 0.6rem center;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        transition: var(--ease);
+    }
+
+    .filter-bar__select:hover,
+    .filter-bar__select:focus {
+        border-color: var(--primary);
+    }
+}
+
+@media (--mobile) {
+    .filter-bar__select {
+        width: 100%;
+        height: 54px;
+        padding: 20px 26px 4px 12px;
+        /* 小於 16px 時 iOS Safari 會自動放大頁面 */
+        font-size: 16px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        background-color: transparent;
+        background-position: right 10px center;
+        border: 0;
+        border-radius: 0;
+        transition: background-color 0.25s;
+    }
+
+    .filter-bar__select:active {
+        background-color: rgb(var(--primary-rgb) / 0.08);
+        transition-duration: 0s;
+    }
+
+    .filter-bar__select:disabled {
+        color: var(--text-3);
+        opacity: 1;
+    }
 }
