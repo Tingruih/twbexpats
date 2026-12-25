@@ -123,6 +123,11 @@ class Table:
     mobile: Union[Matrix, Rows, None] = None
     expandable: bool = False
 
+    @property
+    def by_year(self) -> bool:
+        """手機翻轉成一年一欄。其他的 ``Matrix`` 一筆資料一欄，例如一個球種。"""
+        return isinstance(self.mobile, Matrix) and self.lead[0].code == "row.year"
+
 
 _SEASON_LEAD = fields("row.year", "row.level", "row.team")
 _YEAR_LEVEL = fields("row.year", "row.level")

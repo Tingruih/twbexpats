@@ -2,7 +2,8 @@
 
 Submodules:
     site      — the build_static_site entry point
-    tabs      — 球員頁分頁與區塊的登記表
+    pages     — 每種頁面一支產生程式
+    tabs      — 分頁與區塊的登記表
     parts     — 依登記表輸出區塊與逐年內容檔
     fields    — 欄位定義（型別、指標、表格）
     views     — 頁面資料整理，輸出純資料

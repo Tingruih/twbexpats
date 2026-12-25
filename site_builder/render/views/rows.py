@@ -153,8 +153,8 @@ def pitch_legend(entries: Optional[list]) -> Optional[list[tuple[str, str]]]:
     return list(pairs.items()) or None      # 沒有任何可對照的球種，表頭不附對照表
 
 
-def timeline(rows: list[Row]) -> list[Row]:
-    """手機翻轉表（``Matrix``）的欄：由舊到新，一年一欄。
+def year_columns(rows: list[Row]) -> list[Row]:
+    """手機翻轉表（``Table.by_year``）的欄：由舊到新，一年一欄。
 
     同年有跨層級合計時以合計代表該年，各層級成為它的明細；沒有合計就各自一欄。
     明細也一併反轉，表頭由左到右才會是「各隊、合計」依序接在一起。

@@ -2,7 +2,7 @@
    手機的寬度有限、長度無限，項目往下排、年度橫著排，跨年比較不必左右滑。
 
    spec 是 fields.tables.Table（mobile 為 Matrix），columns 是 views.rows.Row 的清單。
-   timeline：欄位是年度，由舊到新（views/rows.py::timeline），最新的靠右、一打開就看得到。
+   一年一欄（spec.by_year）時由舊到新（views/rows.py::year_columns），最新的靠右、一打開就看得到。
 
    表頭要固定在畫面頂端，內容又要能左右滑，同一個捲動容器做不到，所以分成兩個，
    由 stat-matrix.mobile.js 同步 #}
@@ -36,8 +36,8 @@
 </div>
 {%- endmacro %}
 
-{% macro render(spec, columns, timeline=false) -%}
-<div class="stat-matrix{% if timeline %} stat-matrix--timeline{% endif %}" role="table" style="--columns: {{ columns|length }}" data-component="stat-matrix">
+{% macro render(spec, columns) -%}
+<div class="stat-matrix{% if spec.by_year %} stat-matrix--timeline{% endif %}" role="table" style="--columns: {{ columns|length }}" data-component="stat-matrix">
     <div class="stat-matrix__head sticky-head" role="rowgroup">
         <div class="stat-matrix__track">
             <div class="stat-matrix__heads" role="row">

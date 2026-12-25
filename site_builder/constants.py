@@ -416,7 +416,7 @@ PITCH_GROUP_TOOLTIP: str = "\\n".join(
     f"{label} : {', '.join(codes)}" for _group, label, codes in PITCH_TYPE_GROUPS
 )
 
-# 前端用的攤平表：build 時序列化成 JSON 內嵌在球員頁（render/site.py）。
+# 前端用的攤平表：build 時序列化成 JSON 內嵌在球員頁（render/pages/player.py）。
 PITCH_TYPE_DISPLAY: dict[str, dict] = {
     code: {
         "zh": info["zh"],

@@ -15,12 +15,12 @@ from markupsafe import Markup
 
 from ..util.json import dumps_json
 from .assets import DEVICE_QUERIES, content_version
-from .fields.tables import CAREER_STRIP, TABLES, TREND, Matrix, client_field
-from .tabs import CHARTS, TABS, Block, ByRole, Filter, Split, Tab
+from .fields.tables import CAREER_STRIP, TABLES, client_field
+from .tabs import CHARTS, Block, ByRole, Filter, Split, Tab
 from .urls import part_path
-from .views.blocks import SIDE_FILTER, YearPart
+from .views.blocks import YearPart
 from .views.role_data import RoleData
-from .views.rows import timeline
+from .views.rows import year_columns
 
 DEVICES = tuple(DEVICE_QUERIES)
 
@@ -75,9 +75,8 @@ class PartRenderer:
             spec = TABLES[_for_role(block.table, role)]
             name = "stat-table" if layout == "desktop" else spec.mobile.component
             module = self.env.get_template(f"components/stats/{name}/{name}.{layout}.j2").module
-            if layout == "mobile" and isinstance(spec.mobile, Matrix):
-                return _compact(module.render(spec, timeline(data), timeline=True))
-            return _compact(module.render(spec, data))
+            rows = year_columns(data) if layout == "mobile" and spec.by_year else data
+            return _compact(module.render(spec, rows))
         if layout == "shared":
             return self._render(f"{block.key}.j2", data, role)
         return _compact(self._render(f"{block.key}.{layout}.j2", data, role))
@@ -110,14 +109,13 @@ class PartRenderer:
     def _filters(self, block: Block, role: str, years: dict[int, YearPart]) -> list[dict]:
         """篩選列；選項先給最新一年的，換年份時由前端依 ``sources`` 更新層級。"""
         latest = next(iter(years.values()))
-        stat_options = [(f.key, f.label) for f in TREND[role]]
+        stats, levels = _for_role(block.stats, role), latest.levels
+        if stats:
+            levels = latest.levels_by_stat.get(stats[0].key, levels)
         bars = {
-            Filter.STAT: ("數據", stat_options),
-            Filter.LEVEL: (
-                "層級", latest.levels_by_stat.get(stat_options[0][0], latest.levels)
-                if Filter.STAT in block.filters else latest.levels
-            ),
-            Filter.SIDE: SIDE_FILTER[role],
+            Filter.STAT: ("數據", [(f.key, f.label) for f in stats or ()]),
+            Filter.LEVEL: ("層級", levels),
+            Filter.SIDE: _for_role(block.sides, role),
         }
         listed = [(f.value, *bars[f]) for f in block.filters]
         # 年度排在數據之後、層級之前
@@ -145,8 +143,8 @@ class PartRenderer:
             context["config"] = {
                 "years": {y: self._source(block, data.role, y, part) for y, part in view.items()}
             }
-            if Filter.STAT in block.filters:
-                context["config"]["stats"] = [client_field(f) for f in TREND[data.role]]
+            if block.stats:
+                context["config"]["stats"] = [client_field(f) for f in block.stats[data.role]]
         elif self.layouts(block) == ("shared",):
             context["content"] = self._content(block, "shared", view, data.role)
         else:
@@ -175,10 +173,11 @@ class Panel:
     empty_roles: list[str] = field(default_factory=list)
 
 
-def render_panels(renderer: PartRenderer, roles: list[RoleData]) -> list[Panel]:
-    """球員頁的所有分頁；``roles[0]`` 是主要角色，兩個角色共用的區塊以它的資料輸出。"""
+def render_panels(renderer: PartRenderer, roles: list[RoleData],
+                  tabs: tuple[Tab, ...]) -> list[Panel]:
+    """``tabs`` 的所有分頁；``roles[0]`` 是主要角色，兩個角色共用的區塊以它的資料輸出。"""
     panels = []
-    for tab in TABS:
+    for tab in tabs:
         blocks, shown = [], set()
         for block in tab.blocks:
             for data in roles if block.per_role else roles[:1]:
@@ -191,7 +190,7 @@ def render_panels(renderer: PartRenderer, roles: list[RoleData]) -> list[Panel]:
     return panels
 
 
-def validate_tabs(renderer: PartRenderer, tabs: tuple[Tab, ...] = TABS) -> None:
+def validate_tabs(renderer: PartRenderer, tabs: tuple[Tab, ...]) -> None:
     """檢查登記表；不合法時 build 直接失敗，而不是產生缺內容的頁面。"""
     blocks = [block for tab in tabs for block in tab.blocks]
     for kind, keys in (("分頁", [t.key for t in tabs]), ("區塊", [b.key for b in blocks])):
@@ -211,6 +210,9 @@ def validate_tabs(renderer: PartRenderer, tabs: tuple[Tab, ...] = TABS) -> None:
         unknown += [c for c in block.charts if c not in CHARTS]
         if unknown:
             raise ValueError(f"區塊 {block.key} 引用未登記的表格或圖表：{unknown}")
+        for kind, options in ((Filter.STAT, block.stats), (Filter.SIDE, block.sides)):
+            if (kind in block.filters) != bool(options):
+                raise ValueError(f"區塊 {block.key} 的 Filter.{kind.name} 與它的選項必須一起登記")
         if block.filters and block.split is not Split.YEAR:
             raise ValueError(f"區塊 {block.key} 有篩選但沒有逐年內容")
         if block.charts and block.split is not Split.YEAR:

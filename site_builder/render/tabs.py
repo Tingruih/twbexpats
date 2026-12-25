@@ -1,4 +1,4 @@
-"""球員頁分頁與區塊的登記表：「哪裡放什麼、從哪裡載入」的唯一來源。
+"""分頁與區塊的登記表：「哪裡放什麼、從哪裡載入」的唯一來源。
 
 build 依它產生 HTML 與片段檔（``parts.py``），前端依同一份結果載入
 （``components/shell/block``），並在閒置時預載每個逐年區塊的最新一年。
@@ -9,6 +9,7 @@ from enum import Enum
 from typing import Callable, Optional, Union
 
 from ..positions import BATTER, PITCHER
+from .fields.tables import TREND, Field
 from .views import blocks as view
 
 
@@ -20,9 +21,9 @@ class Split(Enum):
 class Filter(Enum):
     """年份以外的篩選（``split=YEAR`` 的區塊一定有年份選單）。"""
 
-    STAT = "stat"
-    LEVEL = "level"
-    SIDE = "side"
+    STAT = "stat"       # 選項由 Block.stats 登記
+    LEVEL = "level"     # 選項由每年的內容決定
+    SIDE = "side"       # 選項由 Block.sides 登記
 
 
 ByRole = dict[str, str]     # {PITCHER: ..., BATTER: ...}
@@ -37,6 +38,8 @@ class Block:
     charts: tuple[str, ...] = ()                # CHARTS 的 key；輸出 JSON，由 charts 零件畫
     split: Split = Split.NONE
     filters: tuple[Filter, ...] = ()
+    stats: Optional[dict[str, tuple[Field, ...]]] = None    # {角色: 可以選的數據}
+    sides: Optional[dict[str, tuple[str, view.Options]]] = None     # {角色: (選單名稱, 選項)}
     per_role: bool = True                       # False：兩個角色共用一份
     empty: Optional[str] = None                 # 沒資料時的文字；None 代表整個區塊不輸出
     counted: bool = False                       # 標題後面顯示筆數
@@ -72,7 +75,7 @@ CHARTS = {
     )
 }
 
-TABS = (
+PLAYER_TABS = (
     Tab("bio", "球員資料", blocks=(
         Block("profile", "個人資料", view.profile, per_role=False, frame="card"),
         Block("next_game", "下場比賽", view.next_game, per_role=False, frame="card",
@@ -99,14 +102,14 @@ TABS = (
         Block("batted_ball", "擊球型態", view.batted_ball,
               table={PITCHER: "batted_ball_pitching", BATTER: "batted_ball_batting"}),
         Block("arsenal", {PITCHER: "投球球種分析", BATTER: "對戰球種分析"}, view.arsenal,
-              split=Split.YEAR, filters=(Filter.LEVEL, Filter.SIDE)),
+              split=Split.YEAR, filters=(Filter.LEVEL, Filter.SIDE), sides=view.SIDE_FILTER),
     )),
     Tab("fielding", "守備數據", blocks=(
         Block("fielding", "歷年守備數據", view.fielding, table="fielding", empty="尚無守備數據"),
     )),
     Tab("plot", "數據圖表", empty="尚無本賽季數據圖表", blocks=(
         Block("season_trend", "賽季走勢圖", view.season_trend, charts=("trend",),
-              split=Split.YEAR, filters=(Filter.STAT, Filter.LEVEL),
+              split=Split.YEAR, filters=(Filter.STAT, Filter.LEVEL), stats=TREND,
               frame="chart"),
         Block("pitch_charts", None, view.pitch_charts, charts=("usage", "movement", "plinko"),
               split=Split.YEAR, filters=(Filter.LEVEL,), frame="chart"),

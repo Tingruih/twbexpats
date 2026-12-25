@@ -1,4 +1,4 @@
-{# 全站外殼。SEO 變數由 render/site.py 提供；page_tabs／page_roles 只有球員頁有 #}
+{# 全站外殼。SEO 變數由 render/pages/ 提供；page_tabs／page_roles 只有球員頁有 #}
 {% from 'components/shell/site-header/site-header.j2' import site_header %}
 {% from 'components/shell/site-footer/site-footer.j2' import site_footer %}
 {% set seo_title = seo_title|default(GROUPS[0].active.seo_title) %}

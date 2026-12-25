@@ -53,7 +53,7 @@ def load_player_bundle(cur, player_row: sqlite3.Row):
     # Game logs：只讀主要角色的列。又投又打的比賽在 game_logs 是兩列
     # （見 db/schema.py），不過濾會在逐場表、走勢圖、逐球紀錄頁重複出現，
     # 池化的「合計」Statcast（render/views/statcast.py）也會混入另一個角色的球。
-    # 另一個角色的列由 render/site.py 只對雙角色球員另外讀。
+    # 另一個角色的列由 render/pages/player.py 只對雙角色球員另外讀。
     logs = load_role_game_logs(cur, mlb_id, primary_role(player.position))
 
     return player, stats, logs
