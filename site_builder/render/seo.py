@@ -120,10 +120,8 @@ def write_robots(out_dir: Path, sitemap_url: str):
 def write_sitemap(out_dir: Path, urls: list[dict]):
     entries = []
     for item in urls:
-        loc = escape(item["loc"])
-        lastmod = item.get("lastmod")
-        lastmod_xml = f"\n    <lastmod>{escape(lastmod)}</lastmod>" if lastmod else ""
-        entries.append(f"  <url>\n    <loc>{loc}</loc>{lastmod_xml}\n  </url>")
+        entries.append(f"  <url>\n    <loc>{escape(item['loc'])}</loc>\n"
+                       f"    <lastmod>{item['lastmod']}</lastmod>\n  </url>")
 
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

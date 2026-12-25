@@ -16,7 +16,7 @@ from markupsafe import Markup
 from ..util.json import dumps_json
 from .assets import DEVICE_QUERIES, content_version
 from .fields.tables import CAREER_STRIP, TABLES, client_field
-from .tabs import CHARTS, Block, ByRole, Filter, Split, Tab
+from .tabs import CHARTS, PAGE_TABS, Block, ByRole, Filter, Split, Tab
 from .urls import part_path
 from .views.blocks import YearPart
 from .views.role_data import RoleData
@@ -38,22 +38,24 @@ def _compact(html: str) -> Markup:
 class PartRenderer:
     """把一位擁有者（球員）的區塊渲染出來並寫入逐年檔案。
 
-    ``template_dir`` 是區塊樣板 ``<key>.j2`` 所在的資料夾，其他頁面可以用自己的。
+    ``page`` 是 ``PAGE_TABS`` 的鍵，決定有哪些分頁與專屬樣板的資料夾。
     """
 
     env: Environment
     out_dir: Path
+    page: str
     owner: Any
-    template_dir: str = "pages/player/blocks"
 
     # ── 內容 ──
 
+    def _path(self, name: str) -> str:
+        return f"pages/{self.page}/blocks/{name}"
+
     def _exists(self, name: str) -> bool:
-        return (self.env.loader is not None
-                and f"{self.template_dir}/{name}" in _template_names(self.env))
+        return self._path(name) in _template_names(self.env)
 
     def _render(self, name: str, data, role: str) -> Markup:
-        template = self.env.get_template(f"{self.template_dir}/{name}")
+        template = self.env.get_template(self._path(name))
         return Markup(template.render(
             data=data, role=role, tables=TABLES, career_strip=CAREER_STRIP,
         ))
@@ -107,7 +109,7 @@ class PartRenderer:
     # ── 外框 ──
 
     def _filters(self, block: Block, role: str, years: dict[int, YearPart]) -> list[dict]:
-        """篩選列；選項先給最新一年的，換年份時由前端依 ``sources`` 更新層級。"""
+        """篩選列；選項先給最新一年的，換年份時由前端依 ``years`` 更新層級。"""
         latest = next(iter(years.values()))
         stats, levels = _for_role(block.stats, role), latest.levels
         if stats:
@@ -173,11 +175,10 @@ class Panel:
     empty_roles: list[str] = field(default_factory=list)
 
 
-def render_panels(renderer: PartRenderer, roles: list[RoleData],
-                  tabs: tuple[Tab, ...]) -> list[Panel]:
-    """``tabs`` 的所有分頁；``roles[0]`` 是主要角色，兩個角色共用的區塊以它的資料輸出。"""
+def render_panels(renderer: PartRenderer, roles: list[RoleData]) -> list[Panel]:
+    """這種頁面的所有分頁；``roles[0]`` 是主要角色，兩個角色共用的區塊以它的資料輸出。"""
     panels = []
-    for tab in tabs:
+    for tab in PAGE_TABS[renderer.page]:
         blocks, shown = [], set()
         for block in tab.blocks:
             for data in roles if block.per_role else roles[:1]:
@@ -190,8 +191,9 @@ def render_panels(renderer: PartRenderer, roles: list[RoleData],
     return panels
 
 
-def validate_tabs(renderer: PartRenderer, tabs: tuple[Tab, ...]) -> None:
-    """檢查登記表；不合法時 build 直接失敗，而不是產生缺內容的頁面。"""
+def validate_tabs(renderer: PartRenderer) -> None:
+    """檢查這種頁面的登記；不合法時 build 直接失敗，而不是產生缺內容的頁面。"""
+    tabs = PAGE_TABS[renderer.page]
     blocks = [block for tab in tabs for block in tab.blocks]
     for kind, keys in (("分頁", [t.key for t in tabs]), ("區塊", [b.key for b in blocks])):
         repeated = [key for key, count in Counter(keys).items() if count > 1]

@@ -28,7 +28,6 @@ class ListPage:
 
 @dataclass(frozen=True)
 class Group:
-    key: str
     active: ListPage
     retired: ListPage
 
@@ -38,7 +37,6 @@ class Group:
 
 
 TAIWAN = Group(
-    key="tw",
     active=ListPage(
         key="tw-active",
         path="",

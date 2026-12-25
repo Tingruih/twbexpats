@@ -11,7 +11,6 @@ from ..groups import TAIWAN
 from ..parts import PartRenderer, render_panels
 from ..pitch_log import write_pitch_log_files
 from ..seo import player_description, player_display_name, player_structured_data
-from ..tabs import PLAYER_TABS
 from ..urls import player_page_path
 from ..views.hero import hero
 from ..views.listing import last_game_date
@@ -71,13 +70,14 @@ def _write(site: Site, player, roles: list[RoleData], path: str, is_retired: boo
             role_dir=None if data is roles[0] else data.role,
         )
 
+    panels = render_panels(PartRenderer(env, out_dir, "player", player.mlb_id), roles)
     absolute_url = env.globals["absolute_url"]
     group_page = TAIWAN.retired if is_retired else TAIWAN.active
     html = env.get_template("pages/player/player.j2").render(
         hero=hero(player, roles),
         strips=HERO_STRIP,
-        panels=render_panels(PartRenderer(env, out_dir, player.mlb_id), roles, PLAYER_TABS),
-        page_tabs=[tab.key for tab in PLAYER_TABS],
+        panels=panels,
+        page_tabs=[panel.tab.key for panel in panels],
         page_roles=[data.role for data in roles],
         client_data={
             "pitch-types": PITCH_TYPE_DISPLAY,

@@ -697,7 +697,7 @@ export async function showPitches(el, src, draw, { onRetry, compact = false, isC
 | 3 | 引用符合 4.3：組別方向、裝置、沒有循環、頁面不引用別的頁面 | 基礎零件引用功能零件 |
 | 4 | CSS 不可手寫寬度的 media query；有後綴的 CSS 不可再寫 `(--mobile)`、`(--desktop)` | 出現第二個分界 |
 | 5 | 色碼只能出現在 `styles/tokens.css` | 散落的顏色 |
-| 6 | CSS 選到的 class 必須有樣板、SVG、JS 或 Python 輸出；`x--{{ variant }}` 這類組合以前綴辨認 | 改了 HTML、忘了刪樣式 |
+| 6 | CSS 選到的 class 必須在樣板、SVG 或 JS 寫出完整名稱；`x--{{ variant }}` 這類組合以前綴辨認。不看 Python：`views/` 的輸出不含 HTML | 改了 HTML、忘了刪樣式 |
 
 第 1、4 條另外檢查兩種會無聲失效的錯誤：不會收進 `style.css` 的 CSS，以及打錯的條件，例如 `(--moblie)`。
 
@@ -746,13 +746,13 @@ class PageUrl:
 def build(site: Site) -> list[PageUrl]:   # 每支都有；404 回傳空清單
 ```
 
-- `Site` 是所有頁面共用的資料：`env`、輸出資料夾、DB 連線、當季年份、建置時間、球員資料、退役球員的 ID。
-- `site.py` 的 `PAGES` 列出要產生的頁面，順序就是 sitemap 的順序，和現在相同（列表在前、球員在後）。
+- `Site` 是所有頁面共用的資料：`env`、輸出資料夾、DB 連線、當季年份、建置時間、球員資料、各角色的成績列、退役球員的 ID。
+- `pages/__init__.py` 的 `PAGES` 列出要產生的頁面，順序就是 sitemap 的順序，和現在相同（列表在前、球員在後）。
 - 函式只搬移，不改邏輯。
 
-### 12.2 分頁清單由頁面傳入
+### 12.2 每種頁面有自己的分頁
 
-- `tabs.py` 的 `TABS` 改名 `PLAYER_TABS`，仍是登記分頁與區塊的唯一位置。`render_panels(renderer, roles, tabs)` 與 `validate_tabs(renderer, tabs)` 由呼叫端傳入。
+- `tabs.py` 的 `TABS` 改名 `PLAYER_TABS`，仍是登記分頁與區塊的唯一位置。另外以 `PAGE_TABS` 登記「頁面 → 分頁」：`PartRenderer` 收頁面名稱，`render_panels` 與 `validate_tabs` 都由它查出分頁，所以能渲染的分頁一定檢查過。
 - 「數據」與「左右打」選單的選項現在由 `parts.py` 直接讀 `TREND`、`SIDE_FILTER`，兩者只有投手與打者。改為在 `Block` 登記：`stats=TREND`、`sides=SIDE_FILTER`，`parts.py` 不再 import 它們，也不必知道有哪些角色。`Filter.STAT` 沒有 `stats`、`Filter.SIDE` 沒有 `sides` 時，`validate_tabs` 讓 build 失敗。
 
 ## 13. 之後怎麼擴充
@@ -769,7 +769,7 @@ def build(site: Site) -> list[PageUrl]:   # 每支都有；404 回傳空清單
 ### 13.1 每場比賽的詳細報告
 
 - 有新的對象，所以新增 `components/game/` 組，排在 `player` 旁邊。逐球紀錄、影片、圖表直接沿用 `stats/`。
-- 要用分頁時，在 `tabs.py` 加 `GAME_TABS`，傳給 `render_panels`。
+- 要用分頁時，在 `tabs.py` 的 `PAGE_TABS` 加一筆 `"game"`，`render_panels` 與 build 檢查讀同一份。
 - **動工前要先決定**：現在的 DB 只有追蹤球員自己的逐球，沒有整場比分與其他球員，要新增 API 與資料表；約 1.5 萬場，要先決定做哪些場次。
 - 逐球紀錄現在要從比賽清單打開。獨立顯示時，`pitch-log` 要增加一個直接畫在頁面上的入口。
 

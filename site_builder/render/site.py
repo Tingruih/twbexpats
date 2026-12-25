@@ -21,7 +21,7 @@ from .pages.common import Site
 from .parts import PartRenderer, validate_tabs
 from .seo import write_robots, write_sitemap
 from .source_rules import find_violations
-from .tabs import PLAYER_TABS
+from .tabs import PAGE_TABS
 from .urls import STATIC_PATH
 from .views.role_data import prepare_role_stats
 
@@ -124,7 +124,8 @@ def build_static_site(
                          + "\n".join(f"  {violation}" for violation in violations))
     assets = collect_assets(SRC_DIR)
     env = create_jinja_env(base_url=base_url, site_url=site_url, asset_version=assets.version)
-    validate_tabs(PartRenderer(env, out_dir, owner=None), PLAYER_TABS)
+    for page in PAGE_TABS:
+        validate_tabs(PartRenderer(env, out_dir, page, owner=None))
 
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -164,7 +165,7 @@ def build_static_site(
         retired_ids=frozenset(player.mlb_id for player, stats, _ in bundles
                               if not is_active_player(player, stats, year)),
     )
-    urls = [url for page in PAGES for url in page.build(site)]
+    urls = [url for module in PAGES for url in module.build(site)]
     conn.close()
 
     write_sitemap(out_dir, [

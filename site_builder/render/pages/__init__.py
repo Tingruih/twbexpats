@@ -5,5 +5,6 @@
 
 from . import not_found, player, player_list
 
-# 順序就是 sitemap 的順序
+# 順序就是 sitemap 的順序。球員頁會就地修改 site.bundles（見 common.py 的 Site），
+# 調整順序時要確認其他頁面不受影響
 PAGES = (player_list, player, not_found)

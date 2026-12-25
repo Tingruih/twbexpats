@@ -422,7 +422,7 @@ EV90 等百分位不會被錯誤加權。
 
 | 檔案 | 內容 |
 |---|---|
-| `render/tabs.py` | **登記表**：每個分頁有哪些區塊、資料函式、是否逐年分檔、篩選與它的選項（`Block.stats`、`Block.sides`）、圖表、空狀態文字。只有 dataclass／enum（`Split`、`Filter`、`Block`、`Chart`、`Tab`）與常數 `CHARTS`、`PLAYER_TABS`，無函式。 |
+| `render/tabs.py` | **登記表**：每個分頁有哪些區塊、資料函式、是否逐年分檔、篩選與它的選項（`Block.stats`、`Block.sides`）、圖表、空狀態文字。只有 dataclass／enum（`Split`、`Filter`、`Block`、`Chart`、`Tab`）與常數 `CHARTS`、`PLAYER_TABS`、`PAGE_TABS`（每種頁面的分頁），無函式。 |
 | `render/groups.py` | 球員群組（目前只有台灣）的列表頁文案、SEO 與選單。 |
 | `render/fields/` | 欄位定義：型別、指標、每張表的欄位。 |
 | `render/views/` | 資料整理；輸出不含 HTML。 |
@@ -446,7 +446,7 @@ EV90 等百分位不會被錯誤加權。
 | `render/source_rules.py` | `find_violations(src_dir)` | `src/` 違反架構規則（`src/CLAUDE.md`）的所有地方，沒有違反時是空清單。 |
 |  | `_locations` `_references` `_cycles` `_media` `_colors` `_unused_classes`（皆為 `(source)`） | 一條規則一支，產生 `(檔案, 訊息)`：檔案位置與後綴、引用方向、循環引用、裝置條件、色碼、沒有輸出的 class。closure `_cycles.visit(path, trail)`。 |
 |  | `_layer(path)` / `_references_of(source, path)` | 路徑所在的層；一支樣板或 JS 直接引用的檔案。 |
-|  | `_Source.under(folder, *suffixes)` / `_Source.with_suffix(*suffixes)` | 依資料夾或副檔名取出原始檔；程式碼已去掉註解。 |
+|  | `_Source.under(folder)` / `_Source.with_suffix(*suffixes)` | 依資料夾或副檔名取出原始檔；程式碼已去掉註解。 |
 | `render/assets.py` | `collect_assets(src_dir)` | 收集 `src/` 的 CSS、JS、圖片成 `Assets`（不寫檔）；`version` 由內容算出。 |
 |  | `_bundle_css(src_dir)` | 依 `CSS_LAYERS` 把所有 CSS 併成一支並包進 `@layer`，附上球種顏色。 |
 |  | `_read_css(path)` | 一支 CSS；代入 `(--mobile)`、`(--desktop)`，有裝置後綴的整支包上 media query。 |
@@ -461,15 +461,15 @@ EV90 等百分位不會被錯誤加權。
 |  | `import_map(assets, page_url, static_path)` | import map 的 dict，讓模組之間的相對引用也帶版本。 |
 |  | `content_version(content)` | 網址 `?v=` 的版本：內容 SHA-256 前 10 碼。靜態檔與逐年檔案共用。 |
 | `render/env.py` | `create_jinja_env(base_url="/", site_url=SITE_URL, asset_version="")` | 建立 Jinja environment（樣板根目錄 `src/`、`StrictUndefined`），註冊 filters 與 URL helper。 |
-| `render/parts.py` | `PartRenderer(env, out_dir, owner, template_dir)` | 把一位擁有者（球員）的區塊渲染出來並寫入逐年檔案。其他頁面要用區塊時，傳入自己的 owner 與樣板資料夾。 |
+| `render/parts.py` | `PartRenderer(env, out_dir, page, owner)` | 把一位擁有者（球員）的區塊渲染出來並寫入逐年檔案。`page` 是 `PAGE_TABS` 的鍵，決定有哪些分頁與專屬樣板的資料夾 `pages/<page>/blocks/`。 |
 |  | `PartRenderer.block(block, data)` | 區塊外框 HTML；沒有資料又沒有設定空狀態文字時回 `None`。 |
 |  | `PartRenderer.layouts(block)` | 依樣板檔案是否存在決定桌機/手機分開或共用；登記不合法時 `ValueError`。 |
-|  | `PartRenderer._exists(name)` / `_render(name, data, role)` / `_content(block, layout, data, role)` | 樣板是否存在、渲染樣板、渲染一個版面的內容（沒有專屬樣板的表格直接用共用零件）。 |
+|  | `PartRenderer._path(name)` / `_exists(name)` / `_render(name, data, role)` / `_content(block, layout, data, role)` | 專屬樣板的路徑、是否存在、渲染樣板、渲染一個版面的內容（沒有專屬樣板的表格直接用共用零件）。 |
 |  | `PartRenderer._write(block, role, year, suffix, content)` / `_source(block, role, year, part)` | 寫一個逐年檔案並回帶版本的網址；一個年份的層級選項與各版面網址。 |
 |  | `PartRenderer._filters(block, role, years)` | 篩選列的選項。 |
 |  | `_for_role(value, role)` / `_compact(html)` / `_template_names(env)` | 取角色對應的值、去掉換行縮排、快取樣板清單。 |
-|  | `render_panels(renderer, roles, tabs)` | `tabs` 每個分頁的 `Panel`；`roles[0]` 是主要角色。 |
-|  | `validate_tabs(renderer, tabs)` | 檢查登記表，不合法時 build 失敗。 |
+|  | `render_panels(renderer, roles)` | 這種頁面每個分頁的 `Panel`；`roles[0]` 是主要角色。 |
+|  | `validate_tabs(renderer)` | 檢查登記表，不合法時 build 失敗。 |
 
 `build_static_site()` 會刪除並重建指定 `output_dir`；不是前次輸出（沒有 `.nojekyll`）的非空資料夾、專案根目錄與其上層都會拒絕。
 

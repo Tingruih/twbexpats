@@ -20,7 +20,7 @@
 | 逐年內容要能選數據或左右側 | `Filter.STAT` 配 `Block.stats`、`Filter.SIDE` 配 `Block.sides`，少一個 build 會失敗 |
 | 新增圖表 | `tabs.py` 的 `CHARTS` 加一筆，`components/stats/charts/<名稱>.js` 匯出 `render`，見第 6 節 |
 | 新增一種頁面 | `pages/<頁>/<頁>.j2`、`styles/layout/<頁>.css`、`render/pages/<頁>.py` 的 `build(site)`，再登記到 `render/pages/__init__.py` 的 `PAGES`；網址寫在 `render/urls.py` |
-| 在其他頁面使用區塊與分頁 | 在 `tabs.py` 登記該頁自己的分頁清單，傳給 `render_panels`，並在 `site.py` 加一行 `validate_tabs`；區塊樣板的資料夾由 `PartRenderer` 的 `template_dir` 指定 |
+| 在其他頁面使用區塊與分頁 | 在 `tabs.py` 的 `PAGE_TABS` 登記該頁的分頁，以 `render_panels(PartRenderer(env, out_dir, '<頁>', owner), roles)` 產生；build 會一起檢查。專屬樣板放在 `pages/<頁>/blocks/` |
 | 新增其他國家的球員 | `render/groups.py` 加一個 `Group`（選單會自動出現），但 `render/pages/` 與 `seo.py` 仍是台灣專用，名冊也只有一份，要一起改 |
 
 ## 2. `components/ui/`：與內容無關的外觀與互動

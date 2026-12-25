@@ -120,7 +120,7 @@ class Table:
     name: str
     lead: tuple[Field, ...]
     desktop: tuple[Field, ...]
-    mobile: Union[Matrix, Rows, None] = None
+    mobile: Union[Matrix, Rows]
     expandable: bool = False
 
     @property

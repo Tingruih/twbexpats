@@ -8,6 +8,8 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Iterator, Optional
 
+from jinja2 import Environment, meta
+
 from .assets import COMPONENT_GROUPS, CSS_LAYERS, DEVICE_QUERIES, STATIC_IMPORT, device_of
 
 # 引用方向由內到外，只能引用自己這一層或更內層的檔案
@@ -21,17 +23,24 @@ MARKUP = (".js", ".j2", ".svg")     # 會輸出 class 的檔案
 
 COMMENTS = {
     ".css": re.compile(r"/\*.*?\*/", re.S),
-    # 網址裡的 // 不是註解
-    ".js": re.compile(r"/\*.*?\*/|(?<!:)//[^\n]*", re.S),
+    # 字串裡的 https://、"//cdn"、"image/*" 不是註解
+    ".js": re.compile(r"""(?<![\w"'`*])/\*.*?\*/|(?<![:"'`])//[^\n]*""", re.S),
     ".j2": re.compile(r"\{#.*?#\}", re.S),
     ".svg": re.compile(r"<!--.*?-->", re.S),
 }
-TEMPLATE_REFERENCE = re.compile(r"\{%-?\s*(?:import|include|from|extends)\s+'([^']+)'")
-MEDIA = re.compile(r"@media([^{]*)\{")
-DEVICE_CONDITION = re.compile(r"\(--([\w-]*)\)")
-# HTML 的 &#10; 不是色碼
-COLOR = re.compile(r"(?<!&)#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\(\s*\d")
+TEMPLATES = Environment()
+# 路徑由變數組成的 import() 無法在 build 時判斷，不檢查
+DYNAMIC_IMPORT = re.compile(r"""\bimport\(\s*["']([^"']+)["']""")
+MEDIA = re.compile(r"@media([^{]*)\{", re.I)
+DEVICE_CONDITION = re.compile(rf"\(--({'|'.join(DEVICE_QUERIES)})\)")
+# 去掉正確的條件後還有這些字，代表寫錯；瀏覽器不認得，整段樣式會無聲失效
+MALFORMED_CONDITION = re.compile("|".join(("--", *DEVICE_QUERIES)), re.I)
+# %23 是 data URL 裡的 #。HTML 的 &#10;、url(#id)、href="#id"、JS 的 #method() 不是色碼
+COLOR = re.compile(
+    r"""(?:%23|(?<![&.])(?<!url\()(?<!href=["'])#)[0-9a-f]{3,8}(?![\w(-])"""
+    r"""|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.][^)]*\)""", re.I)
 CSS_PRELUDE = re.compile(r"([^{};]+)\{")
+CSS_STRING = re.compile(r""""[^"]*"|'[^']*'""")
 CSS_CLASS = re.compile(r"\.([A-Za-z_][\w-]*)")
 WORD = re.compile(r"[A-Za-z_][\w-]*")
 
@@ -40,11 +49,11 @@ class _Source:
     """``src/`` 底下的所有檔案；路徑一律相對 ``src/``，程式碼已去掉註解。"""
 
     def __init__(self, src_dir: Path):
+        files = (f.relative_to(src_dir) for f in sorted(src_dir.rglob("*")) if f.is_file())
         self.paths = [
-            PurePosixPath(f.relative_to(src_dir).as_posix())
-            for f in sorted(src_dir.rglob("*"))
-            # .DS_Store 等系統檔案
-            if f.is_file() and not f.name.startswith(".")
+            PurePosixPath(f.as_posix()) for f in files
+            # .DS_Store、編輯器與工具的設定資料夾
+            if not any(part.startswith(".") for part in f.parts)
         ]
         self.code = {
             path: COMMENTS[path.suffix].sub("", (src_dir / path).read_text(encoding="utf-8"))
@@ -55,9 +64,8 @@ class _Source:
             for _, pattern in CSS_LAYERS for f in src_dir.glob(pattern)
         }
 
-    def under(self, folder: str, *suffixes: str) -> list[PurePosixPath]:
-        return [path for path in self.paths
-                if path.parts[0] == folder and (not suffixes or path.suffix in suffixes)]
+    def under(self, folder: str) -> list[PurePosixPath]:
+        return [path for path in self.paths if path.parts[0] == folder]
 
     def with_suffix(self, *suffixes: str) -> list[PurePosixPath]:
         return [path for path in self.code if path.suffix in suffixes]
@@ -109,9 +117,12 @@ def _layer(path: PurePosixPath) -> Optional[str]:
 def _references_of(source: _Source, path: PurePosixPath) -> list[PurePosixPath]:
     code = source.code[path]
     if path.suffix == ".js":
-        found = (posixpath.normpath(path.parent / name) for name in STATIC_IMPORT.findall(code))
+        names = STATIC_IMPORT.findall(code) + DYNAMIC_IMPORT.findall(code)
+        # 不是相對路徑的是外部套件
+        found = [posixpath.normpath(path.parent / name) for name in names if name.startswith(".")]
     else:
-        found = TEMPLATE_REFERENCE.findall(code)
+        # 路徑由變數組成的引用是 None，例如分頁圖示
+        found = filter(None, meta.find_referenced_templates(TEMPLATES.parse(code)))
     return [PurePosixPath(name) for name in found]
 
 
@@ -154,10 +165,11 @@ def _media(source: _Source) -> Violations:
     for path in source.with_suffix(".css"):
         for condition in MEDIA.findall(source.code[path]):
             devices = DEVICE_CONDITION.findall(condition)
-            if "width" in condition:
+            if "width" in condition.lower():
                 yield path, f"@media{condition.rstrip()} 自己寫了寬度，請用 (--mobile) 或 (--desktop)"
-            if unknown := [name for name in devices if name not in DEVICE_QUERIES]:
-                yield path, f"沒有 (--{unknown[0]}) 這個條件，請用 (--mobile) 或 (--desktop)"
+            if MALFORMED_CONDITION.search(DEVICE_CONDITION.sub("", condition)):
+                yield path, (f"@media{condition.rstrip()} 不是有效的裝置條件，"
+                             "請寫成 (--mobile) 或 (--desktop)")
             elif devices and device_of(path.name) != "all":
                 yield path, f"檔名後綴已經限定裝置，不可再寫 (--{devices[0]})"
 
@@ -175,7 +187,8 @@ def _unused_classes(source: _Source) -> Violations:
     # x--{{ variant }}、x--${kind}：後半由資料決定，只確認前半
     prefixes = tuple(word for word in words if word.endswith("--"))
     for path in source.with_suffix(".css"):
-        selectors = " ".join(CSS_PRELUDE.findall(source.code[path]))
+        selectors = CSS_STRING.sub("", " ".join(CSS_PRELUDE.findall(source.code[path])))
         for name in dict.fromkeys(CSS_CLASS.findall(selectors)):
             if name not in words and not name.startswith(prefixes):
-                yield path, f"沒有任何樣板或 JS 輸出 class {name}，請刪除這個樣式"
+                yield path, (f"沒有找到輸出 class {name} 的樣板或 JS。不再使用就刪除樣式；"
+                             "名稱由字串組合或由 Python 提供時，請在樣板或 JS 寫出完整名稱")

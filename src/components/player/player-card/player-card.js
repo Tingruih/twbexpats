@@ -21,8 +21,7 @@ export function mount(root) {
     root.addEventListener("click", (event) => {
         const button = event.target.closest("[data-sort]");
         if (!button) return;
-        // 排序會改變 cards 自己的順序，所以另外複製一份給動畫對照前後位置
-        moveWith([...cards], () => grid.append(...cards.sort(ORDER[button.dataset.sort])), 420);
+        moveWith(cards, () => grid.append(...[...cards].sort(ORDER[button.dataset.sort])), 420);
         for (const other of root.querySelectorAll("[data-sort]")) {
             other.setAttribute("aria-pressed", String(other === button));
         }

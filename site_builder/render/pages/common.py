@@ -14,6 +14,9 @@ class Site:
 
     ``bundles`` 是每位球員的 ``(player, stats, logs)``，依英文名排序；``role_stats`` 是
     ``{mlb_id: {角色: 成績列}}``，主要角色在前（``prepare_role_stats``）。
+
+    兩者的內容會被就地修改：``prepare_role_stats`` 把 ``bundles`` 的成績列投影到主要角色；
+    球員頁再由 ``build_role_data`` 補上衍生數據，``write_pitch_log_files`` 補上逐球紀錄的網址。
     """
 
     env: Environment

@@ -115,3 +115,6 @@ PLAYER_TABS = (
               split=Split.YEAR, filters=(Filter.LEVEL,), frame="chart"),
     )),
 )
+
+# 每種頁面的分頁，也是 build 檢查的範圍；區塊的專屬樣板放在 pages/<頁>/blocks/
+PAGE_TABS = {"player": PLAYER_TABS}
