@@ -1,0 +1,34 @@
+/* 橫向捲動的表格：滑塊平常透明，滑鼠移入容器才浮現（類似系統的 overlay 捲軸）。
+   stat-table 與 pitch-log 共用 */
+.overlay-scroll {
+    scrollbar-color: transparent transparent;
+}
+
+.overlay-scroll:hover {
+    scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+.overlay-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.overlay-scroll::-webkit-scrollbar-track,
+.overlay-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+.overlay-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    transition: background 0.15s ease-in-out;
+}
+
+.overlay-scroll:hover::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+}
+
+.overlay-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+}
