@@ -229,7 +229,7 @@
         border: 1px solid var(--border);
         border-radius: 50%;
         /* 只能列顏色：位置由 order 與 margin 決定，寫成 all 會讓 order 逐格跳動。
-           位移動畫由 player-search.js 以 transform 處理 */
+           位移動畫由 player-search.mobile.js 以 transform 處理 */
         transition: color 0.15s, background-color 0.15s, border-color 0.15s;
     }
 
