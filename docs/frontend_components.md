@@ -104,7 +104,7 @@
 | `net.js` | `fetchJson(url)`、`fetchOnce(url, parse)`、`loadScript(src, integrity)`、`loadStylesheet(href, integrity)` | 所有下載都用它：同一網址只下載一次，失敗可重試 |
 | `dom.js` | `escapeHtml(value)`、`readJson(name, root)` | 轉義文字、讀取內嵌的 JSON |
 | `format.js` | `formatValue(field, value)`、`formatPercent(value, decimals=1)` | 數值轉成顯示文字，缺值一律 `-` |
-| `motion.js` | `slide(el, open)`、`moveWith(elements, change, duration)`、`glide()`、`reduceMotion()` | 展開收合的高度動畫（`el` 本身不可有上下內距）；改變版面並讓元素滑到新位置；共用的動畫曲線（`tokens.css` 的 `--glide`）；是否要減少動態效果 |
+| `motion.js` | `slide(el, open)`、`moveWith(elements, change, duration)`、`glide()`、`reduceMotion()` | 展開收合的高度動畫（`el` 本身不可有上下內距），回傳該動畫，直接切換時沒有；改變版面並讓元素滑到新位置；共用的動畫曲線（`tokens.css` 的 `--glide`）；是否要減少動態效果 |
 | `popover.mobile.js` | `closeOnDesktop(popover)`、`hasFullscreenVideo(container)` | 換成桌機版面時關閉手機的 popover，裡面的影片在全螢幕播放時不關；有沒有影片正在全螢幕播放 |
 | `baseball/pitch-types.js` | `pitchName(code)`、`pitchColor(code)`、`pitchInfo(code)`、`pitchClass(code)` | 球種代碼查中英文名稱、顏色與 class，來源是 `constants.py` 的 `PITCH_TYPES` |
 | `baseball/pitch-fields.js` | `PITCH_FIELDS`、`fieldLabel(key)`、`fieldText(key, pitch)`、`ballCount(pitch)` | 逐球紀錄的欄位定義，來源是 `fields/tables.py` 的 `PITCH_LOG`；`fieldLabel`、`fieldText` 已轉義；投球前的好壞球數 |

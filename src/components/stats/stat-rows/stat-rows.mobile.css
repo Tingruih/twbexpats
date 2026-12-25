@@ -107,12 +107,14 @@
     margin-left: 8px;
 }
 
+/* 與手機的 stat-strip 相同：每欄等寬、內容在欄內置中，左右兩側的留白才會相等 */
 .stat-rows__grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px 0;
     margin: 0;
     padding: 6px var(--gutter) 18px;
+    text-align: center;
 }
 
 .stat-rows__grid dt {

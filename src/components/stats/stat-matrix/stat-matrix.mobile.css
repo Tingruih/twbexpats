@@ -18,16 +18,22 @@
     display: none;
 }
 
-/* 由右向左的容器，捲動起點就在最右邊：最新年度不必等 JS 就看得到。文字方向在內層改回來 */
-.stat-matrix--timeline :is(.stat-matrix__head, .stat-matrix__body) {
-    direction: rtl;
+/* 最新年度在最右邊。表格出現時 stat-matrix.mobile.js 可能還在下載，所以先用貼齊停在最後一欄，不會
+   閃過最舊的年度；啟動後由它控制捲動位置（--ready），否則左右滑會被拉回來。
+   不可用 direction: rtl 或 row-reverse 讓捲動起點在右邊：整頁一捲動，Safari 的標籤欄就會消失 */
+.stat-matrix--timeline:not(.stat-matrix--ready) :is(.stat-matrix__head, .stat-matrix__body) {
+    scroll-snap-type: x mandatory;
+}
+
+.stat-matrix--timeline:not(.stat-matrix--ready) .stat-matrix__track > :first-child > :last-child {
+    scroll-margin-right: var(--gutter);
+    scroll-snap-align: end;
 }
 
 .stat-matrix__track {
     /* 一個畫面最多幾欄；欄數較少時平分寬度 */
     --shown: 4;
     --column: calc((100cqi - var(--value-start) - var(--gutter)) / min(var(--columns), var(--shown)));
-    direction: ltr;
     width: max-content;
     min-width: 100%;
 }
@@ -149,7 +155,10 @@
     position: absolute;
     inset: 1px -12px 0 auto;
     width: 12px;
-    background: linear-gradient(90deg, var(--row-bg, var(--bg)) 30%, transparent);
+    /* 底色跟著列一起漸變，淡出交給遮罩（只用到透明度）。底色直接寫成漸層的話無法過渡，放開手指時
+       列還沒暗下來，這裡已經變黑，看起來像一塊黑影 */
+    background-color: inherit;
+    mask-image: linear-gradient(90deg, var(--bg) 30%, transparent);
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.2s;

@@ -34,6 +34,12 @@ export function mount(root) {
 
     // ── 左右滑 ──
 
+    /** 捲到最右邊時的 scrollLeft。 */
+    const scrollEnd = () => body.scrollWidth - body.clientWidth;
+
+    // 目前位置離最右邊多遠。年度以右邊為準：欄寬改變時最新年度留在原位，各隊往左展開
+    let fromEnd = 0;
+
     const valueArea = () => ({
         left: corner.getBoundingClientRect().right,
         right: root.getBoundingClientRect().right,
@@ -48,15 +54,10 @@ export function mount(root) {
         }).length;
     }
 
-    /** 標籤後面有沒有被蓋住的欄；年度由右向左捲，最左邊是捲動的終點。 */
-    function isCut() {
-        const start = isTimeline ? body.clientWidth - body.scrollWidth : 0;
-        return body.scrollLeft > start + 1;
-    }
-
     function updateMore() {
         const scrollable = body.scrollWidth > body.clientWidth + 1;
-        root.classList.toggle("stat-matrix--cut", isCut());
+        // 標籤後面有被蓋住的欄
+        root.classList.toggle("stat-matrix--cut", body.scrollLeft > 1);
         title.hidden = scrollable;
         more.hidden = !scrollable;
         if (!scrollable) return;
@@ -68,6 +69,9 @@ export function mount(root) {
     let scheduled = false;
     body.addEventListener("scroll", () => {
         head.scrollLeft = body.scrollLeft;
+        // Safari 的 scrollLeft 只有整數，欄寬不是：差 1px 以內就是在最右邊
+        const rest = scrollEnd() - body.scrollLeft;
+        fromEnd = rest > 1 ? rest : 0;
         if (scheduled) return;
         scheduled = true;
         requestAnimationFrame(() => {
@@ -80,9 +84,8 @@ export function mount(root) {
         const { left, right } = valueArea();
         const page = (right - left) * (isTimeline ? -1 : 1);
         const behavior = reduceMotion() ? "auto" : "smooth";
-        // 兩種方向的起點都是 0
         if (hiddenCount()) body.scrollBy({ left: page, behavior });
-        else body.scrollTo({ left: 0, behavior });
+        else body.scrollTo({ left: isTimeline ? scrollEnd() : 0, behavior });
     });
 
     // ── 點一列 ──
@@ -156,23 +159,41 @@ export function mount(root) {
     /** 展開中的列；一張表同時只展開一列，焦點才清楚，頁面也不會越來越長。 */
     const openButton = () => body.querySelector('.stat-matrix__label [aria-expanded="true"]');
 
-    /** 收合前一列。它在上方時內容會往上移，所以跟著捲動，讓剛點的 row 停在手指的位置。 */
+    /**
+     * 收合前一列。它在上方時內容會往上移，要讓剛點的 row 停在手指的位置：前一列變矮多少，頁面頂端就
+     * 同步補多少留白，結束時再一次換成捲動距離。
+     * 不可每一格量位置再用 scrollBy 修正：iPhone 量到的位置慢一格，會一直修正過頭，畫面上下抽動。
+     */
     function collapsePrevious(row) {
         const button = openButton();
         if (!button) return;
         const detail = button.closest(".stat-matrix__row").nextElementSibling;
-        const { top } = row.getBoundingClientRect();
+        const isAbove = row.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_PRECEDING;
+        // 接近頁面頂端時沒有那麼多距離可以捲，不夠的部分 row 會跟著往上移
+        const offset = isAbove ? Math.min(detail.offsetHeight, window.scrollY) : 0;
         button.setAttribute("aria-expanded", "false");
-        slide(detail, false);
-
-        // 使用者開始下一個動作就停止，不和手指搶捲動
-        let released = false;
-        window.addEventListener("pointerdown", () => { released = true; }, { once: true });
-        (function hold() {
-            if (released) return;
-            window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: "instant" });
-            if (!detail.hidden) requestAnimationFrame(hold);
-        })();
+        const closing = slide(detail, false);
+        if (offset <= 0) return;
+        const settle = () => window.scrollBy({ top: -offset, behavior: "instant" });
+        if (!closing) {
+            settle();
+            return;
+        }
+        // overflowAnchor：Chrome 會自己捲動來抵銷上方的高度變化，和留白重複
+        const spacer = document.body.animate(
+            { paddingTop: ["0px", `${offset}px`], overflowAnchor: ["none", "none"] },
+            closing.effect.getTiming(),
+        );
+        // 使用者開始下一個動作時立刻結束，不和手指搶捲動
+        const finish = () => {
+            closing.finish();
+            spacer.finish();
+        };
+        window.addEventListener("pointerdown", finish, { once: true });
+        spacer.onfinish = () => {
+            window.removeEventListener("pointerdown", finish);
+            settle();
+        };
     }
 
     body.addEventListener("click", (event) => {
@@ -200,8 +221,12 @@ export function mount(root) {
 
     /** 欄寬改變後重新對齊：剛展開的欄停在標籤右邊、表頭與內容捲到同一處、走勢點對準數字。 */
     function realign() {
+        if (isTimeline) body.scrollLeft = scrollEnd() - fromEnd;
         const gap = target ? target.getBoundingClientRect().left - valueArea().left : 0;
-        if (gap < 0) body.scrollLeft += gap;
+        if (gap < 0) {
+            body.scrollLeft += gap;
+            fromEnd -= gap;
+        }
         // 表頭可能比內容晚一步變寬，那時同步的捲動位置會被截短，所以每次都重設
         head.scrollLeft = body.scrollLeft;
         redraw();
@@ -250,6 +275,7 @@ export function mount(root) {
         if (contentRect.width === width) return;
         width = contentRect.width;
         realign();
+        root.classList.add("stat-matrix--ready");
         updateMore();
     }).observe(body);
 }
