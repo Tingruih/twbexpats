@@ -6,7 +6,7 @@
 
 from dataclasses import dataclass
 from functools import partial
-from typing import ClassVar, Mapping, Optional, Union
+from typing import ClassVar, Mapping, Optional, Sequence, Union
 
 from ...positions import BATTER, PITCHER
 from .metrics import METRICS
@@ -84,6 +84,11 @@ class Matrix:
     component: ClassVar[str] = "stat-matrix"
 
 
+# 逐筆清單的欄寬。表頭與內容的字級不同，所以用 px 不用 ch
+_CHAR_WIDTH = 9     # 內容字級（--text-body 15px）的一個等寬數字
+_COLUMN_GAP = 13    # 與左邊一欄的距離
+
+
 @dataclass(frozen=True)
 class Rows:
     """手機：一列一筆資料，右側固定顯示 ``main``，點開才看 ``detail``。適合筆數多的表格。
@@ -96,6 +101,16 @@ class Rows:
     main: tuple[Field, ...]
     detail: tuple[Field, ...]
     component: ClassVar[str] = "stat-rows"
+
+    def widths(self, rows: Sequence) -> list[int]:
+        """``main`` 每一欄的寬度（px），由該欄最長的文字決定，省下的寬度留給左側的隊名。
+
+        ``rows`` 是 ``views.rows.Row`` 的清單。
+        """
+        return [
+            max(len(f.label), *(len(f.text(row.values)) for row in rows)) * _CHAR_WIDTH + _COLUMN_GAP
+            for f in self.main
+        ]
 
 
 @dataclass(frozen=True)

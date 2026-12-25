@@ -1,7 +1,7 @@
 {# 手機的逐筆清單：一列一筆，欄名只在最上面出現一次；點一列看其餘數據。
    spec 是 fields.tables.Table（mobile 為 Rows），rows 是 views.rows.Row 的清單。
 
-   預設在原地展開。sheet=true：改從底部滑出面板（pitch-log），內容多到原地放不下時用 #}
+   預設在原地展開。內容多到原地放不下時傳 panel：點一列要啟動的零件名稱，由它打開面板 #}
 {% import 'components/ui/tag/tag.j2' as tags %}
 
 {% macro _text(f, values) -%}
@@ -11,33 +11,26 @@
 {%- else %}{{ f.text(values) }}{% endif %}
 {%- endmacro %}
 
-{% macro render(spec, rows, sheet=false) -%}
+{% macro render(spec, rows, panel='') -%}
 {% set mobile = spec.mobile %}
-{# 欄寬由該欄最長的文字決定，省下的寬度留給左側的隊名；表頭與內容字級不同，所以用 px 不用 ch #}
-{% set widths = [] %}
-{% for f in mobile.main %}
-{% set lengths = [f.label|length] %}
-{% for row in rows %}{% set _ = lengths.append(f.text(row['values'])|length) %}{% endfor %}
-{% set _ = widths.append(lengths|max * 9 + 13) %}
-{% endfor %}
-<div class="stat-rows{% if sheet %} stat-rows--sheet{% endif %}" style="--cells: {{ widths|join('px ') }}px" data-component="{{ 'pitch-log' if sheet else 'collapse' }}">
+<div class="stat-rows{% if panel %} stat-rows--sheet{% endif %}" style="--cells: {{ mobile.widths(rows)|join('px ') }}px" data-component="{{ panel or 'collapse' }}">
     <div class="stat-rows__head" aria-hidden="true">
         <span>{{ mobile.title|map(attribute='label')|join(' ') }}</span>
         {% for f in mobile.main %}<span>{{ f.label }}</span>{% endfor %}
     </div>
     {% for row in rows %}
     {% set values = row['values'] %}
-    <article class="stat-rows__item" data-level="{{ values.level }}"{% if sheet %} data-src="{{ values.pitch_log_url }}"{% else %} data-collapse-item{% endif %}>
-        <button type="button" class="stat-rows__row"{% if sheet %} aria-haspopup="dialog"{% else %} data-collapse-trigger data-controls=".stat-rows__extra"{% endif %}>
+    <article class="stat-rows__item" data-level="{{ values.level }}"{% if panel %} data-src="{{ values.pitch_log_url }}"{% else %} data-collapse-item{% endif %}>
+        <button type="button" class="stat-rows__row"{% if panel %} aria-haspopup="dialog"{% else %} data-collapse-trigger data-controls=".stat-rows__extra"{% endif %}>
             <span class="stat-rows__lead">
                 <b>{% for f in mobile.title %}{{ _text(f, values) }} {% endfor %}</b>
                 <small>{% for f in mobile.note %}<span>{{ _text(f, values) }}</span>{% endfor %}</small>
             </span>
             {% for f in mobile.main %}<span>{{ f.text(values) }}</span>{% endfor %}
         </button>
-        <div class="stat-rows__extra"{% if not sheet %} data-collapse-content{% endif %} hidden>
+        <div class="stat-rows__extra"{% if not panel %} data-collapse-content{% endif %} hidden>
             <dl class="stat-rows__grid">
-                {% for f in (mobile.main if sheet else ()) + mobile.detail %}<div><dt>{{ f.label }}</dt><dd>{{ f.text(values) }}</dd></div>{% endfor %}
+                {% for f in (mobile.main if panel else ()) + mobile.detail %}<div><dt>{{ f.label }}</dt><dd>{{ f.text(values) }}</dd></div>{% endfor %}
             </dl>
         </div>
     </article>
