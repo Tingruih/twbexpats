@@ -1,5 +1,6 @@
 /** 手機的搜尋模式：點放大鏡展開輸入框，取消或 Escape 收合並清除關鍵字。篩選在 player-search.js。 */
 import { glide, reduceMotion } from "../../../core/motion.js";
+import { onChange } from "../../../core/state.js";
 
 const OPEN = "player-search--open";
 
@@ -45,4 +46,7 @@ export function mount(root) {
         close();
         trigger.focus();
     });
+
+    // 桌機沒有取消鈕，不收合的話左側會一直是 inert。文字與篩選結果留著，桌機的輸入框看得到
+    onChange(({ layout }) => layout && root.classList.contains(OPEN) && setOpen(false));
 }
