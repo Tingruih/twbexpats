@@ -15,6 +15,11 @@ export function mount(root) {
     }
 
     img.addEventListener("error", handleError);
-    // 圖片可能在這支模組載入之前就已經失敗，那時的 error 事件收不到
-    if (img.complete && img.naturalWidth === 0) handleError();
+    // 這支模組載入前的 error 事件收不到，改看樣板 onerror 記下的 data-failed（見 avatar.j2）。
+    // 不能用 img.complete && naturalWidth === 0 判斷：lazy 圖片還沒開始下載時，
+    // 有些瀏覽器也回報 complete，畫面外的頭像會全部被誤當成失敗而換成備用網址
+    if (img.dataset.failed) {
+        delete img.dataset.failed;
+        handleError();
+    }
 }
