@@ -1,6 +1,6 @@
 {# 投打切換，只在投打兩個角色都有出賽的球員頁出現。roles 是 [{role, label, hand}]。
 
-   標示 data-role 的內容只在該角色時顯示（role-switch.css）；目前角色在 <html data-role>。 #}
+   標示 data-role 的內容只在該角色時顯示（styles/states.css）；目前角色在 <html data-role>。 #}
 {% macro role_switch(roles) -%}
 <div class="role-switch" role="group" aria-label="切換投手或打者數據" data-component="role-switch">
     {% for r in roles %}

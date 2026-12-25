@@ -22,10 +22,8 @@
 }
 
 @media (--mobile) {
-    /* 圖以固定高度填滿寬度，不照桌機的寬高比縮小 */
     .charts__trend {
         position: relative;
-        height: 260px;
         margin-right: -4px;
     }
 }

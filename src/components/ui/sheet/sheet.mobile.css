@@ -3,7 +3,6 @@
 [data-component~="sheet"] {
     position: fixed;
     inset: auto 0 0;
-    display: block;
     width: auto;
     max-height: 85dvh;
     margin: 0;
@@ -18,10 +17,6 @@
     overflow: visible;
     touch-action: none;
     user-select: none;
-}
-
-[data-component~="sheet"]:not(:popover-open) {
-    display: none;
 }
 
 [data-component~="sheet"]:popover-open {
@@ -67,9 +62,4 @@
     [data-component~="sheet"]:popover-open::backdrop {
         background: rgb(var(--shade-rgb) / 0);
     }
-}
-
-/* 面板打開時，後面的頁面不跟著捲動 */
-html:has([data-component~="sheet"]:popover-open) {
-    overflow: hidden;
 }

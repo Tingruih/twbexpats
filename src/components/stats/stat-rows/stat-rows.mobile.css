@@ -14,14 +14,9 @@
 }
 
 .stat-rows__head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    will-change: transform;     /* 避免捲動後露出殘影，原因見 stat-matrix.mobile.css 的 .stat-matrix__head */
     min-height: 34px;
     font-size: var(--text-note);
     color: var(--text-2);
-    background: linear-gradient(var(--line-strong), var(--line-strong)) var(--gutter) 100% / 100% 1px no-repeat var(--bg);
 }
 
 .stat-rows__head > :first-child {
@@ -81,7 +76,6 @@
 }
 
 .stat-rows__lead {
-    min-width: 0;
     text-align: left;
 }
 

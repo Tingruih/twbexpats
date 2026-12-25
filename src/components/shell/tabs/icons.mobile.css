@@ -1,6 +1,5 @@
 /* 分頁圖示。未選取是線條，選取時填滿 */
-
-.tabs__button .tab-icon {
+.tab-icon {
     display: block;
     width: 28px;
     height: 28px;
@@ -29,11 +28,11 @@
 }
 
 /* 主體以內的細節用較細的線，小尺寸才不會糊在一起 */
-.tabs__button .tab-icon__fine {
+.tab-icon__fine {
     stroke-width: 1;
 }
 
-.tabs__button .tab-icon__stitch {
+.tab-icon__stitch {
     stroke-width: 0.7;
 }
 

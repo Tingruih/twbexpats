@@ -19,7 +19,6 @@
 
 .charts__item {
     grid-column: 1 / -1;
-    min-width: 0;
 }
 
 .charts__item--half {

@@ -20,8 +20,8 @@
 
 @media (--mobile) {
     .avatar {
-        width: 42px;
-        height: 42px;
+        width: var(--avatar);
+        height: var(--avatar);
         font-size: var(--text-heading);
     }
 }

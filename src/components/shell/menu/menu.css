@@ -1,6 +1,5 @@
-/* 蓋掉瀏覽器給 popover 的隱藏、寬度與外框 */
+/* 蓋掉瀏覽器給 popover 的寬度與外框 */
 .menu {
-    display: block;
     width: auto;
     margin: 0;
     padding: 0;
@@ -8,29 +7,14 @@
     border: 0;
 }
 
-.menu__item {
-    font-size: 0.9rem;
-    font-weight: 500;
-    line-height: 1.2;
-    color: var(--text-2);
-}
-
-.menu__item:hover {
-    color: var(--text-1);
-}
-
 .menu__item:focus-visible {
     outline: 2px solid rgb(var(--primary-rgb) / 0.6);
-}
-
-.menu__item[aria-current] {
-    font-weight: 600;
-    color: var(--text-1);
 }
 
 @media (--desktop) {
     /* 連結直接排在 header 裡：連結少，不需要先打開才看得到。以下同樣是蓋掉 popover 的預設 */
     .menu {
+        display: block;
         position: static;
         inset: auto;
         height: auto;
@@ -52,11 +36,21 @@
 
     .menu__item {
         padding: 0.5rem 0.8rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        line-height: 1.2;
+        color: var(--text-2);
         border-radius: var(--radius);
     }
 
     .menu__item:hover {
+        color: var(--text-1);
         background: rgb(var(--primary-rgb) / 0.07);
+    }
+
+    .menu__item[aria-current] {
+        font-weight: 600;
+        color: var(--text-1);
     }
 }
 
@@ -109,10 +103,6 @@
         transition: background-color 0.36s, overlay 0.36s allow-discrete, display 0.36s allow-discrete;
     }
 
-    .menu:not(:popover-open) {
-        display: none;
-    }
-
     .menu:popover-open {
         background: rgb(var(--shade-rgb) / 0.6);
     }
@@ -161,11 +151,6 @@
         .menu:popover-open .menu__panel > * {
             translate: 0 -14px;
         }
-    }
-
-    /* 打開時後面的頁面不跟著捲動 */
-    html:has(.menu:popover-open) {
-        overflow: hidden;
     }
 
     .menu__item {

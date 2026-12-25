@@ -38,7 +38,7 @@
 
 {% macro render(spec, columns, timeline=false) -%}
 <div class="stat-matrix{% if timeline %} stat-matrix--timeline{% endif %}" role="table" style="--columns: {{ columns|length }}" data-component="stat-matrix">
-    <div class="stat-matrix__head" role="rowgroup">
+    <div class="stat-matrix__head sticky-head" role="rowgroup">
         <div class="stat-matrix__track">
             <div class="stat-matrix__heads" role="row">
                 <span class="stat-matrix__label" role="columnheader"><span>{{ spec.lead[0].label }}</span><button type="button" class="stat-matrix__more" hidden></button></span>

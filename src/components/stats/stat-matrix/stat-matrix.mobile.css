@@ -5,14 +5,7 @@
 }
 
 .stat-matrix__head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
     overflow: hidden;
-    /* 表格上緣常落在小數像素，Chromium 給表頭的圖層會向外取整，多出一排沒畫到的像素，
-       露出別張表的殘影（捲動後底線旁的色塊或碎字）。這行讓圖層對齊整數像素、大小剛好 */
-    will-change: transform;
-    background: linear-gradient(var(--line-strong), var(--line-strong)) var(--gutter) 100% / 100% 1px no-repeat var(--bg);
 }
 
 .stat-matrix__body {
@@ -246,7 +239,6 @@
     color: inherit;
     background: none;
     border: 0;
-    -webkit-tap-highlight-color: transparent;
 }
 
 .stat-matrix__expand small {

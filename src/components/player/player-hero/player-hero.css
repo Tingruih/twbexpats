@@ -63,10 +63,6 @@
         border-radius: var(--radius);
     }
 
-    .player-hero__info {
-        min-width: 0;
-    }
-
     /* 中英文名同一行放不下時，英文名整段換到下一行並貼齊左緣 */
     .player-hero h1 {
         display: flex;

@@ -13,10 +13,6 @@
     color: var(--text-1);
 }
 
-.next-game__venue {
-    color: var(--text-2);
-}
-
 @media (--desktop) {
     .next-game {
         gap: 0.5rem;
@@ -40,6 +36,7 @@
 
     .next-game__venue {
         font-size: 0.8rem;
+        color: var(--text-2);
     }
 }
 

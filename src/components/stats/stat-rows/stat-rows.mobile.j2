@@ -14,7 +14,7 @@
 {% macro render(spec, rows, panel='') -%}
 {% set mobile = spec.mobile %}
 <div class="stat-rows{% if panel %} stat-rows--sheet{% endif %}" style="--cells: {{ mobile.widths(rows)|join('px ') }}px" data-component="{{ panel or 'collapse' }}">
-    <div class="stat-rows__head" aria-hidden="true">
+    <div class="stat-rows__head sticky-head" aria-hidden="true">
         <span>{{ mobile.title|map(attribute='label')|join(' ') }}</span>
         {% for f in mobile.main %}<span>{{ f.label }}</span>{% endfor %}
     </div>

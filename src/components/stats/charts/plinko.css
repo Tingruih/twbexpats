@@ -26,10 +26,6 @@
     }
 }
 
-.charts__split {
-    min-width: 0;
-}
-
 .charts__split h4 {
     letter-spacing: 0;
 }
@@ -98,6 +94,9 @@
     font-size: 12px;
     font-weight: 800;
     text-anchor: middle;
+}
+
+.charts__count {
     dominant-baseline: middle;
     fill: var(--chart-count);
 }

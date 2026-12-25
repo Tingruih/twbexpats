@@ -1,5 +1,5 @@
 /* 標題列固定，內容自己捲動。面板的位置、手勢與開關動畫在 sheet */
-.pitch-log__sheet[popover] {
+.pitch-log__sheet {
     height: 92dvh;
     max-height: none;
     padding: 0;

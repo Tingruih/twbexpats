@@ -29,7 +29,6 @@
     .filter-bar__field {
         position: relative;
         display: block;
-        min-width: 0;
     }
 
     .filter-bar__field + .filter-bar__field::before {
@@ -73,7 +72,6 @@
     cursor: pointer;
 }
 
-.filter-bar__select:hover,
 .filter-bar__select:focus {
     outline: none;
 }

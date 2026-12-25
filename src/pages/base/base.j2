@@ -44,7 +44,7 @@
     <script type="application/ld+json">{{ structured_data|jsonld }}</script>
     {% endif %}
     {# import map 必須在任何模組載入之前 #}
-    <script type="importmap">{{ import_map|default({})|tojson_safe }}</script>
+    <script type="importmap">{{ import_map|tojson_safe }}</script>
     {# preload_components 是畫面一出現就能操作的零件：不先下載的話，剛載入時點了沒反應。
        它們引用的檔案由 preload_modules 找出來，不必列。
        網址要與 import map 解析後的相同，否則會下載兩次 #}
@@ -55,7 +55,7 @@
 </head>
 <body>
     <div class="container">
-        {{ site_header(GROUPS, nav_active|default(''), page_url, build_time|default('')) }}
+        {{ site_header(GROUPS, nav_active|default(''), page_url, build_time) }}
 
         <main>
             {% block content %}{% endblock %}
@@ -63,7 +63,7 @@
 
         {{ site_footer() }}
     </div>
-    <script type="application/json" data-json="components">{{ component_modules|default({})|tojson_safe }}</script>
+    <script type="application/json" data-json="components">{{ component_modules|tojson_safe }}</script>
     {% block data %}{% endblock %}
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "82c9ad15d468431086cbda577cc808a0"}'></script>
 </body>

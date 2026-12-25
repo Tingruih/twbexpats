@@ -60,6 +60,11 @@ a {
     body {
         -webkit-tap-highlight-color: transparent;
     }
+
+    /* 選單或面板打開時，後面的頁面不跟著捲動 */
+    html:has([popover]:popover-open) {
+        overflow: hidden;
+    }
 }
 
 @media (--mobile) and (prefers-reduced-motion: reduce) {

@@ -62,14 +62,12 @@ class Assets:
         """
         found: dict[str, dict[str, str]] = {}
         for path in self.modules:
-            parts = Path(path).parts
-            name, folder = parts[-1].removesuffix(".js"), parts[-2]
-            device = device_of(path)
-            if name.removesuffix(f".{device}") != folder or not MOUNT.search(self.files[path]):
+            if not _is_main_file(Path(path)) or not MOUNT.search(self.files[path]):
                 continue
-            entries = found.setdefault(folder, {})
+            component, device = Path(path).parent.name, device_of(path)
+            entries = found.setdefault(component, {})
             if device in entries:
-                raise ValueError(f"零件 {folder} 有兩支 JS：{entries[device]}、{path}")
+                raise ValueError(f"零件 {component} 有兩支 JS：{entries[device]}、{path}")
             entries[device] = path
         return found
 
@@ -121,10 +119,14 @@ def _read_css(path: Path) -> str:
     return f"@media {query} {{\n{css}\n}}" if query else css
 
 
-def _css_order(path: Path) -> tuple[str, bool, Path]:
-    """依零件排序；同一個零件內，與資料夾同名的檔案排最前面，其他檔案才蓋得過它。"""
-    component = path.parts[2] if path.parts[0] == "components" else ""
-    return component, path.name.split(".")[0] != component, path
+def _is_main_file(path: Path) -> bool:
+    """零件的主檔：與資料夾同名，可以帶裝置後綴。"""
+    return path.name.split(".")[0] == path.parent.name
+
+
+def _css_order(path: Path) -> tuple[tuple[str, ...], bool, Path]:
+    """依零件（路徑的前三段）排序；同一個零件內主檔排最前面，其他檔案才蓋得過它。"""
+    return path.parts[:3], not _is_main_file(path), path
 
 
 def _bundle_css(src_dir: Path) -> str:

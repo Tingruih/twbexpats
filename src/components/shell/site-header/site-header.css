@@ -63,7 +63,6 @@
     background: var(--border);
 }
 
-/* 字型的行高上方留白較多，文字看起來會偏低，以下方內距往上補回來 */
 .site-header__copy {
     display: flex;
     flex-direction: column;
@@ -71,7 +70,6 @@
     gap: 0.1rem;
 }
 
-/* 字距也會加在最後一個字母後面，以等量的負外距扣掉，才會與副標題的右緣切齊 */
 .site-header__name {
     font-weight: 700;
 }
@@ -95,10 +93,12 @@
         height: 40px;
     }
 
+    /* 字型的行高上方留白較多，文字看起來會偏低，以下方內距往上補回來 */
     .site-header__copy {
         padding-bottom: 2px;
     }
 
+    /* 字距也會加在最後一個字母後面，以等量的負外距扣掉，才會與副標題的右緣切齊 */
     .site-header__name {
         margin-right: -0.12em;
         font-size: 1.15rem;
@@ -124,6 +124,7 @@
         height: 30px;
     }
 
+    /* 內距與負外距的作用同桌機 */
     .site-header__copy {
         padding-bottom: 3px;
     }

@@ -13,6 +13,9 @@ export function loadLibrary() {
     return loadScript(CHART_JS, CHART_JS_HASH);
 }
 
+// 手機的圖以固定高度填滿寬度，不照桌機的寬高比縮小
+const MOBILE_HEIGHT = 260;
+
 /** canvas 不解析 CSS 變數，畫圖前先讀出實際的顏色。 */
 function readColors(el) {
     const style = getComputedStyle(el);
@@ -103,12 +106,12 @@ export function render(el, data, { compact, field }) {
     const holder = document.createElement("div");
     holder.className = "charts__trend";
     const canvas = document.createElement("canvas");
-    // 沒有固定高度的桌機以這個比例決定高度
-    if (!compact) canvas.height = 80;
+    if (compact) holder.style.height = `${MOBILE_HEIGHT}px`;
+    else canvas.height = 80;    // 與預設寬度 300 的比例決定高度
     holder.append(canvas);
 
     const context = canvas.getContext("2d");
-    const gradient = context.createLinearGradient(0, 0, 0, compact ? 260 : 300);
+    const gradient = context.createLinearGradient(0, 0, 0, compact ? MOBILE_HEIGHT : 300);
     gradient.addColorStop(0, colors.fade(compact ? 0.32 : 0.35));
     gradient.addColorStop(1, colors.fade(0));
     const lines = datasets(games.map((game) => game[field.key] * scale), field, colors, gradient, compact);

@@ -32,7 +32,7 @@
         background: var(--card-bg);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        box-shadow: 0 1px 2px 0 rgb(var(--shade-rgb) / 0.05);
+        box-shadow: var(--shadow);
         transition: var(--ease);
     }
 
@@ -44,14 +44,17 @@
 }
 
 @media (--mobile) {
-    /* 一列：左邊是人，右邊是等寬的四項數據，每一列上下對齊 */
+    /* 一列：左邊是人，右邊是等寬的四項數據，每一列上下對齊。
+       清單由 styles/layout/list.css 拉到螢幕邊緣，左右邊界由每一列自己留 */
     .player-card {
+        --name-start: calc(var(--gutter) + var(--avatar) + var(--head-gap));
+        --head-gap: 10px;
         align-items: center;
         gap: 8px;
         min-height: 76px;
         padding: 12px var(--gutter);
         /* 線從姓名開始，頭像欄留白 */
-        background: linear-gradient(var(--line), var(--line)) calc(var(--gutter) + 52px) 100% / 100% 1px no-repeat;
+        background: linear-gradient(var(--line), var(--line)) var(--name-start) 100% / 100% 1px no-repeat;
         transition: background-color 0.25s;
     }
 
@@ -102,7 +105,7 @@
 @media (--mobile) {
     .player-card__head {
         flex: 1;
-        gap: 10px;
+        gap: var(--head-gap);
         min-width: 0;
     }
 
@@ -139,8 +142,8 @@
 
     .player-card > :is(.stat-strip, .player-card__empty) {
         flex: none;
-        /* 左側至少留 59px 給姓名與年份 */
-        width: min(57vw, 100vw - 151px, 300px);
+        /* 左側至少留 59px 給姓名與年份，其餘是與左側的間距 8px、右邊界 */
+        width: min(57vw, 100vw - var(--name-start) - 59px - 8px - var(--gutter), 300px);
     }
 }
 

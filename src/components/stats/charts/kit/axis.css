@@ -34,7 +34,6 @@
 .charts__text--tick-end {
     font-size: 14px;
     font-weight: 700;
-    text-anchor: middle;
     fill: var(--text-2);
 }
 
@@ -48,9 +47,14 @@
     font-weight: 700;
 }
 
+.charts__text--tick,
 .charts__text--axis,
 .charts__text--hand {
     text-anchor: middle;
+}
+
+.charts__text--axis,
+.charts__text--hand {
     dominant-baseline: auto;
 }
 

@@ -2,7 +2,7 @@
 
    桌機直接排在 header 裡；手機由 header 往下展開。開關用瀏覽器原生的
    popover，JS 載入前就能操作 #}
-{% macro menu(groups, active, page_url, updated='') -%}
+{% macro menu(groups, active, page_url, updated) -%}
 <button type="button" class="menu__toggle" popovertarget="site-menu" aria-label="開啟選單"><span></span><span></span></button>
 <nav class="menu" id="site-menu" aria-label="主選單" data-component="menu" popover>
     <button type="button" class="menu__scrim" popovertarget="site-menu" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
@@ -15,7 +15,7 @@
     </a>
     {% endfor %}
     {% endfor %}
-    {% if updated %}<p class="menu__updated">更新：{{ updated }}</p>{% endif %}
+    <p class="menu__updated">更新：{{ updated }}</p>
     </div>
 </nav>
 {%- endmacro %}
