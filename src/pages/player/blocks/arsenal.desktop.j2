@@ -15,7 +15,7 @@
 {% macro usage_part(usage, field, legend=none) %}
 <div class="section__part">
     <h4 class="section__subtitle">各球數配球比例</h4>
-    {% if usage %}{{ mix.as_table(usage, field, legend) }}
+    {% if usage %}{{ mix.render(usage, field, legend) }}
     {% else %}{{ empty }}{% endif %}
 </div>
 {% endmacro %}

@@ -4,15 +4,15 @@
    數字最重要，所以在 HTML 裡排在代碼前面 #}
 {% import 'components/ui/tag/tag.j2' as tags %}
 
-{% macro as_bars(usage, label='type') -%}
-<div class="pitch-mix-bars">
-    <div class="pitch-mix-bars__legend">
+{% macro render(usage, label='type') -%}
+<div class="pitch-mix">
+    <div class="pitch-mix__legend">
         {% for type in usage.types %}{{ tags.pitch(type.type, type.name) }}{% endfor %}
     </div>
     {% for count in usage.counts %}
-    <div class="pitch-mix-bars__row">
-        <span class="pitch-mix-bars__label">{{ count.label }}<small>{{ count.counts }}</small></span>
-        <div class="pitch-mix-bars__bar">
+    <div class="pitch-mix__row">
+        <span class="pitch-mix__label">{{ count.label }}<small>{{ count.counts }}</small></span>
+        <div class="pitch-mix__bar">
             {% for type in usage.types %}
             {% set share = count.shares.get(type.type) %}
             {% if share %}

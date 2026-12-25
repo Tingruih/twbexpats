@@ -4,7 +4,7 @@
 {% import 'components/ui/tag/tag.j2' as tags %}
 
 {# 桌機表格。field 是第一欄的欄位定義（球種或分類） #}
-{% macro as_table(usage, field, legend=none) -%}
+{% macro render(usage, field, legend=none) -%}
 {% call table.frame(variant='pitch-mix') %}
 <thead><tr>
     {{ table.th(field, legend) }}

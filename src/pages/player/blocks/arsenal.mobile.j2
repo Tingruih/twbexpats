@@ -30,7 +30,7 @@
             {% if content.usage %}
             <div class="section__part">
                 <h4 class="section__subtitle">各球數配球比例</h4>
-                {{ mix.as_bars(content.usage, 'type' if role == 'pitcher' else 'name') }}
+                {{ mix.render(content.usage, 'type' if role == 'pitcher' else 'name') }}
             </div>
             {% endif %}
         </div>
