@@ -1,0 +1,171 @@
+@media (--desktop) {
+    /* 與上方並排的小圖之間多留一點 */
+    [data-chart="plinko"] {
+        margin-top: 0.2rem;
+    }
+}
+
+.charts__splits {
+    display: grid;
+    align-items: start;
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+@media (--desktop) {
+    .charts__splits {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+@media (--mobile) {
+    .charts__splits {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
+}
+
+.charts__split {
+    min-width: 0;
+}
+
+.charts__split h4 {
+    letter-spacing: 0;
+}
+
+@media (--desktop) {
+    .charts__split h4 {
+        margin: 0.65rem 0 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        text-align: center;
+    }
+}
+
+@media (--mobile) {
+    .charts__split h4 {
+        margin: 0 0 4px;
+        font-size: var(--text-label);
+    }
+}
+
+.charts__split h4 span {
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+/* ── 球數之間的連線與節點 ── */
+
+.charts__edge {
+    stroke: rgb(var(--primary-rgb) / 0.34);
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* 透明的感應範圍，比看得到的線與點大，容易移到上面 */
+.charts__edge-hit {
+    cursor: pointer;
+    fill: none;
+    pointer-events: stroke;
+    stroke: transparent;
+    vector-effect: non-scaling-stroke;
+}
+
+.charts__node-hit {
+    cursor: pointer;
+    fill: transparent;
+    pointer-events: all;
+}
+
+.charts__ring {
+    fill: none;
+    stroke: rgb(var(--primary-rgb) / 0.16);
+}
+
+.charts__ring--empty {
+    stroke: rgb(var(--primary-rgb) / 0.22);
+}
+
+/* 與面板同色，遮住底下的連線 */
+.charts__node {
+    fill: var(--card-bg);
+}
+
+.charts__count,
+.charts__share {
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 800;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    fill: var(--chart-count);
+}
+
+.charts__count--empty {
+    fill: var(--chart-count-empty);
+}
+
+.charts__share {
+    font-variant-numeric: tabular-nums;
+    dominant-baseline: central;
+    fill: var(--text-1);
+}
+
+/* ── 提示框的內容 ── */
+
+.charts__tooltip-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: rgb(var(--primary-rgb) / 0.78);
+}
+
+.charts__tooltip-head strong {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-1);
+}
+
+.charts__tooltip-head--stacked {
+    display: grid;
+    gap: 0.22rem;
+}
+
+.charts__outcome {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.charts__outcome--strike { color: var(--chart-strike); }
+.charts__outcome--ball { color: var(--chart-ball); }
+
+/* 色點、球種、球數、比例 */
+.charts__tooltip-pitch {
+    display: grid;
+    grid-template-columns: 10px minmax(6rem, 1fr) 2rem 3.2rem;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.36rem;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.charts__tooltip-pitch .charts__swatch {
+    width: 9px;
+    height: 9px;
+    box-shadow: none;
+}
+
+.charts__tooltip-pitch span:first-of-type {
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}

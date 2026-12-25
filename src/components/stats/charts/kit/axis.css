@@ -1,0 +1,60 @@
+/* 格線與文字；變體是 axis.js 的 kind。SVG 內的字級隨圖縮放，所以用 px */
+.charts__grid {
+    stroke: rgb(var(--primary-rgb) / 0.08);
+    stroke-width: 1.2;
+}
+
+.charts__grid--zero {
+    stroke: rgb(var(--primary-rgb) / 0.42);
+    stroke-width: 2.1;
+}
+
+/* 穿過各色橫條時仍要清楚 */
+.charts__grid--front {
+    stroke: rgb(var(--primary-rgb) / 0.72);
+    stroke-width: 2.1;
+}
+
+.charts__grid--zero-dashed {
+    stroke: rgb(var(--primary-rgb) / 0.18);
+    stroke-width: 2.1;
+    stroke-dasharray: 10 9;
+}
+
+.charts__text {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    dominant-baseline: middle;
+    fill: var(--text-1);
+}
+
+.charts__text--tick,
+.charts__text--tick-end {
+    font-size: 14px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--text-2);
+}
+
+.charts__text--tick-end,
+.charts__text--value-end,
+.charts__text--row {
+    text-anchor: end;
+}
+
+.charts__text--row {
+    font-weight: 700;
+}
+
+.charts__text--axis,
+.charts__text--hand {
+    text-anchor: middle;
+    dominant-baseline: auto;
+}
+
+.charts__text--hand {
+    font-style: italic;
+    fill: var(--text-2);
+}

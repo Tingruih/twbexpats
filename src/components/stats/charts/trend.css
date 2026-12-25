@@ -1,0 +1,31 @@
+/* 圖例在圖的上方 */
+[data-chart="trend"] .charts__legend {
+    line-height: normal;
+}
+
+@media (--desktop) {
+    [data-chart="trend"] .charts__legend {
+        gap: 0.6rem 2rem;
+        margin: 0 0 1rem;
+        font-size: 0.95rem;
+    }
+}
+
+@media (--mobile) {
+    [data-chart="trend"] .charts__legend {
+        margin: 0 0 12px;
+    }
+}
+
+[data-chart="trend"] .charts__legend-item {
+    gap: 0.5rem;
+}
+
+@media (--mobile) {
+    /* 圖以固定高度填滿寬度，不照桌機的寬高比縮小 */
+    .charts__trend {
+        position: relative;
+        height: 260px;
+        margin-right: -4px;
+    }
+}

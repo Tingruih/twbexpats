@@ -15,7 +15,7 @@ export function gridLine(x1, y1, x2, y2, kind = "") {
     return `<line class="charts__grid${kind && ` charts__grid--${kind}`}" ${points.join(" ")}/>`;
 }
 
-/** 文字（SVG），內容會轉義；kind 對應 charts.css 的 charts__text--*。 */
+/** 文字（SVG），內容會轉義；kind 對應 axis.css 的 charts__text--*。 */
 export function label(x, y, text, kind) {
     return `<text class="charts__text charts__text--${kind}" x="${Number(x).toFixed(1)}" y="${Number(y).toFixed(1)}">${escapeHtml(text)}</text>`;
 }

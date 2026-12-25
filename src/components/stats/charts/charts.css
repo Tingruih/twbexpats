@@ -1,8 +1,20 @@
 .charts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.45rem 1.35rem;
     align-items: start;
+}
+
+@media (--desktop) {
+    .charts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.45rem 1.35rem;
+    }
+}
+
+@media (--mobile) {
+    .charts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
 }
 
 .charts__item {
@@ -14,17 +26,32 @@
     grid-column: auto;
 }
 
-/* 與上方並排的小圖之間多留一點 */
-[data-chart="plinko"] {
-    margin-top: 0.2rem;
+@media (--mobile) {
+    /* 只加在前面還有可見圖表的：這個角色沒有的圖是隱藏的，仍在 DOM 裡，不能用 + */
+    .charts__item:not([hidden]) ~ .charts__item {
+        padding-top: 28px;
+        border-top: 1px solid var(--line-strong);
+    }
 }
 
 .charts__title {
-    margin: 0 0 0.3rem;
-    font-size: 1.05rem;
-    font-weight: 700;
     letter-spacing: 0;
-    text-align: center;
+}
+
+@media (--desktop) {
+    .charts__title {
+        margin: 0 0 0.3rem;
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-align: center;
+    }
+}
+
+@media (--mobile) {
+    .charts__title {
+        margin: 0 0 10px;
+        font-size: var(--text-body);
+    }
 }
 
 /* 提示框的定位基準 */
@@ -37,333 +64,4 @@
     width: 100%;
     height: auto;
     overflow: visible;
-}
-
-/* ── 座標軸與文字（SVG 內的字級隨圖縮放，所以用 px）── */
-
-.charts__grid {
-    stroke: rgb(var(--primary-rgb) / 0.08);
-    stroke-width: 1.2;
-}
-
-.charts__grid--zero {
-    stroke: rgb(var(--primary-rgb) / 0.42);
-    stroke-width: 2.1;
-}
-
-/* 穿過各色橫條時仍要清楚 */
-.charts__grid--front {
-    stroke: rgb(var(--primary-rgb) / 0.72);
-    stroke-width: 2.1;
-}
-
-.charts__grid--zero-dashed {
-    stroke: rgb(var(--primary-rgb) / 0.18);
-    stroke-width: 2.1;
-    stroke-dasharray: 10 9;
-}
-
-.charts__text {
-    font-family: var(--font);
-    font-size: 16px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    dominant-baseline: middle;
-    fill: var(--text-1);
-}
-
-.charts__text--tick,
-.charts__text--tick-end {
-    font-size: 14px;
-    font-weight: 700;
-    text-anchor: middle;
-    fill: var(--text-2);
-}
-
-.charts__text--tick-end,
-.charts__text--value-end,
-.charts__text--row {
-    text-anchor: end;
-}
-
-.charts__text--row {
-    font-weight: 700;
-}
-
-.charts__text--axis,
-.charts__text--hand {
-    text-anchor: middle;
-    dominant-baseline: auto;
-}
-
-.charts__text--hand {
-    font-style: italic;
-    fill: var(--text-2);
-}
-
-.charts__bar {
-    shape-rendering: crispEdges;
-}
-
-.charts__point {
-    cursor: pointer;
-    stroke: rgb(var(--primary-rgb) / 0.34);
-    stroke-width: 1.35;
-    opacity: 0.82;
-    transition: r 0.12s ease, opacity 0.12s ease;
-}
-
-.charts__point:hover {
-    r: 6.2;
-    opacity: 1;
-}
-
-/* ── 圖例；--color 由 kit/legend.js 帶入 ── */
-
-.charts__legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.72rem 1.2rem;
-    margin-top: 0.1rem;
-    font-size: 0.86rem;
-    font-weight: 700;
-    line-height: 1.35;
-}
-
-.charts__legend--upper {
-    gap: 0.7rem 1.18rem;
-    margin-top: 0.35rem;
-    font-size: 0.84rem;
-    text-transform: uppercase;
-}
-
-.charts__legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.36rem;
-    white-space: nowrap;
-}
-
-.charts__legend--upper .charts__legend-item {
-    gap: 0.28rem;
-}
-
-.charts__swatch {
-    flex: 0 0 auto;
-    width: 11px;
-    height: 11px;
-    background: var(--color);
-}
-
-.charts__swatch--dot {
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.22);
-}
-
-.charts__swatch--square {
-    width: 13px;
-    height: 13px;
-    border-radius: 2px;
-}
-
-.charts__swatch--line,
-.charts__swatch--dashed {
-    width: 22px;
-    height: 0;
-    background: none;
-    border-top: 1.5px solid var(--color);
-}
-
-.charts__swatch--dashed {
-    border-top-style: dashed;
-}
-
-[data-chart="trend"] .charts__legend {
-    gap: 0.6rem 2rem;
-    margin: 0 0 1rem;
-    font-size: 0.95rem;
-    line-height: normal;
-}
-
-[data-chart="trend"] .charts__legend-item {
-    gap: 0.5rem;
-}
-
-/* ── 逐球數分布圖 ── */
-
-.charts__splits {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
-    align-items: start;
-    max-width: 980px;
-    margin: 0 auto;
-}
-
-.charts__split {
-    min-width: 0;
-}
-
-.charts__split h4 {
-    margin: 0.65rem 0 0;
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0;
-    text-align: center;
-}
-
-.charts__split h4 span {
-    font-weight: 500;
-    color: var(--text-2);
-}
-
-.charts__edge {
-    stroke: rgb(var(--primary-rgb) / 0.34);
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-}
-
-/* 透明的感應範圍，比看得到的線與點大，容易移到上面 */
-.charts__edge-hit {
-    cursor: pointer;
-    fill: none;
-    pointer-events: stroke;
-    stroke: transparent;
-    vector-effect: non-scaling-stroke;
-}
-
-.charts__node-hit {
-    cursor: pointer;
-    fill: transparent;
-    pointer-events: all;
-}
-
-.charts__ring {
-    fill: none;
-    stroke: rgb(var(--primary-rgb) / 0.16);
-}
-
-.charts__ring--empty {
-    stroke: rgb(var(--primary-rgb) / 0.22);
-}
-
-/* 與面板同色，遮住底下的連線 */
-.charts__node {
-    fill: var(--card-bg);
-}
-
-.charts__count,
-.charts__share {
-    font-family: var(--font);
-    font-size: 12px;
-    font-weight: 800;
-    text-anchor: middle;
-    dominant-baseline: middle;
-    fill: var(--chart-count);
-}
-
-.charts__count--empty {
-    fill: var(--chart-count-empty);
-}
-
-.charts__share {
-    font-variant-numeric: tabular-nums;
-    dominant-baseline: central;
-    fill: var(--text-1);
-}
-
-/* ── 提示框 ── */
-
-.charts__tooltip {
-    position: absolute;
-    z-index: 7;
-    min-width: 150px;
-    max-width: min(260px, calc(100% - 1rem));
-    padding: 0.7rem 0.8rem;
-    background: var(--chart-tooltip-bg);
-    border: 1px solid rgb(var(--primary-rgb) / 0.06);
-    border-radius: 8px;
-    box-shadow: 0 20px 42px var(--chart-tooltip-shadow);
-    backdrop-filter: blur(4px);
-    pointer-events: none;
-}
-
-.charts__tooltip-title {
-    margin-bottom: 0.48rem;
-    font-size: 1rem;
-    font-weight: 800;
-    line-height: 1.2;
-}
-
-.charts__tooltip-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    min-height: 1.35rem;
-    font-size: 0.84rem;
-    font-weight: 650;
-    color: rgb(var(--primary-rgb) / 0.78);
-}
-
-.charts__tooltip-row strong {
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-1);
-}
-
-.charts__tooltip-head {
-    display: flex;
-    align-items: baseline;
-    gap: 0.25rem;
-    margin-bottom: 0.55rem;
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.2;
-    color: rgb(var(--primary-rgb) / 0.78);
-}
-
-.charts__tooltip-head strong {
-    font-size: 1rem;
-    font-weight: 800;
-    color: var(--text-1);
-}
-
-.charts__tooltip-head--stacked {
-    display: grid;
-    gap: 0.22rem;
-}
-
-.charts__outcome {
-    font-size: 1rem;
-    font-weight: 800;
-}
-
-.charts__outcome--strike { color: var(--chart-strike); }
-.charts__outcome--ball { color: var(--chart-ball); }
-
-/* 色點、球種、球數、比例 */
-.charts__tooltip-pitch {
-    display: grid;
-    grid-template-columns: 10px minmax(6rem, 1fr) 2rem 3.2rem;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 1.36rem;
-    font-size: 0.84rem;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-
-.charts__tooltip-pitch .charts__swatch {
-    width: 9px;
-    height: 9px;
-    box-shadow: none;
-}
-
-.charts__tooltip-pitch span:first-of-type {
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
 }

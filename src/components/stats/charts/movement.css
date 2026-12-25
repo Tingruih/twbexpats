@@ -1,0 +1,12 @@
+.charts__point {
+    cursor: pointer;
+    stroke: rgb(var(--primary-rgb) / 0.34);
+    stroke-width: 1.35;
+    opacity: 0.82;
+    transition: r 0.12s ease, opacity 0.12s ease;
+}
+
+.charts__point:hover {
+    r: 6.2;
+    opacity: 1;
+}

@@ -1,0 +1,78 @@
+.charts__legend {
+    display: flex;
+    flex-wrap: wrap;
+    line-height: 1.35;
+}
+
+@media (--desktop) {
+    .charts__legend {
+        justify-content: center;
+        gap: 0.72rem 1.2rem;
+        margin-top: 0.1rem;
+        font-size: 0.86rem;
+        font-weight: 700;
+    }
+}
+
+@media (--mobile) {
+    .charts__legend {
+        gap: 6px 16px;
+        margin-top: 12px;
+        font-size: var(--text-label);
+        font-weight: 500;
+    }
+}
+
+.charts__legend--upper {
+    text-transform: uppercase;
+}
+
+@media (--desktop) {
+    .charts__legend--upper {
+        gap: 0.7rem 1.18rem;
+        margin-top: 0.35rem;
+        font-size: 0.84rem;
+    }
+}
+
+.charts__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    white-space: nowrap;
+}
+
+.charts__legend--upper .charts__legend-item {
+    gap: 0.28rem;
+}
+
+/* --color 由 legend.js 帶入 */
+.charts__swatch {
+    flex: 0 0 auto;
+    width: 11px;
+    height: 11px;
+    background: var(--color);
+}
+
+.charts__swatch--dot {
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.22);
+}
+
+.charts__swatch--square {
+    width: 13px;
+    height: 13px;
+    border-radius: 2px;
+}
+
+.charts__swatch--line,
+.charts__swatch--dashed {
+    width: 22px;
+    height: 0;
+    background: none;
+    border-top: 1.5px solid var(--color);
+}
+
+.charts__swatch--dashed {
+    border-top-style: dashed;
+}
