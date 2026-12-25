@@ -38,3 +38,24 @@ export function slide(el, open) {
         el.hidden = !open;
     };
 }
+
+/**
+ * 執行 change 改變版面，並讓 elements 從舊位置滑到新位置；前後都不在畫面上的不動。
+ * 用在位置由 order、外距或 DOM 順序決定的情況，這些無法用 CSS 轉場。
+ */
+export function moveWith(elements, change, duration) {
+    if (reduceMotion()) {
+        change();
+        return;
+    }
+    const before = elements.map((el) => el.getBoundingClientRect());
+    change();
+    const easing = glide();
+    const inView = ({ top, bottom }) => bottom > 0 && top < innerHeight;
+    elements.forEach((el, index) => {
+        const [from, to] = [before[index], el.getBoundingClientRect()];
+        const [x, y] = [from.left - to.left, from.top - to.top];
+        if ((!x && !y) || !(inView(from) || inView(to))) return;
+        el.animate({ transform: [`translate(${x}px, ${y}px)`, "none"] }, { duration, easing });
+    });
+}

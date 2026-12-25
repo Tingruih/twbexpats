@@ -1,6 +1,6 @@
 /**
  * 圖表：收到 charts-update 事件時，畫出目前層級的每張圖。
- * 每張圖是一支 <name>.js，只實作 render(el, data, options)，回傳清理函式：
+ * 每張圖是一支 <name>.js，只實作 render(el, data, options)；需要清理時回傳清理函式：
  *   data     該層級、該圖表的資料
  *   options  {compact, field}；compact 為手機尺寸，field 是「數據」選單選到的欄位
  * 需要外部套件的圖另外匯出 loadLibrary()。

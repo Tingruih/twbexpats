@@ -17,6 +17,6 @@ export function mount(root) {
         if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) input.blur();
     });
 
-    // 瀏覽器回到上一頁時會還原輸入的文字
+    // 這支模組載入前就已經輸入
     if (input.value) search();
 }

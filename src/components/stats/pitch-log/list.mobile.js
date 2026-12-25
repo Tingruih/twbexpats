@@ -10,7 +10,6 @@ import { escapeHtml } from "../../../core/dom.js";
 import { ballCount, fieldLabel, fieldText } from "../../../core/baseball/pitch-fields.js";
 import { RESULT_ZH } from "../../../core/baseball/pitch-results.js";
 import { pitchClass, pitchInfo, pitchName } from "../../../core/baseball/pitch-types.js";
-import { videoAttributes } from "../pitch-video/pitch-video.js";
 import { videoButton } from "../pitch-video/pitch-video.mobile.js";
 import { zoneSvg } from "./zone.mobile.js";
 
@@ -34,7 +33,7 @@ function plateAppearances(pitches) {
 export function detailHtml(pitch) {
     const stats = DETAIL_KEYS.filter((key) => pitch[key] != null)
         .map((key) => `<div><dt>${fieldLabel(key)}</dt><dd>${fieldText(key, pitch)}</dd></div>`);
-    const video = videoButton(videoAttributes(pitch));
+    const video = videoButton(pitch);
     const zone = pitch.location ? zoneSvg(pitch) : "";
     const list = stats.length ? `<dl>${stats.join("")}</dl>` : "";
     return zone || list || video ? `${zone}<div>${list}${video}</div>` : "";

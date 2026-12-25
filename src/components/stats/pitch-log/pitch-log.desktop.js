@@ -13,16 +13,15 @@ function logOf(item) {
     return item?.querySelector(".pitch-log[data-src]");
 }
 
-/** 收合後再展開時沿用已畫好的表格；data-state 記住每一場載入到哪裡。 */
+/** 每場只載入一次，收合後再展開時沿用；有 data-loaded 代表載入中或已畫好。 */
 async function render(log) {
-    if (log.dataset.state) return;
-    log.dataset.state = "loading";
+    if ("loaded" in log.dataset) return;
+    log.dataset.loaded = "";
     const drawn = await showPitches(log, log.dataset.src, (pitches) => {
         log.innerHTML = buildTable(pitches);
         mountAll(log);
-    }, { compact: true, onRetry: () => render(log) });
-    if (drawn) log.dataset.state = "done";
-    else delete log.dataset.state;
+    }, { onRetry: () => render(log) });
+    if (!drawn) delete log.dataset.loaded;
 }
 
 export function mount(root) {

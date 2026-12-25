@@ -64,5 +64,4 @@ export function render(el, data, { compact }) {
         <g transform="rotate(-90 ${axisX} ${middle})">${label(axisX, middle, "Induced Vertical Break (in)", "axis")}</g></svg>
         ${legend(data.pitch_types.map(({ type }) => ({ color: pitchColor(type), text: pitchName(type) })))}</div>`;
     attachTooltip(el.firstElementChild, ".charts__point", ({ dataset }) => tooltipHtml(points[dataset.index]));
-    return () => {};
 }

@@ -61,7 +61,7 @@ const CELLS = {
 
 export function buildTable(pitches) {
     // 影片只有 MLB 的比賽才有，沒有任何影片時不顯示這一欄
-    const hasVideo = pitches.some((pitch) => pitch.video || pitch.play_id);
+    const hasVideo = pitches.some((pitch) => videoAttributes(pitch));
     const fields = PITCH_FIELDS.filter((field) => field.key !== "video" || hasVideo);
     const rows = pitches.map((pitch, index) => {
         const cells = fields.map((field) => {

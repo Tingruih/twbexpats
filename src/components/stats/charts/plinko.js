@@ -102,5 +102,4 @@ export function render(el, data) {
         if (dataset.count) return nodeTooltip(split.nodes.find((node) => node.count === dataset.count));
         return edgeTooltip(split.edges.find((edge) => edge.from === dataset.from && edge.to === dataset.to));
     });
-    return () => {};
 }

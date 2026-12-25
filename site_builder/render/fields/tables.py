@@ -108,7 +108,7 @@ class Rows:
         ``rows`` 是 ``views.rows.Row`` 的清單。
         """
         return [
-            max(len(f.label), *(len(f.text(row.values)) for row in rows)) * _CHAR_WIDTH + _COLUMN_GAP
+            max(map(len, (f.label, *(f.text(row.values) for row in rows)))) * _CHAR_WIDTH + _COLUMN_GAP
             for f in self.main
         ]
 

@@ -11,10 +11,10 @@ export function prefetch(src) {
  * 抓一場的逐球資料，交給 draw(pitches) 畫進 el。下載或畫圖失敗時在 el 顯示重試按鈕，按下時呼叫 onRetry。
  * isCurrent() 為 false 代表使用者已經改看別場，不再更新畫面。回傳是否畫成功。
  */
-export async function showPitches(el, src, draw, { onRetry, compact = false, isCurrent = () => true }) {
+export async function showPitches(el, src, draw, { onRetry, isCurrent = () => true }) {
     // 已預先下載完成時這個計時器會先被取消，不會閃過載入中
     const timer = setTimeout(() => {
-        if (isCurrent()) el.replaceChildren(createStatus("載入逐球資料中", { compact }));
+        if (isCurrent()) el.replaceChildren(createStatus("載入逐球資料中", { compact: true }));
     }, LOADING_DELAY);
     try {
         const pitches = await fetchJson(src);
@@ -22,7 +22,7 @@ export async function showPitches(el, src, draw, { onRetry, compact = false, isC
         draw(pitches);
         return true;
     } catch {
-        if (isCurrent()) el.replaceChildren(createStatus("逐球資料載入失敗", { compact, onRetry }));
+        if (isCurrent()) el.replaceChildren(createStatus("逐球資料載入失敗", { compact: true, onRetry }));
         return false;
     } finally {
         clearTimeout(timer);

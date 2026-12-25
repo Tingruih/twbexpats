@@ -190,7 +190,7 @@
     overflow: hidden;
     font-size: var(--text-note);
     font-weight: 400;
-    line-height: 14px;      /* 整數，表格內容的高度才不會有小數（原因見 .stat-matrix__head） */
+    line-height: 14px;      /* 整數，表格內容的高度才不會有小數（原因見 sticky-head.mobile.css） */
     white-space: normal;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;

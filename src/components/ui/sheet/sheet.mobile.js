@@ -4,7 +4,6 @@
  * 面板內容可以捲動時，在標題列加上 data-sheet-handle，只有那裡能拖。
  */
 import { closeOnDesktop } from "../../../core/popover.mobile.js";
-import { state } from "../../../core/state.js";
 
 const CLOSE_DISTANCE = 0.35;    // 拖超過面板高度的這個比例就關閉
 const CLOSE_SPEED = 0.5;        // 或放開時每毫秒超過這麼多 px（快速往下甩）
@@ -15,7 +14,6 @@ export function mount(root) {
     let drag = null;
 
     root.addEventListener("pointerdown", (event) => {
-        if (state.layout !== "mobile") return;
         // 看位置而不看點到哪個元素：把手（::before）與面板上方變暗的部分（::after）都屬於 root，
         // 前者要能拖，後者不行
         const handle = root.querySelector("[data-sheet-handle]") ?? root;

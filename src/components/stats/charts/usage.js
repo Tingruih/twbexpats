@@ -61,5 +61,4 @@ export function render(el, { L: left, R: right }, { compact }) {
         ${label(center - half / 2, height - 16, `vs LHH (${total(left)})`, "hand")}
         ${label(center + half / 2, height - 16, `vs RHH (${total(right)})`, "hand")}
         ${gridLine(center, MARGIN.top, center, axisEnd, "front")}</svg>`;
-    return () => {};
 }

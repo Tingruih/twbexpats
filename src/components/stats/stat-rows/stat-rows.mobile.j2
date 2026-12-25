@@ -1,7 +1,8 @@
 {# 手機的逐筆清單：一列一筆，欄名只在最上面出現一次；點一列看其餘數據。
    spec 是 fields.tables.Table（mobile 為 Rows），rows 是 views.rows.Row 的清單。
 
-   預設在原地展開。內容多到原地放不下時傳 panel：點一列要啟動的零件名稱，由它打開面板 #}
+   預設在原地展開。內容多到原地放不下時傳 panel：點一列要啟動的零件名稱，由它打開面板。
+   每一列的 data-src 是 pitch_log_url，目前只有逐球紀錄（pitch-log）用得到 #}
 {% import 'components/ui/tag/tag.j2' as tags %}
 
 {% macro _text(f, values) -%}

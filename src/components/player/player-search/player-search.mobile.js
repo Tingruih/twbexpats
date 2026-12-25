@@ -1,5 +1,5 @@
 /** 手機的搜尋模式：點放大鏡展開輸入框，取消或 Escape 收合並清除關鍵字。篩選在 player-search.js。 */
-import { glide, reduceMotion } from "../../../core/motion.js";
+import { moveWith } from "../../../core/motion.js";
 import { onChange } from "../../../core/state.js";
 
 const OPEN = "player-search--open";
@@ -9,18 +9,9 @@ export function mount(root) {
     const trigger = root.querySelector(".player-search__trigger");
     const lead = root.querySelector(".player-search__lead");
 
-    /**
-     * 放大鏡的位置由 order 與 margin 決定，這兩個屬性無法平順過渡。
-     * 所以先讓版面直接到位，再以 transform 從舊位置動到新位置。
-     */
     function setOpen(open) {
-        const before = trigger.getBoundingClientRect();
-        root.classList.toggle(OPEN, open);
-        const after = trigger.getBoundingClientRect();
-        if (!reduceMotion()) {
-            const move = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
-            trigger.animate({ transform: [move, "none"] }, { duration: 320, easing: glide() });
-        }
+        // 放大鏡的位置由 order 與 margin 決定，這兩個屬性無法平順過渡
+        moveWith([trigger], () => root.classList.toggle(OPEN, open), 320);
         trigger.setAttribute("aria-expanded", String(open));
         // 收合只是視覺上看不見，還要移出 Tab 順序
         trigger.tabIndex = open ? -1 : 0;
