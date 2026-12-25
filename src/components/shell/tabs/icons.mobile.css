@@ -1,49 +1,4 @@
-/* 分頁導覽固定在畫面底部。選取只用一種標示：變亮並填滿 */
-.tabs {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 30;
-    gap: 0;
-    padding: 0 4px env(safe-area-inset-bottom);
-    background: rgb(var(--bg-rgb) / 0.96);
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    backdrop-filter: blur(20px) saturate(1.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-    transition: transform 0.35s var(--glide);
-}
-
-/* 往下捲時收起，把畫面留給數據 */
-.tabs--hidden {
-    transform: translateY(100%);
-}
-
-.tabs__button,
-.tabs__button:hover,
-.tabs__button[aria-current] {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    min-height: 54px;
-    padding: 0;
-    font-size: clamp(10px, 2.8vw, 11px);
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--text-3);
-    background: none;
-    border: 0;
-    box-shadow: none;
-    transition: color 0.2s;
-}
-
-.tabs__button[aria-current] {
-    color: var(--text-1);
-}
-
-/* ── icon：未選取是線條，選取時填滿 ── */
+/* 分頁圖示。未選取是線條，選取時填滿 */
 
 .tabs__button .tab-icon {
     display: block;
@@ -103,7 +58,7 @@
     stroke: var(--bg);
 }
 
-/* ── 點選時每個圖案動一次；--tapped 由 tabs.js 加上，開啟頁面時不播 ── */
+/* ── 點選時每個圖案動一次；tabs--tapped 由 tabs.js 加上，開啟頁面時不播 ── */
 
 .tab-icon__move {
     transform-box: fill-box;
