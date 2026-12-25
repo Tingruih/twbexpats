@@ -5,12 +5,9 @@
  *   點年度     同年多筆時展開各隊或各層級的欄
  */
 import { reduceMotion, slide } from "../../../core/motion.js";
+import { BAR_HEIGHT, PLOT_HEIGHT, barSvg, lineSvg } from "./plot.mobile.js";
 
 const SUB = "stat-matrix__sub";
-const PLOT_HEIGHT = 56;
-const PLOT_PADDING = 10;
-const BAR_WIDTH = 22;
-const BAR_HEIGHT = 42;      // 左側說明三行的高度（.stat-matrix__scale 的行高 14px）；長條沒有端點的圓圈，不必留白
 const EXPAND_MS = 340;     // 欄寬動畫的時間（stat-matrix.mobile.css 的 width），多留一格
 
 /** 「24.6%」→ 24.6；「-」、空白、「5-3」不是單一數值，回傳 null。 */
@@ -25,29 +22,6 @@ function textCenter(el) {
     range.selectNodeContents(el);
     const { left, width } = range.getBoundingClientRect();
     return left + width / 2;
-}
-
-function lineSvg(points) {
-    const values = points.map(({ value }) => value);
-    const [min, max] = [Math.min(...values), Math.max(...values)];
-    const usable = PLOT_HEIGHT - PLOT_PADDING * 2;
-    // 每年都一樣時畫在中間
-    const y = (value) => PLOT_PADDING + (max === min ? 0.5 : (max - value) / (max - min)) * usable;
-    const path = points.map(({ x, value }, index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y(value).toFixed(1)}`);
-    return `<path pathLength="1" d="${path.join("")}"/>`
-        + points.map(({ x, value }) => `<circle cx="${x.toFixed(1)}" cy="${y(value).toFixed(1)}" r="3.2"/>`).join("");
-}
-
-/** 長條一律從 0 開始；位移有正有負，負值往下畫。 */
-function barSvg(points) {
-    const values = points.map(({ value }) => value);
-    const [min, max] = [Math.min(0, ...values), Math.max(0, ...values)];
-    const y = (value) => ((max - value) / (max - min || 1)) * BAR_HEIGHT;
-    return points.map(({ x, value, color }) => {
-        const top = Math.min(y(value), y(0));
-        const height = Math.max(1.5, Math.abs(y(value) - y(0)));
-        return `<rect x="${(x - BAR_WIDTH / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${BAR_WIDTH}" height="${height.toFixed(1)}" rx="3" fill="${color}" style="--zero: ${y(0).toFixed(1)}px"/>`;
-    }).join("");
 }
 
 export function mount(root) {
@@ -262,8 +236,8 @@ export function mount(root) {
         const open = button.getAttribute("aria-expanded") !== "true";
         button.setAttribute("aria-expanded", String(open));
         const subs = [...root.querySelectorAll(`.${SUB}[data-group="${button.dataset.group}"]`)];
-        for (const el of subs) el.classList.toggle(`${SUB}--open`, open);
-        root.style.setProperty("--columns", heads.length + head.querySelectorAll(`.${SUB}--open`).length);
+        for (const el of subs) el.classList.toggle("stat-matrix__sub--open", open);
+        root.style.setProperty("--columns", heads.length + head.querySelectorAll(".stat-matrix__sub--open").length);
         target = open ? subs[0] : button;
         expandUntil = performance.now() + (reduceMotion() ? 0 : EXPAND_MS);
         requestAnimationFrame(follow);
