@@ -7,7 +7,8 @@ import { onChange, state } from "./state.js";
  */
 const ROTATE_BACK = 600;
 
-function hasFullscreenVideo(container) {
+/** container 裡有沒有正在全螢幕播放的影片。 */
+export function hasFullscreenVideo(container) {
     // iPhone 不支援 fullscreenElement，全螢幕的狀態在影片自己身上
     return container.contains(document.fullscreenElement)
         || [...container.querySelectorAll("video")].some((video) => video.webkitDisplayingFullscreen);

@@ -61,6 +61,12 @@ a {
         -webkit-tap-highlight-color: transparent;
     }
 
+    /* 捲軸的寬度一直保留：下面鎖住捲動時捲軸會消失，沒有保留的話整頁往右移，選單鈕打開前後
+       就不在同一個位置。手機的捲軸浮在內容上，不佔寬度，不受影響 */
+    html {
+        scrollbar-gutter: stable;
+    }
+
     /* 選單或面板打開時，後面的頁面不跟著捲動 */
     html:has([popover]:popover-open) {
         overflow: hidden;

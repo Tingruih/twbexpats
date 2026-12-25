@@ -9,18 +9,24 @@
     transition: var(--ease);
 }
 
+/* 小按鈕的高度必須是整數：有小數時，Safari 變色後少重畫最底下一排像素，留下切換前的顏色。
+   28px 是偶數，在 player-search 裡上下置中時位置才不會落在半個像素上 */
+.button:not(.button--wide, .button--large) {
+    padding-block: 5px;
+    font-size: 13px;
+    line-height: 16px;
+}
+
 @media (--desktop) {
-    .button {
-        padding: 0.3rem 0.8rem;
-        font-size: 0.82rem;
+    .button:not(.button--wide, .button--large) {
+        padding-inline: 13px;
     }
 }
 
 @media (--mobile) {
     .button:not(.button--wide, .button--large) {
         position: relative;
-        padding: 0.3rem 0.65rem;
-        font-size: 0.78rem;
+        padding-inline: 10px;
         white-space: nowrap;
     }
 

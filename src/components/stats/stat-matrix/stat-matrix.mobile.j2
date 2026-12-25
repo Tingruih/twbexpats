@@ -17,11 +17,11 @@
 {% endfor %}
 {%- endmacro %}
 
-{# 缺值（types.MISSING）與百分比符號各有較暗的樣式 #}
-{% macro _cell(text, group=none) -%}
+{# 缺值（types.MISSING）與百分比符號各有較暗的樣式。clamp：文字最多兩行 #}
+{% macro _cell(text, group=none, clamp=false) -%}
 {% set classes = (['stat-matrix__sub'] if group is not none else []) + (['stat-matrix__none'] if text == '-' else []) %}
 <span{% if classes %} class="{{ classes|join(' ') }}"{% endif %} role="cell"{% if group is not none %} data-group="{{ group }}"{% endif %}>
-    {%- if text.endswith('%') %}{{ text[:-1] }}<small>%</small>{% else %}{{ text }}{% endif -%}
+    {%- if clamp %}<span class="stat-matrix__clamp">{{ text }}</span>{% elif text.endswith('%') %}{{ text[:-1] }}<small>%</small>{% else %}{{ text }}{% endif -%}
 </span>
 {%- endmacro %}
 
@@ -30,8 +30,8 @@
     <span class="stat-matrix__label" role="rowheader">{% if variant == 'text' %}{{ field.label }}{% else %}<button type="button" aria-expanded="false">{{ field.label }}</button>{% endif %}</span>
     {% for column in columns %}
     {% set group = loop.index0 %}
-    {% for detail in column.details %}{{ _cell(field.text(detail.values), group) }}{% endfor %}
-    {{ _cell('多隊' if variant == 'text' and column.details else field.text(column.values)) }}
+    {% for detail in column.details %}{{ _cell(field.text(detail.values), group, clamp=variant == 'text') }}{% endfor %}
+    {{ _cell('多隊' if variant == 'text' and column.details else field.text(column.values), clamp=variant == 'text') }}
     {% endfor %}
 </div>
 {%- endmacro %}

@@ -184,15 +184,20 @@
 }
 
 .stat-matrix__row--text > span:not(.stat-matrix__label) {
-    display: -webkit-box;
     margin-block: 7px;
     padding-left: 4px;
-    overflow: hidden;
     font-size: var(--text-note);
     font-weight: 400;
     line-height: 14px;      /* 整數，表格內容的高度才不會有小數（原因見 sticky-head.mobile.css） */
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+/* 截成兩行的 -webkit-box 不可直接寫在儲存格上：Safari 計算 max-content 時不理會它的 width: 0，
+   收合的各隊仍以隊名全長計入，__track 被撐寬，一打開只看得到右側的空白 */
+.stat-matrix__clamp {
+    display: -webkit-box;
+    overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
 }

@@ -5,17 +5,12 @@
 import { slide } from "../../../core/motion.js";
 import { mountAll } from "../../../core/mount.js";
 import { createStatus } from "../../ui/status/status.js";
-import { playVideo, prepareVideo } from "../pitch-video/pitch-video.mobile.js";
+import { playVideo, prepareVideo, stopVideos } from "../pitch-video/pitch-video.mobile.js";
 import { detailHtml, hasTracking, logHtml } from "./list.mobile.js";
 import { prefetch, showPitches } from "./load.js";
 
 let sheet = null;       // 所有年份的清單共用一個，第一次打開時才建立
 let pitches = [];       // 面板目前顯示的比賽
-
-/** 沒有進全螢幕、留在原地播放的影片，收合或關閉面板後不可繼續出聲。 */
-function pauseVideos(container) {
-    container.querySelectorAll("video").forEach((video) => video.pause());
-}
 
 function togglePitch(button) {
     const open = button.getAttribute("aria-expanded") !== "true";
@@ -28,7 +23,7 @@ function togglePitch(button) {
         button.after(detail);
         prepareVideo(detail);
     }
-    if (!open) pauseVideos(detail);
+    if (!open) stopVideos(detail);
     button.setAttribute("aria-expanded", String(open));
     slide(detail, open);
 }
@@ -49,7 +44,7 @@ function createSheet() {
         else playVideo(target);
     });
     el.addEventListener("toggle", ({ newState }) => {
-        if (newState === "closed") pauseVideos(el);
+        if (newState === "closed") stopVideos(el);
     });
     document.body.append(el);
     mountAll(el);

@@ -49,7 +49,7 @@
 | `charts` | 圖表外框與繪製 | `charts(items)`；收到 `charts-update` 時畫圖，見第 6 節 |
 | `pitch-log` | 逐球紀錄。桌機在比賽表格內展開；手機是底部面板，含該場數據、依打席分組的清單、進壘位置 | 桌機：比賽清單加 `data-component="collapse pitch-log"`，每場放 `<div class="pitch-log" data-src="網址">`。手機：`stat-rows` 傳 `panel='pitch-log'` |
 | `pitch-mix` | 各球數配球比例：桌機是表格，手機是色條 | 桌機 `render(usage, field, legend=none)`、手機 `render(usage, label='type')` |
-| `pitch-video` | 逐球影片：桌機是視窗，手機直接進全螢幕 | JS：`videoAttributes(pitch)` 是播放按鈕的 `data-*` 屬性，沒有影片時是空字串；`findVideo(button.dataset)` 回傳網址，沒有影片時是 `null`。桌機 `openVideo(button.dataset)`；手機 `videoButton(pitch)`、`prepareVideo(container)`、`playVideo(點擊的元素)` |
+| `pitch-video` | 逐球影片：桌機是視窗，手機直接進全螢幕 | JS：`videoAttributes(pitch)` 是播放按鈕的 `data-*` 屬性，沒有影片時是空字串；`findVideo(button.dataset)` 回傳網址，沒有影片時是 `null`。桌機 `openVideo(button.dataset)`；手機 `videoButton(pitch)`、`prepareVideo(container)`、`playVideo(點擊的元素)`、`stopVideos(container)`（收合或關閉時呼叫）；載入中只有按鈕顯示「影片載入中」，載入完直接進全螢幕 |
 | `stat-matrix` | 手機翻轉表：一列一項數據，一欄一個年度或球種。點一列看走勢與說明（一次只展開一列），點「N隊」展開該年各隊 | `render(spec, columns)`，`spec.mobile` 為 `Matrix`；`spec.by_year` 的資料先經過 `views/rows.py::year_columns` |
 | `stat-rows` | 手機逐筆清單：筆數很多時用（比賽、守備），一列一筆 | `render(spec, rows, panel='')`，`spec.mobile` 為 `Rows`；`panel` 是點一列要啟動的零件，空字串時原地展開 |
 | `stat-strip` | 一排「數值＋標籤」 | `strip(fields, values, variant='', note=none, hint='')`，variant `boxed`、`card` |
@@ -70,7 +70,7 @@
 | 零件 | 用途 | 呼叫方式 |
 |---|---|---|
 | `block` | 載入內容、換年份、換裝置、載入狀態 | 由 `render/parts.py` 輸出，不直接呼叫 |
-| `menu` | 網站選單：桌機是頁首的連結，手機由頁首往下展開（同一份 HTML，開關用瀏覽器的 popover，JS 只在換成桌機版面時關閉它） | `menu(groups, active, page_url, updated)`，由 `site-header` 使用 |
+| `menu` | 網站選單：桌機是頁首的連結，手機由頁首往下展開（同一份 HTML，開關用瀏覽器的 popover，JS 只在換成桌機版面時關閉它）。手機面板最下方是更新時間與作者連結 | `menu(groups, active, page_url, updated)`，由 `site-header` 使用 |
 | `page-message` | 整頁只有一段訊息，例如 404 | `page_message(title, text, url, action)` |
 | `section` | 區塊的外框與標題 | class：`section`、`section__title`、`section__body`、`section__stack`＋`section__part`（面板內多個小節）。變體寫在 `Block.frame`，只管外觀：`card`、`tinted`、`chart`、`title-on-mobile`（標題只在手機顯示）。手機上 `card` 是有標題列的卡片，其他區塊不加外框 |
 | `site-header`、`site-footer` | 頁首與頁尾 | `site_header(groups, active, page_url, updated)`、`site_footer()`，只由 `base.j2` 使用 |
@@ -105,7 +105,7 @@
 | `dom.js` | `escapeHtml(value)`、`readJson(name, root)` | 轉義文字、讀取內嵌的 JSON |
 | `format.js` | `formatValue(field, value)`、`formatPercent(value, decimals=1)` | 數值轉成顯示文字，缺值一律 `-` |
 | `motion.js` | `slide(el, open)`、`moveWith(elements, change, duration)`、`glide()`、`reduceMotion()` | 展開收合的高度動畫（`el` 本身不可有上下內距）；改變版面並讓元素滑到新位置；共用的動畫曲線（`tokens.css` 的 `--glide`）；是否要減少動態效果 |
-| `popover.mobile.js` | `closeOnDesktop(popover)` | 換成桌機版面時關閉手機的 popover；裡面的影片在全螢幕播放時不關 |
+| `popover.mobile.js` | `closeOnDesktop(popover)`、`hasFullscreenVideo(container)` | 換成桌機版面時關閉手機的 popover，裡面的影片在全螢幕播放時不關；有沒有影片正在全螢幕播放 |
 | `baseball/pitch-types.js` | `pitchName(code)`、`pitchColor(code)`、`pitchInfo(code)`、`pitchClass(code)` | 球種代碼查中英文名稱、顏色與 class，來源是 `constants.py` 的 `PITCH_TYPES` |
 | `baseball/pitch-fields.js` | `PITCH_FIELDS`、`fieldLabel(key)`、`fieldText(key, pitch)`、`ballCount(pitch)` | 逐球紀錄的欄位定義，來源是 `fields/tables.py` 的 `PITCH_LOG`；`fieldLabel`、`fieldText` 已轉義；投球前的好壞球數 |
 | `baseball/pitch-results.js` | `RESULT_ZH` | 每一球結果的中文 |

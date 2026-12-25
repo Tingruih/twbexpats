@@ -1,3 +1,7 @@
+.pitch-video__slot {
+    position: relative;
+}
+
 .pitch-video__button {
     width: 100%;
     min-height: 40px;
@@ -24,4 +28,14 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     background: var(--video-bg);
+}
+
+/* 載入中：透明地疊在按鈕上，全螢幕動畫由按鈕的位置展開。不用 display: none，沒有版面的影片
+   不一定能進全螢幕。先進全螢幕再載入的瀏覽器（Android、iPad）要看得到，所以排除 :fullscreen */
+.pitch-video__inline--waiting:not(:fullscreen) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
 }

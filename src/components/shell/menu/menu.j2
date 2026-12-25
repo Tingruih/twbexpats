@@ -15,7 +15,10 @@
     </a>
     {% endfor %}
     {% endfor %}
-    <p class="menu__updated">更新：{{ updated }}</p>
+    <p class="menu__foot">
+        <span>更新：{{ updated }}</span>
+        <span>by <a href="https://github.com/Tingruih" class="menu__author" rel="author noopener noreferrer" target="_blank">Tingruih</a></span>
+    </p>
     </div>
 </nav>
 {%- endmacro %}
