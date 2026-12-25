@@ -1,7 +1,5 @@
 .button {
     display: inline-block;
-    padding: 0.3rem 0.8rem;
-    font-size: 0.82rem;
     font-weight: 500;
     color: var(--text-2);
     background: transparent;
@@ -11,7 +9,31 @@
     transition: var(--ease);
 }
 
-.button:hover {
+@media (--desktop) {
+    .button {
+        padding: 0.3rem 0.8rem;
+        font-size: 0.82rem;
+    }
+}
+
+@media (--mobile) {
+    .button:not(.button--wide, .button--large) {
+        position: relative;
+        padding: 0.3rem 0.65rem;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    /* 觸控範圍補到 44px */
+    .button:not(.button--wide, .button--large)::after {
+        content: "";
+        position: absolute;
+        inset: -8px -3px;
+    }
+}
+
+/* :where 不計權重：直接寫 :not 會提高權重，滑過時反過來蓋掉下面「已選取」的顏色 */
+.button:hover:where(:not(.button--wide)) {
     color: var(--text-1);
     background: var(--secondary);
 }
@@ -29,15 +51,23 @@
     font-size: 1rem;
 }
 
-/* 佔滿整列的次要動作，如「顯示更多」 */
-.button--wide {
-    display: block;
-    width: 100%;
-    padding: 0.5rem 1rem;
-    color: var(--teal);
-    border-radius: 6px;
-}
+@media (--mobile) {
+    /* 佔滿整列的次要動作，如「顯示更多」 */
+    .button--wide {
+        display: block;
+        width: 100%;
+        min-height: var(--control);
+        padding: 0.5rem 1rem;
+        font-size: var(--text-body);
+        color: var(--text-1);
+        background: var(--card-surface);
+        border: 0;
+        border-radius: 12px;
+        transition: background-color 0.25s;
+    }
 
-.button--wide:active {
-    opacity: 0.7;
+    .button--wide:active {
+        background: var(--border);
+        transition-duration: 0s;
+    }
 }
