@@ -12,7 +12,7 @@
 {% for f in spec.lead %}
 {% if f.type.name == 'year' %}<b>{{ '' if sub else f.text(column.values) }}</b>
 {% elif f.type.name == 'level' %}<small>{{ spec.mobile.group_label.format(column.details|length) if column.details else f.text(column.values) }}</small>
-{% elif f.type.name == 'pitch' %}{# 連字號後加上禁止斷行的字元：Four-Seam 只在空格處換行 #}{{ tags.pitch(column.values.type, (column.values.get('name') or '')|replace('-', '-\u2060')) }}
+{% elif f.type.name == 'pitch' %}{# 連字號後加上禁止斷行的字元：Four-Seam 只在空格處換行 #}{{ tags.pitch(column.values.type, (column.values.get('name') or '')|replace('-', '-\u2060'), 'column') }}
 {% endif %}
 {% endfor %}
 {%- endmacro %}

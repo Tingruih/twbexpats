@@ -4,9 +4,10 @@
 {%- endmacro %}
 
 {# 球種：顏色由 constants.py 產生的 .pitch-<代碼> 決定。
-   name 一定有值：沒有英文名時，stats/core/pitches.py::pitch_type_display_name 已退回代碼 #}
-{% macro pitch(type, name) -%}
-<span class="tag tag--pitch pitch-{{ type|lower }}">{{ name }}</span>
+   name 一定有值：沒有英文名時，stats/core/pitches.py::pitch_type_display_name 已退回代碼。
+   variant：column 用在手機翻轉表的欄頭 #}
+{% macro pitch(type, name, variant='') -%}
+<span class="tag tag--pitch{% if variant %} tag--{{ variant }}{% endif %} pitch-{{ type|lower }}">{{ name }}</span>
 {%- endmacro %}
 
 {# 依欄位型別顯示一個值。compact：手機的比賽清單，勝敗顯示成中文；

@@ -1,8 +1,0 @@
-/* 球員列表的層級不加框：同一列裡有好幾個數字，框會搶走注意力。球員頁的層級維持徽章 */
-.tag--small {
-    padding: 0;
-    font-size: inherit;
-    letter-spacing: 0;
-    background: none;
-    border: 0;
-}

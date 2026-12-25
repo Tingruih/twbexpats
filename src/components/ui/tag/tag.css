@@ -23,65 +23,86 @@
     border-radius: 3px;
 }
 
-.tag--position,
-.tag--home,
-.tag--away {
-    padding: 0.1rem 0.4rem;
-    letter-spacing: normal;
-    text-transform: none;
+@media (--mobile) {
+    /* 當作欄頭：欄位很窄，名稱較長時換行，不截斷。cqi 是表格的寬度 */
+    .tag--column {
+        min-width: 44px;
+        max-width: calc(100% - 3px);
+        padding: 3px 2px;
+        font-size: clamp(9px, 2.8cqi, 11px);
+        /* 等寬數字會把連字號也拉寬，Four-Seam 就放不下 */
+        font-variant-numeric: normal;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+        vertical-align: bottom;
+    }
 }
 
-.tag--position {
-    font-weight: 500;
+@media (--desktop) {
+    .tag--position,
+    .tag--home,
+    .tag--away {
+        padding: 0.1rem 0.4rem;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .tag--position {
+        font-weight: 500;
+    }
+
+    .tag--home,
+    .tag--away {
+        font-size: 0.72rem;
+    }
+
+    .tag--away {
+        color: var(--text-2);
+        background: transparent;
+    }
+
+    /* 打席結果 */
+    .tag--event {
+        padding: 0.1rem 0.4rem;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--teal);
+        background: rgb(var(--teal-rgb) / 0.15);
+        border: 0;
+    }
 }
 
-.tag--home,
-.tag--away {
-    font-size: 0.72rem;
-}
+@media (--mobile) {
+    /* 投手單場結果：接在日期、層級後面的文字，只用顏色區分，不加外框 */
+    .tag--win,
+    .tag--loss,
+    .tag--save,
+    .tag--hold {
+        display: inline;
+        padding: 0;
+        font-size: inherit;
+        letter-spacing: 0.03em;
+        background: none;
+        border: 0;
+    }
 
-.tag--away {
-    color: var(--text-2);
-    background: transparent;
-}
+    .tag--win {
+        color: var(--green-text);
+    }
 
-/* 打席結果 */
-.tag--event {
-    padding: 0.1rem 0.4rem;
-    letter-spacing: normal;
-    text-transform: none;
-    color: var(--teal);
-    background: rgb(var(--teal-rgb) / 0.15);
-    border: 0;
-}
+    .tag--loss {
+        color: var(--red-text);
+    }
 
-/* 投手單場結果：接在日期、層級後面的文字，只用顏色區分，不加外框 */
-.tag--win,
-.tag--loss,
-.tag--save,
-.tag--hold {
-    display: inline;
-    padding: 0;
-    font-size: inherit;
-    letter-spacing: 0.03em;
-    background: none;
-    border: 0;
-}
+    .tag--save {
+        color: var(--blue-text);
+    }
 
-.tag--win {
-    color: var(--green-text);
-}
-
-.tag--loss {
-    color: var(--red-text);
-}
-
-.tag--save {
-    color: var(--blue-text);
-}
-
-.tag--hold {
-    color: var(--teal-text);
+    .tag--hold {
+        color: var(--teal-text);
+    }
 }
 
 /* 名冊狀態：後半段是 roster.py 的狀態分類 */
@@ -129,6 +150,21 @@
 }
 
 /* 球員卡姓名旁 */
-.tag--small {
-    font-size: 0.65rem;
+@media (--desktop) {
+    .tag--small {
+        font-size: 0.65rem;
+    }
+}
+
+@media (--mobile) {
+    /* 不加框：同一列裡有好幾個數字，框會搶走注意力。球員頁的層級維持徽章 */
+    .tag--small {
+        padding: 0;
+        font-size: var(--text-note);
+        line-height: 1.45;
+        letter-spacing: 0;
+        white-space: nowrap;
+        background: none;
+        border: 0;
+    }
 }
